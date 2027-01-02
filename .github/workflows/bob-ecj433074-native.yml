@@ -1,0 +1,240 @@
+name: Bob 0.74 fixed core ECJ + D8 feasibility (x86 API35 only)
+on:
+  push:
+    branches: [bob/ecj433074-native-probe]
+    paths: ['qa-work/pracus-ecj433074-native.txt']
+permissions:
+  contents: read
+concurrency:
+  group: bob-ecj433074-native-once
+  cancel-in-progress: false
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  ecj-android:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.ref == 'refs/heads/bob/ecj433074-native-probe' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Exact immutable product, QA overlay, activation scope
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          set -euo pipefail
+          mkdir result
+          git rev-parse HEAD | tee result/source.txt
+          base=f85ebf3c29b386655af5518438b942a220375937
+          base_tree=9fedb8a9fb023d7b67d22682acd78fe0c5d23b39
+          parent=8e059c10410e216a68f33a3a424ef6ed378a7665
+          parent_tree=07d7845c4e5887766689f5f9adefa7877f998ac4
+          overlay_manifest=94d85e3b023261cd2e547ab636d7e34f3849941aaaa7a684a3d5c7f065790965
+          [[ "$parent" =~ ^[a-f0-9]{40}$ && "$parent_tree" =~ ^[a-f0-9]{40}$ ]]
+          test "$BEFORE" = "$parent"; test "$AFTER" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$AFTER"
+          test "$(git rev-parse HEAD^)" = "$parent"
+          test "$(git rev-parse HEAD^^)" = "$base"
+          test "$(git rev-parse "$base^{tree}")" = "$base_tree"
+          test "$(git rev-parse "$parent^{tree}")" = "$parent_tree"
+          test "$(git ls-tree -r --name-only "$base" | wc -l)" = 5411
+          test "$(git ls-tree -r --name-only HEAD | wc -l)" = 5437
+          test "$(git diff --no-renames --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/workflows/bob-ecj433074-native.yml\nA\tqa-work/pracus-ecj433074-native.txt')"
+          expected=$(printf 'A\tqa-work/ecj433074/%s\n' README.md build_probe.py emit_proof.py native_test.py resource-pins.json scoped_cleanup.sh source/AndroidManifest.xml source/CoreCompile.java source/CoreDex.java source/HostCore.java source/HostDex.java source/ProbeActivity.java source/fixtures/ambiguous/pl/bob/app/Result.java source/fixtures/ambiguous/pl/bob/library/Measure.java source/fixtures/bad/pl/bob/ecjfixture/Invoice.java source/fixtures/bad/pl/bob/ecjfixture/Rate.java source/fixtures/bootstrap/java/lang/Object.java source/fixtures/good/pl/bob/ecjfixture/Invoice.java source/fixtures/good/pl/bob/ecjfixture/Rate.java source/fixtures/missing/pl/bob/app/Result.java source/fixtures/missing/pl/bob/library/Measure.java source/fixtures/valid/pl/bob/app/Result.java source/fixtures/valid/pl/bob/library/Measure.java manifest.sha256 | LC_ALL=C sort)
+          test "$(git diff --no-renames --name-status "$base" HEAD^ | LC_ALL=C sort)" = "$expected"
+          git diff --exit-code "$base" HEAD -- bob-android bob-python
+          git cat-file blob HEAD:qa-work/pracus-ecj433074-native.txt | sha256sum | grep -Fx '658f3cc35df79ab13fb8a5420944eaf1fe0e25b5d86cf567f9385550e2ca2f19  -'
+          printf 'base=%s\nbase_tree=%s\nparent=%s\nparent_tree=%s\nactivation=%s\noverlay_manifest=%s\n' "$base" "$base_tree" "$parent" "$parent_tree" "$AFTER" "$overlay_manifest" | tee result/binding.txt
+          host="$RUNNER_TEMP/bob-ecj433074-host"
+          test -n "$RUNNER_TEMP" && test "$RUNNER_TEMP" != /
+          test ! -e "$host" && test ! -L "$host"
+          mkdir "$host"; printf '%s\n' "$AFTER" > "$host/owned"
+          echo "BOB_ART_HOST=$host" >> "$GITHUB_ENV"
+          echo "BOB_ART_OWNED=$AFTER" >> "$GITHUB_ENV"
+          mkdir "$host/overlay" "$host/build" "$host/tmp"
+          python3 - "$parent" "$overlay_manifest" "$host/overlay" <<'PY'
+          import hashlib,subprocess,sys
+          from pathlib import Path
+          parent,wanted,target=sys.argv[1:];dest=Path(target);scope='qa-work/ecj433074/'
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          def get(n):return subprocess.check_output(['git','cat-file','blob',parent+':'+scope+n],timeout=30)
+          expected={'source/fixtures/ambiguous/pl/bob/app/Result.java', 'README.md', 'source/fixtures/bad/pl/bob/ecjfixture/Rate.java', 'source/fixtures/valid/pl/bob/library/Measure.java', 'source/AndroidManifest.xml', 'emit_proof.py', 'source/fixtures/bootstrap/java/lang/Object.java', 'source/CoreCompile.java', 'resource-pins.json', 'source/HostCore.java', 'source/fixtures/good/pl/bob/ecjfixture/Invoice.java', 'source/fixtures/ambiguous/pl/bob/library/Measure.java', 'scoped_cleanup.sh', 'native_test.py', 'source/fixtures/good/pl/bob/ecjfixture/Rate.java', 'source/HostDex.java', 'source/fixtures/valid/pl/bob/app/Result.java', 'source/ProbeActivity.java', 'build_probe.py', 'source/fixtures/missing/pl/bob/app/Result.java', 'source/fixtures/missing/pl/bob/library/Measure.java', 'source/CoreDex.java', 'source/fixtures/bad/pl/bob/ecjfixture/Invoice.java'}
+          raw=get('manifest.sha256');assert sha(raw)==wanted
+          seen=set()
+          for line in raw.decode('ascii').splitlines():
+           h,n=line.split('  ',1);assert n in expected and n not in seen;seen.add(n);b=get(n);assert sha(b)==h
+           out=dest/n;out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(b)
+          assert seen==expected;(dest/'manifest.sha256').write_bytes(raw)
+          PY
+          (cd "$host/overlay"; echo "$overlay_manifest  manifest.sha256" | sha256sum -c; sha256sum -c manifest.sha256) | tee result/overlay-hashes.txt
+      - name: Pinned official SDK and exact host reference; disposable synthetic QA APK
+        shell: bash
+        timeout-minutes: 21
+        run: |
+          set -euo pipefail
+          proof="$PWD/result"
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64"; export PATH="$JAVA_HOME/bin:$PATH"
+          set +e
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$proof/sdk-setup-exit.txt";test "$rc" = 0
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          platform="$ANDROID_HOME/platforms/android-35/android.jar"
+          {
+          printf '%s  %s\n' '4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b' "$platform"
+          printf '%s  %s\n' '4097ff9c46c185c6e7214da7fe9b1befb5adeea5cc9ca349270e0249904f9240' "$tools/lib/d8.jar"
+          printf '%s  %s\n' '3716d9311e55d2b0918a2fd9d54ba9e406c5f6abeea700b287f11259bc163dec' "$tools/lib/apksigner.jar"
+          printf '%s  %s\n' '1a6a396b9cd071f7040071fdd108718cb98c3c9f4960044f373b288993d19eb7' "$tools/aapt2"
+          printf '%s  %s\n' 'c5f559e946de5a9e7d58792181db20383b228877812136bc469d97ae00a43b0a' "$tools/zipalign"
+          } | sha256sum -c | tee "$proof/sdk-pins.txt"
+          test "$BOB_ART_HOST" = "$RUNNER_TEMP/bob-ecj433074-host"
+          test "$(cat "$BOB_ART_HOST/owned")" = "$GITHUB_SHA"
+          export TMPDIR="$BOB_ART_HOST/tmp"
+          ecj="$BOB_ART_HOST/build/ecj-4.33.jar"
+          test ! -e "$ecj" && test ! -L "$ecj"
+          curl --fail --show-error --silent --proto '=https' --max-filesize 5242880 --connect-timeout 20 --max-time 120 'https://archive.eclipse.org/eclipse/downloads/drops4/R-4.33-202409030240/ecj-4.33.jar' -o "$ecj"
+          test "$(stat -c %s "$ecj")" = 3296560
+          echo "8b99bf69dc13a8b58a5507818be9222887f33b7120f4e92bcae89af108d38b9412715f6fe749eec0c07fc9bde9d84e5f8deacd74030559fab22f14697c12a1a9  $ecj" | sha512sum -c | tee "$proof/ecj-pins.txt"
+          echo "01f5a92ac19bb2b3bf85e295a68f2c73c264369109158b566ce9b490af982948  $ecj" | sha256sum -c | tee -a "$proof/ecj-pins.txt"
+          jarsigner -verify "$ecj" | tee "$proof/ecj-issuer.txt"
+          grep -Fx 'jar verified.' "$proof/ecj-issuer.txt"
+          set +e
+          timeout 420 python3 "$BOB_ART_HOST/overlay/build_probe.py" --tools "$tools" --android "$platform" --ecj "$ecj" --proof "$proof/host-proof.json" --native-qa-output "$BOB_ART_HOST/build/fixed-ecjcore-probe074.apk" 2>&1 | tee "$proof/host-build.log"
+          rc=${PIPESTATUS[0]}
+          set -e
+          printf '%s\n' "$rc" > "$proof/host-build-exit.txt";test "$rc" = 0
+          test -z "$(find "$TMPDIR" -mindepth 1 -print -quit)"
+          python3 - "$proof/host-proof.json" "$BOB_ART_HOST/build/fixed-ecjcore-probe074.apk" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          p=json.loads(Path(sys.argv[1]).read_bytes());apk=Path(sys.argv[2]).read_bytes();r=p['host_reference']
+          assert p['status']=='PASS_HOST_STATIC_NATIVE_PROBE_BUILD_ONLY' and p['native_ART_tested'] is False
+          assert p['native_APK_retained_for_authorized_emulator'] is True and p['sdk_stub_in_probe'] is False and p['raw_compiler_jar_in_probe'] is False
+          assert r['dex_sha256']=='e5cece6d6641b4c8719bda0d4f9cd5d31182532316fbaf480ef9fd8d24ba560f' and r['dex_bytes']==904 and r['bad_source_rejected_and_partial_output_removed'] is True and p['synthetic_bootstrap_only'] is True and r['actual_cases']==5 and r['host_java_compiler_modules_absent'] is True and r['fresh_dex_bytes']==1052 and r['fresh_dex_sha256']=='842e1ed962248c2d5ca55147b46756f77035ae3924af9597a13cec200951e731'
+          assert p['dex_inventory']['runtime_version_type_present'] is False and p['dex_inventory']['defined_total']==14058 and p['dex_inventory']['type_total']==14973 and p['dex_inventory']['missing_public_java_type_ids']==['Lcom/sun/management/HotSpotDiagnosticMXBean;', 'Ljava/lang/management/ManagementFactory;', 'Ljavax/annotation/processing/Filer;', 'Ljavax/annotation/processing/FilerException;', 'Ljavax/annotation/processing/Messager;', 'Ljavax/annotation/processing/ProcessingEnvironment;', 'Ljavax/annotation/processing/Processor;', 'Ljavax/annotation/processing/RoundEnvironment;', 'Ljavax/lang/model/AnnotatedConstruct;', 'Ljavax/lang/model/SourceVersion;', 'Ljavax/lang/model/element/AnnotationMirror;', 'Ljavax/lang/model/element/AnnotationValue;', 'Ljavax/lang/model/element/AnnotationValueVisitor;', 'Ljavax/lang/model/element/Element;', 'Ljavax/lang/model/element/ElementKind;', 'Ljavax/lang/model/element/ElementVisitor;', 'Ljavax/lang/model/element/ExecutableElement;', 'Ljavax/lang/model/element/Modifier;', 'Ljavax/lang/model/element/ModuleElement$Directive;', 'Ljavax/lang/model/element/ModuleElement$DirectiveKind;', 'Ljavax/lang/model/element/ModuleElement$DirectiveVisitor;', 'Ljavax/lang/model/element/ModuleElement$ExportsDirective;', 'Ljavax/lang/model/element/ModuleElement$OpensDirective;', 'Ljavax/lang/model/element/ModuleElement$ProvidesDirective;', 'Ljavax/lang/model/element/ModuleElement$RequiresDirective;', 'Ljavax/lang/model/element/ModuleElement$UsesDirective;', 'Ljavax/lang/model/element/ModuleElement;', 'Ljavax/lang/model/element/Name;', 'Ljavax/lang/model/element/NestingKind;', 'Ljavax/lang/model/element/PackageElement;', 'Ljavax/lang/model/element/RecordComponentElement;', 'Ljavax/lang/model/element/TypeElement;', 'Ljavax/lang/model/element/TypeParameterElement;', 'Ljavax/lang/model/element/VariableElement;', 'Ljavax/lang/model/type/ArrayType;', 'Ljavax/lang/model/type/DeclaredType;', 'Ljavax/lang/model/type/ErrorType;', 'Ljavax/lang/model/type/ExecutableType;', 'Ljavax/lang/model/type/IntersectionType;', 'Ljavax/lang/model/type/MirroredTypeException;', 'Ljavax/lang/model/type/MirroredTypesException;', 'Ljavax/lang/model/type/NoType;', 'Ljavax/lang/model/type/NullType;', 'Ljavax/lang/model/type/PrimitiveType;', 'Ljavax/lang/model/type/TypeKind;', 'Ljavax/lang/model/type/TypeMirror;', 'Ljavax/lang/model/type/TypeVariable;', 'Ljavax/lang/model/type/TypeVisitor;', 'Ljavax/lang/model/type/WildcardType;', 'Ljavax/lang/model/util/ElementFilter;', 'Ljavax/lang/model/util/Elements$Origin;', 'Ljavax/lang/model/util/Elements;', 'Ljavax/lang/model/util/Types;', 'Ljavax/management/MBeanServer;', 'Ljavax/management/MBeanServerConnection;', 'Ljavax/tools/Diagnostic$Kind;', 'Ljavax/tools/Diagnostic;', 'Ljavax/tools/DiagnosticListener;', 'Ljavax/tools/FileObject;', 'Ljavax/tools/ForwardingJavaFileObject;', 'Ljavax/tools/JavaCompiler$CompilationTask;', 'Ljavax/tools/JavaCompiler;', 'Ljavax/tools/JavaFileManager$Location;', 'Ljavax/tools/JavaFileManager;', 'Ljavax/tools/JavaFileObject$Kind;', 'Ljavax/tools/JavaFileObject;', 'Ljavax/tools/SimpleJavaFileObject;', 'Ljavax/tools/StandardJavaFileManager;', 'Ljavax/tools/StandardLocation;', 'Ljavax/xml/stream/XMLInputFactory;', 'Ljavax/xml/stream/XMLStreamReader;', 'Lsun/misc/Unsafe;']
+          assert p['probe']['sha256']==hashlib.sha256(apk).hexdigest() and p['probe']['bytes']==len(apk) and p['probe']['permissions']==[]
+          PY
+      - name: Actual disposable x86 Android API35 ECJ core and D8 execution
+        shell: bash
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          proof="$PWD/result"
+          test "$BOB_ART_HOST" = "$RUNNER_TEMP/bob-ecj433074-host"
+          test "$(cat "$BOB_ART_HOST/owned")" = "$GITHUB_SHA"
+          overlay="$BOB_ART_HOST/overlay"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-ecj433074-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-ecj433074-android-avd"
+          test ! -e "$ANDROID_USER_HOME" && test ! -L "$ANDROID_USER_HOME" && test ! -e "$ANDROID_AVD_HOME" && test ! -L "$ANDROID_AVD_HOME"
+          serial=emulator-5554
+          devices="$(timeout 20 adb devices)"
+          test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"
+          export ANDROID_SERIAL="$serial"
+          mkdir "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          cleanup_prelaunch() {
+            local prior=$?
+            trap - EXIT
+            if [ "$ANDROID_USER_HOME" = "$RUNNER_TEMP/bob-ecj433074-android-user" ] && [ "$ANDROID_AVD_HOME" = "$RUNNER_TEMP/bob-ecj433074-android-avd" ] && devices="$(timeout 10 adb devices)" && test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"; then
+              rm -rf -- "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+              test ! -e "$ANDROID_USER_HOME" && test ! -L "$ANDROID_USER_HOME" && test ! -e "$ANDROID_AVD_HOME" && test ! -L "$ANDROID_AVD_HOME"
+              echo 'PASS exact own fresh prelaunch paths removed; no guest started' > "$proof/prelaunch-cleanup.txt"
+            else
+              echo 'HOLD: prelaunch ownership not confirmed' > "$proof/cleanup-hold.txt"
+              exit 1
+            fi
+            exit "$prior"
+          }
+          trap cleanup_prelaunch EXIT
+          echo no | avdmanager create avd --force -n bobecj433qa -p "$ANDROID_AVD_HOME/bobecj433qa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          test -f "$ANDROID_AVD_HOME/bobecj433qa.ini"
+          emulator -list-avds | grep -Fx bobecj433qa
+          source "$overlay/scoped_cleanup.sh"
+          setsid emulator -avd bobecj433qa -port 5554 -memory 4096 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/ecj433074-emulator.log" 2>&1 &
+          ep=$!;owned=0
+          trap cleanup_guest EXIT
+          for i in $(seq 1 40);do pg="$(ps -o pgid= -p "$ep" | tr -d ' ')" || pg='';if [ "$pg" = "$ep" ];then owned=1;break;fi;sleep .1;done
+          test "$owned" = 1
+          timeout 150 adb -s "$serial" wait-for-device
+          for i in $(seq 1 90);do test "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1 && break;sleep 4;done
+          test "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial"
+          devices="$(timeout 20 adb devices)"
+          test "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')" = "$serial"
+          guest_identity
+          printf '%s\n' "$serial" > "$proof/device.txt"
+          adb -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r' | tee "$proof/api.txt"
+          adb -s "$serial" shell getprop ro.product.cpu.abi | tr -d '\r' | tee "$proof/abi.txt"
+          grep -qx 35 "$proof/api.txt";grep -qx x86_64 "$proof/abi.txt"
+          adb -s "$serial" shell input keyevent 82
+          sleep 12
+          export BOB_ECJ433074_DISPOSABLE=1
+          set +e
+          timeout 240 python3 "$overlay/native_test.py" --serial "$serial" --apk "$BOB_ART_HOST/build/fixed-ecjcore-probe074.apk" --proof "$proof/host-proof.json" --result "$proof/native-proof.json" 2>&1 | tee "$proof/native-test.log"
+          rc=${PIPESTATUS[0]}
+          set -e
+          printf '%s\n' "$rc" > "$proof/native-test-exit.txt";test "$rc" = 0
+          python3 - "$proof/native-proof.json" "$proof/host-proof.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          n,h=[json.loads(Path(p).read_bytes()) for p in sys.argv[1:]]
+          assert n['status']=='PASS_ACTUAL_X86_API35_ECJ433_CORE_D8_PROBE' and n['actual_installed_apk_sha256']==h['probe']['sha256'] and n['dex_sha256']==h['host_reference']['dex_sha256']=='e5cece6d6641b4c8719bda0d4f9cd5d31182532316fbaf480ef9fd8d24ba560f' and n['bad_source_rejected_and_partial_output_removed'] and n['actual_ui_verified'] and n['test_app_uninstalled'] and n['actual_cases']==5 and n['fresh_dex_sha256']==h['host_reference']['fresh_dex_sha256']=='842e1ed962248c2d5ca55147b46756f77035ae3924af9597a13cec200951e731'
+          assert n['sdk_stub_in_probe'] is False and n['generated_code_loaded'] is False
+          PY
+      - name: Exact own guest and host cleanup, final status
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          proof="$PWD/result";mkdir -p "$proof"
+          test -n "${RUNNER_TEMP:-}" && test "$RUNNER_TEMP" != / && test -d "$RUNNER_TEMP"
+          host="$RUNNER_TEMP/bob-ecj433074-host"
+          guest_ok=0
+          if test ! -e "$RUNNER_TEMP/bob-ecj433074-android-user" && test ! -L "$RUNNER_TEMP/bob-ecj433074-android-user" && test ! -e "$RUNNER_TEMP/bob-ecj433074-android-avd" && test ! -L "$RUNNER_TEMP/bob-ecj433074-android-avd";then guest_ok=1;fi
+          if [ "$guest_ok" != 1 ];then echo 'HOLD: exact own emulator scratch not absent' > "$proof/cleanup-hold.txt";exit 1;fi
+          if [ -e "$host" ] || [ -L "$host" ];then
+            test ! -L "$host";test "$BOB_ART_HOST" = "$host";test "$BOB_ART_OWNED" = "$GITHUB_SHA";test "$(cat "$host/owned")" = "$GITHUB_SHA"
+            # Preserve text proof and remove only the freshly owned host dir.
+            rm -rf -- "$host"
+          fi
+          test ! -e "$host" && test ! -L "$host"
+          log="$RUNNER_TEMP/ecj433074-emulator.log"
+          if [ -e "$log" ] || [ -L "$log" ];then test ! -L "$log";test -f "$proof/android-runtime.log";rm -- "$log";fi
+          test ! -e "$log" && test ! -L "$log"
+          echo 'PASS exact disposable source, APK, host key scratch, guest AVD/user dirs absent' | tee "$proof/cleanup-host.log"
+          if test -f "$proof/native-test-exit.txt" && grep -qx 0 "$proof/native-test-exit.txt";then
+            grep -q '^PASS exact own emulator serial emulator-5554 process group [0-9][0-9]* exited and reaped (wait=0), disposable guest paths absent$' "$proof/android-runtime.log"
+            grep -qx 0 "$proof/host-build-exit.txt"
+            echo 'PASS fixed actual x86 API35 ART ECJ and D8; no ARM64, no SDK stub, no generated code loading' > "$proof/status.txt"
+          fi
+      - name: Emit exact bounded synthetic proof text (always, no uploaded APKs)
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code HEAD -- bob-android bob-python
+          # Refuse to execute any overlay emitter unless bound hash and source
+          # parent were independently confirmed by the immutable preflight.
+          test -f result/binding.txt
+          parent="$(sed -n 's/^parent=//p' result/binding.txt)"
+          [[ "$parent" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-parse HEAD^)" = "$parent"
+          raw="$(mktemp "$RUNNER_TEMP/ecj433074-emitter.XXXXXX")"
+          trap 'rm -f -- "$raw";test ! -e "$raw" && test ! -L "$raw"' EXIT
+          git cat-file blob "$parent:qa-work/ecj433074/emit_proof.py" > "$raw"
+          echo "b51247080d523f184108332bda5fb84f8d0ee8aac1b516efe64723a5c77c5922  $raw" | sha256sum -c
+          python3 "$raw" result
+          rm -f -- "$raw";test ! -e "$raw" && test ! -L "$raw";trap - EXIT

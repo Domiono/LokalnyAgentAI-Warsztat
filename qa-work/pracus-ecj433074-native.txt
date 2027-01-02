@@ -1,0 +1,1 @@
+One fixed synthetic unmodified ECJ 4.33 core/D8 ART x86 API35 feasibility gate only. No product/ARM64 claim.
