@@ -55,9 +55,59 @@ def file_in_scope(pkg,name,*,enabled=True):
    assert owner()==pkg and crumb(rr,pkg)==[DEVICE,'Documents','BobQA'] and fresh is not None and bounds(fresh)==bounds(boxes[0])
    adb('shell','input','swipe',str((a+c)//2),str(y1 if direction==1 else y0),str((a+c)//2),str(y0 if direction==1 else y1),'350')
  raise AssertionError('exact visible scoped file unavailable: '+name)
+def observed_folder_card(r,pkg,device,foreground,location,name,folder_mode):
+ # The label itself is not clickable. Require its unique enabled item_root
+ # ancestor with real bounds and exact picker identity; duplicate labels hold.
+ if foreground!=pkg or pkg not in PICKERS:return None
+ if location not in ([device],[device,'Documents']):return None
+ if (location==[device] and name!='Documents') or (location==[device,'Documents'] and name!='BobQA'):return None
+ if crumb(r,pkg)!=location:return None
+ header='Files on '+device if location==[device] else 'Files in Documents'
+ if len(nodes(r,pkg,txt=header,rid=pkg+':id/header_title',cls='android.widget.TextView'))!=1:return None
+ if folder_mode and location==[device]:
+  buttons=nodes(r,pkg,txt='USE THIS FOLDER',rid='android:id/button1',cls='android.widget.Button',enabled=False)
+  if len(buttons)!=1 or buttons[0].get('enabled')!='false':return None
+ # Count all visible exact title nodes, even disabled duplicates.
+ labels=nodes(r,pkg,txt=name,rid='android:id/title',cls='android.widget.TextView',enabled=False)
+ if len(labels)!=1 or labels[0].get('enabled')!='true':return None
+ label=labels[0];parents={child:parent for parent in r.iter() for child in parent};parent=parents.get(label)
+ cards=[]
+ while parent is not None and parent.get('package')==pkg:
+  if parent.get('resource-id')==pkg+':id/item_root':cards.append(parent)
+  parent=parents.get(parent)
+ if len(cards)!=1:return None
+ card=cards[0];a=bounds(card);b=bounds(label)
+ if not visible(card) or card.get('clickable')!='true' or card.get('enabled')!='true' or card.get('class')!='androidx.cardview.widget.CardView':return None
+ if not (a[0]<=b[0]<b[2]<=a[2] and a[1]<=b[1]<b[3]<=a[3]):return None
+ # Entire clickable card must identify just this one visible named title.
+ if [n for n in card.iter('node') if n.get('resource-id')=='android:id/title' and visible(n)]!=[label]:return None
+ return card
+def stable_folder_card(first,second,pkg,device,first_owner,second_owner,location,name,folder_mode):
+ a=observed_folder_card(first,pkg,device,first_owner,location,name,folder_mode)
+ b=observed_folder_card(second,pkg,device,second_owner,location,name,folder_mode)
+ return b if a is not None and b is not None and bounds(a)==bounds(b) else None
+def open_observed_folder(pkg,location,name,folder_mode):
+ # No input until independently observed exact scope, two fresh samples,
+ # same unique enabled card, same real bounds, same foreground. Never
+ # choose a duplicated card or retry a possible navigation action.
+ r=root();a=owner();rr=root();b=owner()
+ card=stable_folder_card(r,rr,pkg,DEVICE,a,b,location,name,folder_mode)
+ assert card is not None and owner()==pkg,'HOLD no stable unique scoped folder card'
+ tap(card)
+ after=location+[name]
+ wait(lambda actual:True if owner()==pkg and crumb(actual,pkg)==after else None)
 def picker_bobqa(*,folder_mode=False):
  pkg=picker_owner();rr=root()
- if crumb(rr,pkg)!=[DEVICE,'Documents','BobQA']:
+ if folder_mode and crumb(rr,pkg)==[DEVICE]:
+  require_marker()
+  open_observed_folder(pkg,[DEVICE],'Documents',True)
+  open_observed_folder(pkg,[DEVICE,'Documents'],'BobQA',True)
+ elif folder_mode and crumb(rr,pkg)==[DEVICE,'Documents']:
+  require_marker()
+  open_observed_folder(pkg,[DEVICE,'Documents'],'BobQA',True)
+ elif folder_mode and crumb(rr,pkg)!=[DEVICE,'Documents','BobQA']:
+  raise AssertionError('HOLD unrecognized initial project picker location; no drawer navigation')
+ elif crumb(rr,pkg)!=[DEVICE,'Documents','BobQA']:
   def roots(r):return one([n for n in nodes(r,pkg) if n.get('content-desc') in ('Show roots','Open navigation drawer')]) if owner()==pkg else None
   n=wait(roots);fresh=roots(root());assert fresh is not None and bounds(fresh)==bounds(n);tap(fresh)
   click(pkg,txt=DEVICE)
@@ -124,7 +174,11 @@ def bob_setup():
  adb('shell','mkdir','-p',DIR);assert owned_dir_state()=={}
  f=OUT/'original.txt';f.write_bytes(MARK);adb('push',str(f),DIR+'/original.txt');assert owned_dir_state()=={'original.txt':MARK}
  start();press('Projekt: wybierz folder');p=picker_bobqa(folder_mode=True)
- n=exact(p,txt='USE THIS FOLDER');tap(n);click(p,txt='ALLOW');at('Projekt: BobQA · Zmień')
+ assert crumb(root(),p)==[DEVICE,'Documents','BobQA'] and owner()==p;require_marker()
+ n=exact(p,txt='USE THIS FOLDER',rid='android:id/button1',cls='android.widget.Button');assert n.get('clickable')=='true'
+ rr=root();fresh=one(nodes(rr,p,txt='USE THIS FOLDER',rid='android:id/button1',cls='android.widget.Button'))
+ assert owner()==p and crumb(rr,p)==[DEVICE,'Documents','BobQA'] and fresh is not None and fresh.get('clickable')=='true' and bounds(fresh)==bounds(n)
+ require_marker();tap(fresh);click(p,txt='ALLOW');at('Projekt: BobQA · Zmień')
  menu();dialog('Włączyć tworzenie programu (test lokalny)?');press('Włącz','android.widget.Button');dialog('Tworzenie programu')
 def baseline():
  return (history(),media(),owned_dir_state())
