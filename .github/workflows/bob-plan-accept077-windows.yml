@@ -1,0 +1,99 @@
+name: Bob 0.77 explicit typed source continuation Windows QA only
+on:
+  push:
+    branches: [bob/qa-plan-accept077]
+    paths: ['qa-work/pracus-plan-accept077.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+  BOB_DISPOSABLE_HISTORY: '1'
+jobs:
+  exact-plan-windows:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-plan-accept077' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == 'f004daf3a6cb83e0aace7abcfea19befbd74b823'
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 4
+      - name: Exact source projection and installed system Chromium fixture
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $proof=Join-Path $env:GITHUB_WORKSPACE 'result';if (Test-Path -LiteralPath $proof) { throw 'unexpected result root' };New-Item -ItemType Directory $proof | Out-Null
+          if ((git rev-parse HEAD).Trim() -cne $env:GITHUB_SHA -or (git rev-parse 'HEAD^').Trim() -cne 'f004daf3a6cb83e0aace7abcfea19befbd74b823' -or (git rev-parse 'HEAD~2').Trim() -cne 'ac4c6fb91a574b40a7219092a56dc3d7cab18ef6') { throw 'exact source/parent mismatch' }
+          if ((git rev-parse 'HEAD~1^{tree}').Trim() -cne '9dff9031892fd1b5c3eaa5fc610342090641880c' -or (git rev-parse 'HEAD~2^{tree}').Trim() -cne 'd30b12b9a909b45b5de437c5bf9a559ad6520d8c') { throw 'exact prior tree mismatch' }
+          $activation=@("A`t.github/workflows/bob-plan-accept077-windows.yml","A`tqa-work/pracus-plan-accept077.txt") | Sort-Object
+          $actual=@(git diff --name-status HEAD^ HEAD) | Sort-Object
+          if (($actual -join "`n") -cne ($activation -join "`n")) { throw 'activation not exactly two additions' }
+          $source=@("M`tbob-python/chat_agent.py","M`tbob-python/gui.py","A`tbob-python/plan_accept077.py","A`tqa-work/plan-accept077/browser077.py","A`tqa-work/plan-accept077/cases.json","A`tqa-work/plan-accept077/host077.py","A`tqa-work/plan-accept077/http077.py") | Sort-Object
+          if (((@(git diff --name-status HEAD~2 HEAD^) | Sort-Object) -join "`n") -cne ($source -join "`n")) { throw 'unreviewed source delta' }
+          $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path;if ($runner -eq [IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+          $owned=Join-Path $runner 'bob-plan-accept077-owned';if (Get-Item -LiteralPath $owned -Force -ErrorAction SilentlyContinue) { throw 'unexpected previous owned root' }
+          New-Item -ItemType Directory $owned | Out-Null;'plan-accept077-owned-fresh' | Set-Content -Encoding utf8 "$proof/owned-scratch.txt"
+          $exact=Join-Path $owned 'exact';$fixtures=Join-Path $owned 'fixtures';New-Item -ItemType Directory $fixtures | Out-Null
+          python -c "import hashlib,subprocess; raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']);assert hashlib.sha256(raw).hexdigest()=='5e2d0303c56c3e80448e76e25361909f332bc3ca4e43e87ca81e62de1e9cf9d4';exec(compile(raw,'exact-git-source','exec'))" "$PWD" "$exact" "$env:GITHUB_SHA" | Tee-Object "$proof/exact-current-source.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          @'
+          import hashlib,json,pathlib,sys
+          root=pathlib.Path(sys.argv[1]);out=pathlib.Path(sys.argv[2]);h=lambda b:hashlib.sha256(b).hexdigest();canonical=lambda m:(json.dumps(m,sort_keys=True,indent=2,ensure_ascii=False)+'\n').encode()
+          files={p.relative_to(root).as_posix():h(p.read_bytes()) for p in root.rglob('*') if p.is_file()};assert len(files)==5442
+          qa={'qa-work/plan-accept077/browser077.py':'2fb95abe72e8fb92133b73ee214d94d100c5f70d36824174cec4f8a950c2e93f','qa-work/plan-accept077/cases.json':'73b7ed4e87d9531a0bd9bf2d3b9a510f64ba12a84c3aa9e6b928726760ab7822','qa-work/plan-accept077/host077.py':'def7d6c049fdfa6b025e4b1c132e6b97ca39b1bcc29b1a434caac721d8f3b7ab','qa-work/plan-accept077/http077.py':'014bccd3ac72e934302eacbe6e1be2b1eda9f4d1e78a201b7841669dfc39aa02'}
+          assert all(files[k]==v for k,v in qa.items());assert files['qa-work/pracus-plan-accept077.txt']=='5d5550c3eb10f5e36bbb786297805dfc290bb77761b0239cdd3d4e67f4a911b9'
+          parent={k:v for k,v in files.items() if k not in ('.github/workflows/bob-plan-accept077-windows.yml','qa-work/pracus-plan-accept077.txt')};assert len(parent)==5440 and h(canonical(parent))=='1423daab4bfc5a294b92dc8db71d71882ee63ce8ce1d9216b9afac4419fcd137'
+          product={k:v for k,v in parent.items() if k not in qa};assert len(product)==5436 and h(canonical(product))=='834fab8efe7b30f8469a777c6aeb528a74754a90b7ec17ebe3722ed336cec98a'
+          assert product['bob-python/chat_agent.py']=='dbc486b5d2a80293abc035b401a286c3d2163e7adf5ff9ee474b6795d8f9ca3e' and product['bob-python/gui.py']=='efabc0d9fee97780b4b7def5423949f21060041a4f042b70d296a8d794f6b432' and product['bob-python/plan_accept077.py']=='35590a856dc6172823ff24496968ec4a1f9e64bd16e4d77a0e9c9e9903df172d'
+          r={'status':'PASS_EXACT_SOURCE_PROJECTION','parent_count':len(parent),'parent_map':h(canonical(parent)),'product_count':len(product),'product_map':h(canonical(product)),'activation_count':len(files),'activation_map':h(canonical(files))};(out/'source-proof.txt').write_text(json.dumps(r,sort_keys=True)+'\n');print(json.dumps(r,sort_keys=True))
+          '@ | python - "$exact" "$proof"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $registered=(Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe' -ErrorAction Stop).'(default)'
+          if (-not $registered -or -not [IO.Path]::IsPathRooted($registered)) { throw 'installed system Chrome registry path missing' }
+          $allowed=@($env:ProgramFiles,[Environment]::GetEnvironmentVariable('ProgramFiles(x86)'),$env:ProgramW6432) | Where-Object { $_ } | ForEach-Object { [IO.Path]::GetFullPath((Join-Path $_ 'Google/Chrome/Application/chrome.exe')) }
+          $browser=(Resolve-Path -LiteralPath $registered -ErrorAction Stop).Path;if ($browser -notin $allowed -or -not (Test-Path -LiteralPath $browser -PathType Leaf)) { throw 'browser outside standard application paths' }
+          $bi=Get-Item -LiteralPath $browser -Force;if (($bi.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $bi.PSIsContainer) { throw 'system browser must be a regular file' }
+          $dir=$bi.Directory;while ($dir) { if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'unexpected system browser path reparse point' };$dir=$dir.Parent }
+          $env:BOB_PLAN077_BROWSER_EXE=$browser;$env:BOB_PLAN077_BROWSER_SHA256=(Get-FileHash -LiteralPath $browser -Algorithm SHA256).Hash.ToLowerInvariant();$env:BOB_PLAN077_BROWSER_VERSION=$bi.VersionInfo.ProductVersion
+          if ($env:BOB_PLAN077_BROWSER_SHA256 -notmatch '^[a-f0-9]{64}$' -or $env:BOB_PLAN077_BROWSER_VERSION -notmatch '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$') { throw 'browser identity unavailable' }
+          $env:BOB_PLAN077_FIXTURE_ROOT=$fixtures;$env:PLAYWRIGHT_BROWSERS_PATH=Join-Path $owned 'unused-browser-cache';$env:PIP_NO_CACHE_DIR='1';$pipTemp=Join-Path $owned 'pip-temp';New-Item -ItemType Directory $pipTemp | Out-Null;$env:TEMP=$pipTemp;$env:TMP=$pipTemp;$env:TMPDIR=$pipTemp
+          $env:PYTHONPATH="$exact/bob-python;$exact/qa-work/plan-accept077";$env:ANDROID_HOME='';$env:ANDROID_SDK_ROOT=''
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE };python -c "import importlib.metadata as m;assert m.version('playwright')=='1.62.0';print('Playwright1.62.0; no browser download')"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE };$env:TEMP=$fixtures;$env:TMP=$fixtures;$env:TMPDIR=$fixtures
+          python -B "$exact/qa-work/plan-accept077/http077.py" | Tee-Object "$proof/migration.log"
+          if ($LASTEXITCODE -or -not (Select-String -LiteralPath "$proof/migration.log" -SimpleMatch 'PASS actual authenticated HTTP source-only exact ZIP')) { throw 'actual HTTP gate failed' }
+          $nativeLog=Join-Path $owned 'native-private.log';python -B "$exact/qa-work/plan-accept077/browser077.py" --native-dpapi *> $nativeLog
+          $rc=$LASTEXITCODE;$lines=@(Get-Content -LiteralPath $nativeLog);$stages=@($lines | Where-Object { $_ -match '^QA_PLAN_STAGE (P0[1-6]|dismiss|dpapi_peer_stale|reset|restart)$' });$stages | Set-Content -Encoding utf8 "$proof/ui.txt"
+          if ($rc -ne 0) { @{exit=$rc;last_stage=($stages | Select-Object -Last 1);private_log_bytes=(Get-Item $nativeLog).Length;private_log_sha256=(Get-FileHash $nativeLog).Hash.ToLowerInvariant()} | ConvertTo-Json -Compress | Add-Content -Encoding utf8 "$proof/ui.txt";throw 'native browser gate held (bounded phase evidence)' }
+          $wanted=@('P01','P02','P03','P04','P05','P06','dismiss','dpapi_peer_stale','reset','restart') | ForEach-Object { 'QA_PLAN_STAGE '+$_ }
+          if (($stages -join '|') -cne ($wanted -join '|')) { throw 'progressive browser proof absent' }
+          $r=@($lines | Where-Object { $_.StartsWith('{') }) | Select-Object -Last 1 | ConvertFrom-Json
+          if (-not $r.actual_system_chromium -or -not $r.native_dpapi_peer -or -not $r.fixture_temp_absent -or -not $r.owned_child_reaped -or -not $r.stale_draft_dismiss_peer_reset_restart_held -or $r.source_count -ne 6 -or $r.actual_source_clicks -ne 6 -or $r.actual_source_exports -ne 6 -or $r.model_calls -ne 0 -or $r.build_calls -ne 0 -or $r.external_page_requests -ne 0 -or $r.page_errors -ne 0 -or $r.browser_sha256 -cne $env:BOB_PLAN077_BROWSER_SHA256 -or $r.browser_version -cne $env:BOB_PLAN077_BROWSER_VERSION) { throw 'semantic/owner/native proof absent' }
+          if ($r.sources.Count -ne 6 -or ($r.sources | Where-Object { -not $_.exact_source -or -not $_.preclick_zero -or $_.sha256 -notmatch '^[a-f0-9]{64}$' -or $_.bytes -lt 1 })) { throw 'exact ZIP evidence absent' }
+          if ((Get-FileHash -LiteralPath $browser -Algorithm SHA256).Hash.ToLowerInvariant() -cne $env:BOB_PLAN077_BROWSER_SHA256 -or (Get-Item -LiteralPath $env:PLAYWRIGHT_BROWSERS_PATH -ErrorAction SilentlyContinue) -or (Get-ChildItem -LiteralPath $fixtures -Force | Select-Object -First 1)) { throw 'unexpected browser acquisition, changed browser or fixture cleanup' }
+          $r | ConvertTo-Json -Depth 6 -Compress | Add-Content -Encoding utf8 "$proof/ui.txt";'PASS actual installed Windows Chromium typed source-only goal continuation, exact ZIP/export and DPAPI peer stale; no APK/inference/project mutation.' | Add-Content -Encoding utf8 "$proof/ui.txt"
+          git diff --exit-code HEAD -- bob-python bob-android creative
+          if ($LASTEXITCODE) { exit $LASTEXITCODE };'plan-accept077 windows=0' | Set-Content -Encoding utf8 "$proof/status.txt"
+      - name: Remove only exact freshly owned QA scratch
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop';$proof=Join-Path $env:GITHUB_WORKSPACE 'result';$runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path;$owned=Join-Path $runner 'bob-plan-accept077-owned'
+          if ($runner -eq [IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+          $item=Get-Item -LiteralPath $owned -Force -ErrorAction SilentlyContinue
+          if ($item) {
+            if (-not (Test-Path -LiteralPath "$proof/owned-scratch.txt" -PathType Leaf) -or (Get-Content -LiteralPath "$proof/owned-scratch.txt" -Raw).Trim() -cne 'plan-accept077-owned-fresh') { throw 'missing fresh ownership proof, leave unchanged' }
+            if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or (Get-ChildItem -LiteralPath $owned -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1)) { throw 'unexpected reparse point, leave unchanged' }
+            Remove-Item -LiteralPath $owned -Recurse -Force
+          }
+          if (Get-Item -LiteralPath $owned -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+          if (Test-Path -LiteralPath $proof) { 'PASS exact plan-accept077 owned scratch absent.' | Set-Content -Encoding utf8 "$proof/ui-result.log" }
+      - name: Emit bounded synthetic proof only
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path -LiteralPath 'result') { python -c "import hashlib,subprocess;raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/emit_final071_proof.py']);assert hashlib.sha256(raw).hexdigest()=='c6bae3b8fb4046894e515c219aa01be5a46df24288b8d809d099acd66be47f84';exec(compile(raw,'pinned-bounded-emitter','exec'))" result;if ($LASTEXITCODE) { exit $LASTEXITCODE } }

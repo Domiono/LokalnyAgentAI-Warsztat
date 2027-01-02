@@ -1,0 +1,1 @@
+Bob 0.77 plan-accept077 native Windows synthetic QA only; reviewed exact source-parent; no production update.
