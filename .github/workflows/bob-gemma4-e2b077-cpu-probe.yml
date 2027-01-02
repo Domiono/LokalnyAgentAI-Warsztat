@@ -1,0 +1,91 @@
+name: Gemma E2B 077 one-shot offline CPU QA
+on:
+  push:
+    branches: ['bob/gemma4-e2b077-cpu-probe']
+    paths: ['qa-work/gemma4-e2b077-cpu-probe.txt']
+permissions:
+  contents: read
+jobs:
+  synthetic-cpu:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.ref == 'refs/heads/bob/gemma4-e2b077-cpu-probe'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Exact source-only and one-shot scope before acquisition
+        shell: bash
+        env:
+          CREATED: ${{ github.event.created }}
+          FORCED: ${{ github.event.forced }}
+          BEFORE_SHA: ${{ github.event.before }}
+          EVENT_REPO_PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REPOSITORY" == Domiono/LokalnyAgentAI-Warsztat && "$GITHUB_REF" == refs/heads/bob/gemma4-e2b077-cpu-probe && "$GITHUB_RUN_ATTEMPT" == 1 && "$EVENT_REPO_PRIVATE" == false && "$CREATED" == false && "$FORCED" == false ]]
+          [[ "$BEFORE_SHA" == 5bada44bdba9518c56746153063d786628cc4de1 && "$(git rev-parse HEAD)" == "$GITHUB_SHA" && "$(git rev-parse HEAD^)" == 5bada44bdba9518c56746153063d786628cc4de1 && "$(git rev-parse HEAD^^)" == ac4c6fb91a574b40a7219092a56dc3d7cab18ef6 ]]
+          [[ "$(git rev-parse 'HEAD~1^{tree}')" == ac51de88a308835ee01e7ba3609e66dc3f7f119e ]]
+          [[ "$(git rev-parse 'HEAD~2^{tree}')" == d30b12b9a909b45b5de437c5bf9a559ad6520d8c ]]
+          [[ "$(git diff-tree --no-commit-id --name-status -r HEAD^ HEAD)" == $'A\t.github/workflows/bob-gemma4-e2b077-cpu-probe.yml\nA\tqa-work/gemma4-e2b077-cpu-probe.txt' ]]
+          P=qa-work/gemma4-e2b077-cpu-probe
+          printf '%s  %s\n' 9d089731f5bfe578b4a8b86402b5225c83d996351821407d3c9734fd01a6115c "$P/manifest.sha256" | sha256sum -c -
+          (cd "$P" && sha256sum -c manifest.sha256)
+          python3 -I - "$P" <<'PY'
+          import pathlib,subprocess,sys
+          p=pathlib.Path(sys.argv[1]); expected={str(p/'manifest.sha256')}
+          for line in (p/'manifest.sha256').read_text().splitlines():
+              sha,rel=line.split('  ',1);q=pathlib.PurePosixPath(rel)
+              assert not q.is_absolute() and '..' not in q.parts and len(sha)==64
+              expected.add(str(p/rel))
+          diff=subprocess.check_output(['git','diff-tree','--no-commit-id','--name-status','-r','HEAD^^','HEAD^'],text=True).splitlines()
+          assert len(diff)==len(expected)==10 and {x[2:] for x in diff if x.startswith('A\t')}==expected
+          assert {str(x) for x in p.rglob('*') if x.is_file()}==expected
+          assert not any(x.is_symlink() for x in p.rglob('*'))
+          print('PASS exact 10 QA source additions, released product unchanged, exactly 2 activation additions')
+          PY
+          git diff --exit-code
+      - name: Preflight, exact publisher bytes, one isolated CPU attempt and cleanup
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          S="$(mktemp -d -- "$RUNNER_TEMP/gemma4-e2b077.XXXXXXXX")"
+          [[ -d "$S" && ! -L "$S" && "$(realpath "$S")" == "$S" && "$(dirname "$S")" == "$(realpath "$RUNNER_TEMP")" && "$(stat -c %u "$S")" == "$(id -u)" ]]
+          TOKEN="$(cat /proc/sys/kernel/random/uuid)"
+          printf '%s\n' "$TOKEN" > "$S/.owned-qa"
+          cleanup() {
+            [[ -d "$S" && ! -L "$S" && "$(realpath "$S")" == "$S" && "$(dirname "$S")" == "$(realpath "$RUNNER_TEMP")" && "$(basename "$S")" =~ ^gemma4-e2b077\.[A-Za-z0-9]{8}$ && "$(stat -c %u "$S")" == "$(id -u)" && -f "$S/.owned-qa" && ! -L "$S/.owned-qa" && "$(stat -c %u "$S/.owned-qa")" == "$(id -u)" && "$(cat "$S/.owned-qa")" == "$TOKEN" && "$TOKEN" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || { echo 'HOLD cleanup ownership guard'; return 1; }
+            rm -rf -- "$S" || { echo 'HOLD owned scratch cleanup failed'; return 1; }
+            [[ ! -e "$S" && ! -L "$S" ]] || { echo 'HOLD owned scratch remains'; return 1; }
+            echo 'PASS owned scratch removed; no artifact/cache upload'
+          }
+          trap 'rc=$?; trap - EXIT; cleanup || rc=1; exit "$rc"' EXIT
+          P=qa-work/gemma4-e2b077-cpu-probe
+          cp -a -- "$P/." "$S/"
+          (cd "$S" && sha256sum -c manifest.sha256)
+          PY=/usr/bin/python3
+          [[ -x "$PY" && "$(realpath "$PY")" == /usr/bin/python3.* ]]
+          "$PY" -I "$S/provision.py" selftest
+          "$PY" -I "$S/provision.py" preflight
+          UID_QA="$(id -u)"; GID_QA="$(id -g)"; HOST_NET="$(readlink /proc/self/ns/net)"
+          [[ "$UID_QA" != 0 && "$GID_QA" != 0 ]]
+          # One deterministic private netns route; root solely creates namespace, drops UID/GID/capabilities before Python. No fallback.
+          OFFLINE=(sudo -n /usr/bin/unshare --net -- /usr/bin/setpriv --reuid "$UID_QA" --regid "$GID_QA" --clear-groups --no-new-privs /usr/bin/env -i PATH=/usr/bin:/bin HOME="$S" TMPDIR="$S" LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 "$PY" -I)
+          "${OFFLINE[@]}" "$S/provision.py" isolated --parent-net "$HOST_NET" --uid "$UID_QA"
+          # Only after exact scope, CPU and real offline namespace preflight. Single request per publisher, bounded total, no retry/mirror.
+          /usr/bin/timeout --signal=TERM --kill-after=5s 900s "$PY" -I "$S/provision.py" fetch
+          set +e
+          "${OFFLINE[@]}" "$S/offline_run.py" "$HOST_NET" "$UID_QA"
+          result=$?
+          set -e
+          "$PY" -I "$S/proof.py"
+          [[ "$result" == 0 ]] || { echo 'HOLD actual offline runtime; no retry'; exit "$result"; }
+          "$PY" -I - "$S" <<'PY'
+          import json,pathlib,sys
+          p=pathlib.Path(sys.argv[1])/'gemma4-runner-HOLD'; m=json.loads((p/'actual-monitor.json').read_text()); rows=[json.loads(line) for line in (p/'actual-responses.jsonl').read_text().splitlines()]
+          assert m['status']=='completed' and m['exit']==0 and 0<m['peak_rss_bytes']<=5*1024**3 and m['tool_calls'] is False
+          assert [r['id'] for r in rows]==[f'R{i:02}' for i in range(1,17)] and all(0<=r['decode_tokens']<=256 for r in rows)
+          print('PASS actual one-shot 16 synthetic results; independent semantic review still pending, not deployment or Android proof')
+          PY
