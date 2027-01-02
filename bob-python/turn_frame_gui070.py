@@ -49,7 +49,7 @@ def pending_turn(chat):
  try:
   if read is not None:
    _,active=read.load()
-   if same(active) and active.get('phase')=='approved':return True
+   if same(active) and active.get('phase') in ('approved','review'):return True
   elif chat.db.execute("SELECT 1 FROM chat_options WHERE name='local_goal_pilot_active070_HOLD'").fetchone():return True # retained but not reauthenticated
  except (ValueError,TypeError,KeyError):return True
  if pub is not None:
