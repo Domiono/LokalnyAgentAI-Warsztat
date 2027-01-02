@@ -6,7 +6,7 @@ MAX_BLOCK=18000
 MAX_DEPTH=1024
 INLINE_SPACE=re.compile(r"\s+")
 PARAGRAPH_BREAK=re.compile(r"\n\s*\n")
-BLOCKS={"div","p","li","section","article","main","h1","h2","h3","h4","h5","h6","ul","ol","table","tr","td","th","dl","dt","dd","pre","blockquote","br","hr"}
+BLOCKS={"div","p","li","section","article","main","h1","h2","h3","h4","h5","h6","ul","ol","table","tr","td","th","dl","dt","dd","pre","blockquote","br","hr","details","summary"}
 VOID={"area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"}
 SKIP={"head","script","style","noscript","template","svg","iframe","nav","footer","aside","header","form"}
 def clean(s):return " ".join(s.split())
