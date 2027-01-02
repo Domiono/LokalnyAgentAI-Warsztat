@@ -9,7 +9,7 @@ final class GroundedEvidence {
  private static final Set<String> STOP=new HashSet<>(Arrays.asList("ile","mam","czy","jest","jaka","jaki","jak","chce","moze","bez","plus","sie","tego","te","to","w","na","i","z","za","o","do","a","od","po","dla"));
  static final class Source {
   final String url;final List<String> rows,actualRows;
-  Source(String url,List<String> rows){this(url,rows,Collections.emptyList());}
+  Source(String url,List<String> rows){this(url,rows,null);}
   Source(String url,List<String> rows,List<String> actualRows){this.url=url;this.rows=rows;this.actualRows=actualRows;}
  }
  private static String fold(String s){return java.text.Normalizer.normalize(s.toLowerCase(Locale.ROOT).replace('ł','l'),java.text.Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim();}

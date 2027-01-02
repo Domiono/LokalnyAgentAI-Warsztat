@@ -97,6 +97,32 @@ final class PageEvidence {
             Object v=parts.opt(j);if(v instanceof String&&v.equals(clean((String)v)))out.add((String)v);
         }return out;
     }
+    static List<String> boundRows(org.json.JSONObject row){
+        if(row==null||!(row.has("citation_indexes")||row.has("body_indexes")||row.has("page_body_indexes069")))return null;
+        org.json.JSONArray parts=row.optJSONArray("excerpts");
+        if(parts==null||parts.length()<1||parts.length()>128)return Collections.emptyList();
+        if(row.has("citation_indexes")){
+            Set<Integer> ids=validIndexes(row.optJSONArray("citation_indexes"),parts,false,false);
+            if(ids==null||ids.size()>3||row.has("page_body_indexes069"))return Collections.emptyList();
+            if(row.has("body_indexes")){
+                Set<Integer> body=validIndexes(row.optJSONArray("body_indexes"),parts,false,true);
+                if(body==null||!body.containsAll(ids))return Collections.emptyList();
+            }
+        }else if(row.has("body_indexes")||validIndexes(row.optJSONArray("page_body_indexes069"),parts,true,true)==null)return Collections.emptyList();
+        return actualRows(row);
+    }
+    private static Set<Integer> validIndexes(org.json.JSONArray ids,org.json.JSONArray parts,boolean allowEmpty,boolean sorted){
+        if(ids==null||!allowEmpty&&ids.length()==0||ids.length()>parts.length())return null;
+        Set<Integer> found=new HashSet<>();int previous=-1;
+        for(int i=0;i<ids.length();i++){
+            Object v=ids.opt(i);if(!(v instanceof Integer))return null;int n=(Integer)v;
+            if(n<0||n>=parts.length()||!found.add(n)||sorted&&n<=previous)return null;
+            Object s=parts.opt(n);if(!(s instanceof String)||((String)s).isEmpty()||!s.equals(clean((String)s)))return null;previous=n;
+        }
+        return found;
+    }
+    static final String LEGACY_NOTE="Zapis bez oznaczenia fragmentów treści (np. ze starszej wersji): mogą to być metadane; nie potwierdzam cytatu z treści.";
+    static final String BODY_HOLD="Nie ma potwierdzonych fragmentów treści w zapisanym odczycie strony. Nie odczytuję jej ponownie.";
     static List<String> literalRows(List<String> rows,String query){
         ResearchNumbers066 constraints=new ResearchNumbers066(query);Set<String> keys=localKeys(query);List<String> filtered=new ArrayList<>(),out=new ArrayList<>();
         if(constraints.phrases==null||keys.size()>MAX_QUERY_TERMS)return out;
@@ -105,7 +131,7 @@ final class PageEvidence {
         for(Scored scored:matches(filtered,keys,true))if(scored.found.equals(keys))out.add(scored.text);
         return out;
     }
-    static String result(String url,List<String> items,String query){return result(url,items,query,Collections.emptyList());}
+    static String result(String url,List<String> items,String query){return result(url,items,query,null);}
     static String result(String url,List<String> items,String query,List<String> actualRows){
         if(url==null||items==null)return "Najpierw odczytaj publiczną stronę. Potem napisz np. „znajdź na tej stronie cennik”.";
         List<String> rows=snapshot(items);if(rows.isEmpty())return "Nie ma zapisanych fragmentów tej strony. Odczytaj ją ponownie.";
@@ -113,12 +139,14 @@ final class PageEvidence {
         if(ResearchLiteralPhrase069.requested(query)){
             if(query.length()>120||localKeys(query).size()>MAX_QUERY_TERMS)return SHORTEN;
             if(ResearchLiteralPhrase069.constraints(query)==null)return LITERAL_BAD;
-            List<String> found=literalRows(actualRows,query);
+            List<String> found=literalRows(actualRows==null?Collections.emptyList():actualRows,query);
             if(found.isEmpty())return LITERAL_HOLD+". Nie sprawdzałem całej witryny ani nie pobierałem ponownie.\nŹródło: "+url;
             StringBuilder b=new StringBuilder(LITERAL_OK+" (bez internetu):");
             for(int i=0;i<Math.min(4,found.size());i++)b.append("\n• „").append(found.get(i)).append("”");
             return b.append("\nŹródło: ").append(url).toString();
         }
+        boolean legacy=actualRows==null;
+        if(!legacy){rows=actualRows;if(rows.isEmpty())return BODY_HOLD+"\nŹródło: "+url;}
         if (!query.isEmpty()) {
             if (query.length() > 120) return "Podaj krótsze hasło do znalezienia na tej stronie.";
             Set<String> keys = localKeys(query);
@@ -135,7 +163,7 @@ final class PageEvidence {
                 if (rows.size() == 4) break;
             }
         } else rows = rows.subList(0, Math.min(8, rows.size()));
-        StringBuilder out = new StringBuilder(note).append("Fragmenty zapisanego odczytu (cytaty ze strony, nie nowe wyszukiwanie):\n");
+        StringBuilder out = new StringBuilder(note).append(legacy?LEGACY_NOTE+"\nFragmenty nieoznaczonego zapisu:\n":"Fragmenty zapisanego odczytu (cytaty ze strony, nie nowe wyszukiwanie):\n");
         for(String row:rows)out.append("• „").append(row).append("”\n");
         return out.append("Źródło: ").append(url).toString();
     }
@@ -150,10 +178,11 @@ final class PageEvidence {
     }
     private static final class HistoryHit {
         final int score, pos, visible;
-        final String url;
+        final String url; final boolean legacy;
         final List<String> rows = new ArrayList<>();
 
-        HistoryHit(int p, String u, List<Scored> rated, int total) {
+        HistoryHit(int p, String u, List<Scored> rated, int total,boolean legacy) {
+            this.legacy=legacy;
             pos = p;
             url = u;
             Scored first = rated.get(0), second = rated.size() > 1 ? rated.get(1) : null;
@@ -210,10 +239,10 @@ final class PageEvidence {
             GroundedEvidence.Source a=anchors.get(p);if(a==null||a.url==null||a.rows==null||seen.contains(a.url))continue;
             try{PublicWeb.validate(new java.net.URI(a.url));}catch(Exception e){continue;}
             seen.add(a.url);
-            List<Scored> rated = matches(snapshot(a.rows), keys, false);
+            List<Scored> rated = matches(a.actualRows==null?snapshot(a.rows):a.actualRows, keys, false);
             Set<String> covered = new HashSet<>();
             for (Scored item : rated) covered.addAll(item.found);
-            if (covered.equals(keys)) hits.add(new HistoryHit(p, a.url, rated, keys.size()));
+            if (covered.equals(keys)) hits.add(new HistoryHit(p, a.url, rated, keys.size(),a.actualRows==null));
         }
         if(hits.isEmpty())return new HistoryResult(header+" Nie znalazłem wszystkich haseł w zachowanych fragmentach. To nie jest przeszukanie internetu ani całych witryn.",links);
         hits.sort((x,y)->x.score!=y.score?Integer.compare(y.score,x.score):Integer.compare(x.pos,y.pos));
@@ -221,7 +250,7 @@ final class PageEvidence {
         for (int i = 0; i < Math.min(4, hits.size()); i++) {
             HistoryHit hit = hits.get(i);
             links.add(hit.url);
-            text.append("\n[S").append(i+1).append("] „").append(String.join("” • „", hit.rows)).append("”");
+            text.append("\n[S").append(i+1).append("] ").append(hit.legacy?LEGACY_NOTE+" ":"").append("„").append(String.join("” • „", hit.rows)).append("”");
             if (hit.visible < keys.size()) {
                 text.append(" (w tych fragmentach ").append(hit.visible).append("/").append(keys.size())
                     .append(" haseł, reszta w dalszej części odczytu)");

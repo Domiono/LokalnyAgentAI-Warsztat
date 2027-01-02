@@ -1,0 +1,6 @@
+[
+{"id":"conflict","url":"https://cedar-catalog.example.org/pump","title":"Wydajnosc pompy Cedr 99 litry","description":"Wydajnosc pompy Cedr wynosi 90 litry na minute.","body":"Wydajnosc pompy Cedr wynosi 25 litry na minute wedlug aktualnej instrukcji.","query":"wydajnosc pompy Cedr","expected":"body","forbidden":["99 litry","90 litry"]},
+{"id":"meta-only","url":"https://ash-manual.example.net/guide","title":"Certyfikat Amber 9123","description":"Certyfikat Amber 9123 zostal przyznany.","body":"Instrukcja opisuje montaz obudowy i wymiane filtrow.","query":"certyfikat Amber 9123","expected":"hold","forbidden":["Certyfikat Amber 9123"]},
+{"id":"body","url":"https://elm-manual.example.com/safety","title":"Instrukcja serwisowa","description":"Informacje techniczne.","body":"Dopuszczalne obciazenie stojaka Elm wynosi 47 kg w pozycji roboczej.","query":"obciazenie stojaka Elm","expected":"body","forbidden":[]},
+{"id":"hidden","url":"https://pine-manual.example.org/drive","title":"Dane silnika","description":"Specyfikacja ogolna.","body":"Naprawa wymaga sprawdzenia przewodu zasilania przed praca.","hidden":"Predkosc silnika Pine wynosi 91 rpm wedlug normy.","query":"predkosc silnika Pine","expected":"hold","forbidden":["91 rpm"]}
+]

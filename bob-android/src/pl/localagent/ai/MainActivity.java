@@ -3993,7 +3993,7 @@ public class MainActivity extends Activity {
             JSONObject a=row.optJSONObject("anchor");if(a==null)continue;
             List<JSONObject> sourceRows=new ArrayList<>();if("web".equals(a.optString("kind")))sourceRows.add(a);
             else if("research".equals(a.optString("kind"))){JSONArray sources=a.optJSONArray("read_sources");if(sources!=null)for(int j=0;j<Math.min(3,sources.length());j++){JSONObject rs=sources.optJSONObject(j);if(rs!=null&&"web".equals(rs.optString("kind")))sourceRows.add(rs);}}
-            for(JSONObject src:sourceRows){JSONArray data=src.optJSONArray("excerpts");if(data==null)continue;List<String> rows=new ArrayList<>();for(int j=0;j<Math.min(128,data.length());j++)if(data.opt(j) instanceof String)rows.add(data.optString(j));list.add(new GroundedEvidence.Source(src.optString("url"),rows,PageEvidence.actualRows(src)));}
+            for(JSONObject src:sourceRows){JSONArray data=src.optJSONArray("excerpts");if(data==null)continue;List<String> rows=new ArrayList<>();for(int j=0;j<Math.min(128,data.length());j++)if(data.opt(j) instanceof String)rows.add(data.optString(j));list.add(new GroundedEvidence.Source(src.optString("url"),rows,PageEvidence.boundRows(src)));}
         }return list;
     }
     private void respondGrounded(String input,String query,JSONObject anchor){
@@ -9102,7 +9102,7 @@ public class MainActivity extends Activity {
                 String url=stored==null?null:anchor.getString("url");
                 List<String> excerpts=null;
                 if(url!=null){PublicWeb.validate(new java.net.URI(url));excerpts=new ArrayList<>();for(int i=0;i<Math.min(128,stored.length());i++){Object value=stored.opt(i);if(value instanceof String)excerpts.add((String)value);}}
-                answer=PageEvidence.result(url,excerpts,pageQuery,PageEvidence.actualRows(anchor));
+                answer=PageEvidence.result(url,excerpts,pageQuery,PageEvidence.boundRows(anchor));
             }catch(Exception e){answer="Nie ma prawidłowego zapisanego odczytu strony.";}
             chatAppendAnchor(answer,null,anchor!=null&&"web".equals(anchor.optString("kind"))?anchor:null);return;
         }
