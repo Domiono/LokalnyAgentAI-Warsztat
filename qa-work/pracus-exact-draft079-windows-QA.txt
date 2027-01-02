@@ -1,0 +1,1 @@
+Bob 0.79 exact guarded draft Windows QA, synthetic owner only, no model.
