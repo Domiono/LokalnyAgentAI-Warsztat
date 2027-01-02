@@ -1,0 +1,1 @@
+reviewed one-time fixed public technical diagnostic only; no retry, fallback, payment or release

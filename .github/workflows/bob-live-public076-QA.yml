@@ -1,0 +1,102 @@
+name: Bob 0.76 one-time bounded actual public technical diagnostic
+on:
+  push:
+    branches: [bob/qa-live-public-076]
+    paths: ['qa-work/pracus-live-public076-QA.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  public-diagnostic:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-live-public-076' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Verify exact stage3 source plus inert diagnostic only
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result/native-runtime
+          git rev-parse HEAD | tee result/source.txt
+          git rev-parse HEAD^ | tee result/source-parent.txt
+          parent='fce0f6b48e01207a05a1ddba1fc919482a17dba7'
+          tree='d26a06967a2266a238f26994ca42b645ad6d0c18'
+          python3 - "$PWD" "$GITHUB_EVENT_PATH" "$GITHUB_SHA" "$parent" "$tree" <<'PYEXACT' | tee result/source-proof.txt
+          import hashlib,json,pathlib,re,subprocess,sys
+          root,event,head,expected_parent,expected_tree=sys.argv[1:]
+          base=pathlib.Path(root).resolve(strict=True)
+          def git(*args):return subprocess.check_output(['git','-C',root,*args],timeout=45)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def need(ok,msg):
+           if not ok:raise RuntimeError(msg)
+          need(re.fullmatch('[a-f0-9]{40}',expected_parent) and re.fullmatch('[a-f0-9]{40}',expected_tree),'unbound reviewed source-only parent')
+          need(json.loads(pathlib.Path(event).read_text(encoding='utf-8-sig'))['before']==expected_parent,'event parent mismatch')
+          need(git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()==expected_parent and git('rev-parse',expected_parent+'^{tree}').decode().strip()==expected_tree,'activation source-only parent/tree mismatch')
+          need(git('rev-parse','HEAD~2').decode().strip()=='f9a699006826c47f6c76c8bd77eea2028909dc33' and git('rev-parse','f9a699006826c47f6c76c8bd77eea2028909dc33^{tree}').decode().strip()=='8da48f583ffea7b3896d11a876b8b4e31b29644c','exact stage3 source mismatch')
+          def delta(before,after,expected):
+           b=git('diff','--no-renames','--name-status','-z',before,after)
+           need(sha(b)==expected,'exact status/path delta mismatch')
+           x=b.split(b'\0');need(x[-1]==b'' and len(x)%2==1,'malformed delta')
+           rows={x[i+1].decode('utf-8','strict'):x[i].decode('ascii','strict') for i in range(0,len(x)-1,2)}
+           need(len(rows)==(len(x)-1)//2,'duplicate delta path')
+           return rows
+          a=delta('HEAD^','HEAD','1d35a374d8e4eb0d93f888624e59e67200a962503f3f9f7699fa1a98b77b16f4')
+          need(a=={'.github/workflows/bob-live-public076-QA.yml':'A','qa-work/pracus-live-public076-QA.txt':'A'},'two activation A only')
+          s=delta('HEAD~2','HEAD^','02db4188a458354bda894281363a409acad56eac68a7006c3920b26cede1a03c')
+          need(s=={'qa-work/live-public076/probe076.py':'A','qa-work/live-public076/test_probe076.py':'A'},'two source A only')
+          hashes={}
+          for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+           if not row:continue
+           info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+           need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+           f=base.joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and name not in hashes,'exact regular file needed')
+           b=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(b)).encode('ascii')+b'\0'+b).hexdigest()==oid,'source blob mismatch: '+name);hashes[name]=sha(b)
+          def manifest(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+          need(len(hashes)==5437,'complete activated source count')
+          parent={k:v for k,v in hashes.items() if k not in a}
+          need(len(parent)==5435 and manifest(parent)=='c078802e85c1a87f74cf411429471ff6f8775f6b411fc1f593b960fe7c44710c','source-only map')
+          projected={k:v for k,v in parent.items() if k not in s}
+          need(len(projected)==5433 and manifest(projected)=='c486db93378e70a1a1152db3e89cba83ad01d7656aef8dec5bd2259263595a50','stage3 projection')
+          need(hashes['qa-work/live-public076/probe076.py']=='587164c4f84e7e51b7deaf2bab6d9faa05b917fa771ad87b5351de7a6317ef4c' and hashes['qa-work/live-public076/test_probe076.py']=='2bdaa10c3e8516ca7ee94b879f99e81db9ce8a0eb37d4b95fa08b5b7c0dbae1a' and hashes['qa-work/pracus-live-public076-QA.txt']=='ea55e21ca2d3ddd01a573067e606f3648c7bc0943c5e2166889effdf7d7b2822','exact diagnostic fixture')
+          print(json.dumps({'status':'PASS_EXACT_SOURCE_PROJECTION','head':head,'parent':expected_parent,'parent_tree':expected_tree,'stage3_count':len(projected),'stage3_map_sha256':manifest(projected),'source_only_count':len(parent),'source_only_map_sha256':manifest(parent),'full_count':len(hashes),'full_map_sha256':manifest(hashes),'source_delta_sha256':'02db4188a458354bda894281363a409acad56eac68a7006c3920b26cede1a03c','activation_delta_sha256':'1d35a374d8e4eb0d93f888624e59e67200a962503f3f9f7699fa1a98b77b16f4'},sort_keys=True))
+          PYEXACT
+      - name: Offline authority and five synthetic protocol fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="$PWD/bob-python:$PWD/qa-work/live-public076"
+          python3 -B qa-work/live-public076/probe076.py --self-test | tee result/native-runtime/offline-guard.txt
+          python3 -B qa-work/live-public076/test_probe076.py | tee result/native-runtime/offline-fixtures.txt
+          grep -q '^PASS local-only 3 actual entry points blocked before DNS;' result/native-runtime/offline-guard.txt
+          grep -q '^PASS 5 offline fixture cases;' result/native-runtime/offline-fixtures.txt
+          grep -q '^PASS 6 independent OS guard adversarial event fixtures;' result/native-runtime/offline-fixtures.txt
+      - name: Once only fixed actual public search and two exact direct source reads
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="$PWD/bob-python:$PWD/qa-work/live-public076"
+          # No credentials, payments, raw body export, retries, arbitrary redirects or fallback.
+          timeout --kill-after=5s 90s python3 -B qa-work/live-public076/probe076.py --reviewed-live-public076 | tee result/native-runtime/live-public076.json
+          python3 - <<'PYVERIFY' | tee result/status.txt
+          import json
+          from pathlib import Path
+          r=json.loads(Path('result/native-runtime/live-public076.json').read_text())
+          assert r['status'] in ('PASS_DIAGNOSTIC','HOLD_PARTIAL_OR_UNAVAILABLE')
+          assert r['local_scope_held_before_dns'] is True and r['scope_violations']==0
+          assert 0<=r['attempt_count']<=3 and len(r['actual_http'])==r['attempt_count']
+          assert 0<=r['dns_count']<=3 and 0<=r['tls_connection_count']<=3
+          assert r['live_os_guard'] is True and 0<=r['os_socket_connect_count']<=3
+          assert all(x['method']=='GET' and x['slot'] in (0,1,2) for x in r['actual_http'])
+          assert len({x['slot'] for x in r['actual_http']})==len(r['actual_http'])
+          assert r['direct_does_not_prove_discovery'] is True
+          print(r['status']+' actual diagnostic executed; verify separate discovery and exact direct read records')
+          PYVERIFY
+      - name: Bounded proof to logs only
+        if: always()
+        run: python3 qa-work/emit_final071_proof.py result
