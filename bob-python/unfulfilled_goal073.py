@@ -8,6 +8,11 @@ KEY="unmet_goal073"
 KIND="interrupted_generation"
 NEEDS="needs_design"
 CHOICE="needs_choice"
+DECISION="unmet_choice075"
+DISCARDED="discarded"
+CHOICES=("continue","discard")
+SELECTED_NOTICE="Wybrano dalszy ciąg tego niezrealizowanego celu. Nie powstał model ani nie uruchomiono narzędzia."
+DISCARDED_NOTICE="Zakończono niezrealizowany cel. Historia pozostała; niczego nie uruchomiono ani nie usunięto."
 NOTICE='Nie powstał model 3D. Ten profil używa gotowych szablonów; ten model wymaga dalszego dopracowania. Możesz ręcznie ułożyć bryły i wymiary w lokalnym Warsztacie 3D (test); nie uruchamiam go bez nowego wyboru.'
 MISSING="Nie mam potwierdzonego wykonania tego zadania. Podaj wprost, co mam kontynuować; niczego nie uruchomiłem."
 ADVISORY_KIND="Czy chodzi Ci o przygotowanie modelu 3D? Doprecyzuj oczekiwany efekt. Nie uruchomiłem generatora."
@@ -58,14 +63,21 @@ def quoted_antecedent(anchor,text):
 def review_response(goal):
     return "Ostatnie niezakończone polecenie: „"+goal+"”. Nie powstał model 3D. Czy nowa wiadomość dotyczy tego zadania, czy rozpoczynamy inne? Niczego nie uruchomiłem."
 
-def verified_goal(history,project):
-    """Only exact adjacent host-produced no-output receipts, never model inference."""
+def decided_marker(base,action):
+    """Exact no-effect sidecar; immutable original receipt preserved."""
+    if type(base) is not dict or set(base)!={"kind",KEY} or base.get("kind")!=KIND or type(base.get(KEY)) is not dict or base[KEY].get("status")!=CHOICE or action not in CHOICES:
+        return None
+    from goal_contract068 import digest
+    return {**base,DECISION:{"version":1,"action":action,"receipt_sha":digest(base)}}
+
+def verified_context(history,project):
+    """Only exact adjacent no-output receipts. A decision only selects a referent."""
     if len(history)<2 or history[-1].get("context_reset"):return None
     latest=history[-1].get("anchor")
     if type(latest) is not dict or KEY not in latest:return None
     prior=latest[KEY]
     if type(prior) is not dict or set(prior)!={"project","goal_sha","turn_sha","status","depth"} or prior["status"] not in (NEEDS,CHOICE) or prior["project"]!=project or type(prior["depth"]) is not int or not 0<=prior["depth"]<=4:return None
-    depth=prior["depth"];root=prior["goal_sha"];chain=[]
+    depth=prior["depth"];root=prior["goal_sha"];chain=[];confirmed=[];last_action=None
     for i in range(depth+1):
         j=len(history)-2*(depth-i+1)
         if j<0:return None
@@ -73,7 +85,15 @@ def verified_goal(history,project):
         if u.get("role")!="user" or a.get("role")!="assistant" or u.get("context_reset") or a.get("context_reset") or not safe(u.get("content")):return None
         marker=a.get("anchor")
         status=marker.get(KEY,{}).get("status") if isinstance(marker,dict) and isinstance(marker.get(KEY),dict) else None
-        if status not in (NEEDS,CHOICE) or marker!=mark(project,u["content"],root,i,status):return None
+        if status not in (NEEDS,CHOICE) or type(marker[KEY].get("depth")) is not int:return None
+        base=mark(project,u["content"],root,i,status)
+        action=None
+        if marker!=base:
+            side=marker.get(DECISION) if isinstance(marker,dict) else None
+            if type(side) is not dict or type(side.get("version")) is not int or side.get("version")!=1 or side.get("action") not in CHOICES:return None
+            action=side["action"]
+            if marker!=decided_marker(base,action):return None
+            if action=="discard" and i!=depth:return None
         if i==0:
             goal=u["content"]
             if status!=NEEDS or sha(goal)!=root or a.get("content")!=NOTICE:return None
@@ -81,8 +101,23 @@ def verified_goal(history,project):
             if status==NEEDS:
                 if chain[-1]==CHOICE or not reference(u["content"]) or a.get("content")!=response(goal,u["content"]):return None
             elif a.get("content")!=review_response(goal):return None
-        chain.append(status)
-    return goal,root,depth,chain[-1]
+        if action=="continue":
+            confirmed.append(u["content"])
+            chain.append(NEEDS)
+        elif action=="discard":chain.append(DISCARDED)
+        else:chain.append(status)
+        last_action=action
+    return {"goal":goal,"root":root,"depth":depth,"state":chain[-1],"confirmed":confirmed,"last_action":last_action,"current":history[-2]["content"]}
+
+def verified_goal(history,project):
+    context=verified_context(history,project)
+    if context is None or context["state"]==DISCARDED:return None
+    return context["goal"],context["root"],context["depth"],context["state"]
+
+def decide(history,project,action):
+    c=verified_context(history,project)
+    if c is None or c["state"]!=CHOICE or c["last_action"] is not None:return None
+    return decided_marker(history[-1]["anchor"],action)
 
 def review(history,project,text):
     """Host adjudicated ambiguity only. Does not accept the correction or authorize execution."""
