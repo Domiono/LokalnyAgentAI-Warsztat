@@ -2,7 +2,7 @@
 A learned phrase recommends exactly one verified read-only request; never runs
 it on reuse, never fuzzy matches, never teaches model weights.
 """
-import json,re,sqlite3,unicodedata
+import json,re,sqlite3,unicodedata,stat
 from natural_chat import fold
 from personal_memory import sensitive
 from project_read import scrub
@@ -86,6 +86,25 @@ def persist(chat,raw,d):
     with chat.db:
         chat.db.execute("INSERT OR IGNORE INTO chat_options(name,value) VALUES(?,?)",(KEY,"{}"))
         if chat.db.execute("UPDATE chat_options SET value=? WHERE name=? AND value=?",(updated,KEY,raw)).rowcount!=1:raise ValueError(BAD)
+class _ReverifyStale(ValueError):pass
+
+def source_identity(w,path):
+    try:
+        p=safe_path(w.root,path);t=p.stat(follow_symlinks=False)
+        if not stat.S_ISREG(t.st_mode) or t.st_ino<=0 or getattr(t,"st_file_attributes",0)&getattr(stat,"FILE_ATTRIBUTE_REPARSE_POINT",0x400):raise ValueError(STALE)
+        return (str(p),t.st_dev,t.st_ino,t.st_size,t.st_mtime_ns,t.st_ctime_ns)
+    except (ValueError,OSError):raise _ReverifyStale(STALE) from None
+
+def persist_reverified(chat,raw,d,project,health_raw,health_updated,path,identity):
+    """Same existing two option rows, exact CAS within one SQLite transaction."""
+    import intent_health067 as health
+    updated=json.dumps(d,ensure_ascii=False,separators=(",",":"));load(updated);health.load(health_updated)
+    with chat.db:
+        if project!=chat.project_key() or raw!=stored(chat) or health_raw!=health.stored(chat) or source_identity(chat.s.w,path)!=identity:raise _ReverifyStale(STALE)
+        if chat.db.execute("UPDATE chat_options SET value=? WHERE name=? AND value=?",(updated,KEY,raw)).rowcount!=1:raise _ReverifyStale(STALE)
+        if chat.db.execute("UPDATE chat_options SET value=? WHERE name=? AND value=?",(health_updated,health.KEY,health_raw)).rowcount!=1:raise _ReverifyStale(STALE)
+        if project!=chat.project_key() or source_identity(chat.s.w,path)!=identity:raise _ReverifyStale(STALE)
+
 def existing_path(w,path):
     return safe_path(w.root,path).is_file()
 def transfer_command(old,new_path):
@@ -150,7 +169,7 @@ def handle(chat,cmd,expected=None):
             for _,r in sorted(rows.items()):out.append("• "+r[0]+" → "+r[1])
             return "\n".join(out)+"\nAby usunąć, napisz „Usuń poprawkę intencji: [fraza]”. Nie uruchamiam zapisanych poleceń."
         if mode=="bad" or not phrase_shape(phrase):return BAD
-        k=key(phrase);old=rows.get(k)
+        k=key(phrase);old=rows.get(k);health_raw=None;health_result=None;identity=None
         if mode=="transfer":
             if not phrase_ok(phrase):return TRANSFER_BAD
             return transfer(chat,old,command,project,raw)
@@ -166,14 +185,29 @@ def handle(chat,cmd,expected=None):
             if old is None and (len(rows)>=12 or project not in d and len(d)>=8):return "Pamięć poprawek intencji jest pełna. Usuń niepotrzebną poprawkę."
             plan,fingerprint,path=target(command)
             if not existing_path(chat.s.w,path):return BAD
+            replacement=[phrase,command,fingerprint]
+            if mode=="replace" and old==replacement:
+                import intent_health067 as health
+                health_raw=health.stored(chat)
+                if health.blocked(health_raw,project,replacement):identity=source_identity(chat.s.w,path)
             observations=baseline.observe(chat.s.w,plan)
             if len(observations)!=1 or observations[0][2] is None:return LAST_BAD if mode=="last" else BAD
             if mode=="last" and observations[0][3]!=expected:return LAST_BAD
             if not existing_path(chat.s.w,path) or target(command)[1]!=fingerprint:return STALE
-            rows[k]=[phrase,command,fingerprint];d[project]=rows
+            rows[k]=replacement;d[project]=rows
             answer=("Zapamiętałem skrót ostatniego odczytu. Potwierdziłem ten sam wynik w bieżącym projekcie. " if mode=="last" else "")+"Zapamiętałem poprawkę intencji dla tego projektu. Sprawdziłem jedno lokalne polecenie odczytu na istniejącym pliku, nie zapisuję wyniku. Gdy ponownie wpiszesz tę samą frazę, zaproponuję polecenie, nie uruchomię go automatycznie."
+            if health_raw is not None:
+                if health_raw!=health.stored(chat):return STALE
+                health_result=health.reverified(health_raw,project,replacement,observations[0][2])
+                if health_result is not None:
+                    if identity is None or project!=chat.project_key() or source_identity(chat.s.w,path)!=identity:return STALE
+                    health_updated,previous=health_result
+                    answer+=" Wcześniejsza kontrola tej samej definicji: "+previous+". Po Twoim zastąpieniu mam jeden nowy kompletny odczyt; zaktualizowałem tylko ten zapis kontroli (czas i SHA-256 wyniku, bez wartości), nie przeprowadziłem pełnego audytu. Nie usuwam wcześniejszych wpisów rozmowy."
         if project!=chat.project_key() or raw!=stored(chat):return STALE
-        persist(chat,raw,d);return answer
+        if health_result is not None:persist_reverified(chat,raw,d,project,health_raw,health_result[0],path,identity)
+        else:persist(chat,raw,d)
+        return answer
+    except _ReverifyStale:return STALE
     except (OSError,ValueError,TypeError,KeyError,UnicodeError,sqlite3.Error,RecursionError):return BAD
 def lookup(chat,text):
     if not phrase_shape(text):return None

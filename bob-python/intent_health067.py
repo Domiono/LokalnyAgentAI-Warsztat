@@ -1,5 +1,5 @@
 """Explicit current audit of stored read-only shortcuts; hold unverified exact definitions."""
-import json,re,sqlite3
+import json,re,sqlite3,datetime
 from natural_chat import fold
 from agent import digest
 from capture_time053 import now_ms
@@ -40,6 +40,22 @@ def blocked(raw,project,row):
     item=load(raw).get(key(project,definition(row)))
     return item is not None and item[2]!="valid"
 
+def reverified(raw,project,row,evidence,clock=now_ms):
+    """Only retire a preexisting negative control of this exact definition.
+    Caller has already explicitly replaced it and completed the same read.
+    No extra read, new row or transfer of another definition's status.
+    """
+    if not sha(project) or not sha(evidence):raise ValueError(BAD)
+    d=load(raw);df=definition(row);k=key(project,df);old=d.get(k)
+    if old is None or old[2]=="valid":return None
+    stamp=clock()
+    if type(stamp) is not int or not old[3]<=stamp<4102444800000:raise ValueError(STALE)
+    when=datetime.datetime.fromtimestamp(old[3]/1000,datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    previous=STATUSES[old[2]]+" ("+when+", zegar urządzenia)"
+    d[k]=[project,df,"valid",stamp,evidence]
+    updated=json.dumps(d,separators=(",",":"));load(updated)
+    return updated,previous
+
 def stored(chat):
     row=chat.db.execute("SELECT substr(value,1,?) FROM chat_options WHERE name=?",(LIMIT+1,KEY)).fetchone()
     return row[0] if row else "{}"
@@ -66,7 +82,7 @@ def observed(w,row):
 
 def report(rows,d,project,mode):
     if not rows:return "Nie mam zapisanych poprawek intencji w tym projekcie."
-    states=[];out=["Audyt zapamiętanych odczytów tego projektu:" if mode=="audit" else "Ostatni zapis audytu odczytów tego projektu:"]
+    states=[];out=["Audyt zapamiętanych odczytów tego projektu:" if mode=="audit" else "Ostatnie zapisane kontrole odczytów tego projektu (audyt lub ponowne potwierdzenie skrótu):"]
     for _,row in sorted(rows.items()):
         status=d.get(key(project,definition(row)))
         if not status:
