@@ -1,0 +1,460 @@
+name: Bob 0.78 exact split Windows common regression (QA only)
+'on':
+  push:
+    branches:
+    - bob/pracus-0.78-final-windows-probe
+    paths:
+    - qa-work/pracus-windows078-probe.txt
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  regression:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/pracus-0.78-final-windows-probe' && github.repository
+      == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created
+      == false && github.event.forced == false && github.event.deleted == false && github.event.before == 'ccb00be25b96ba34bd4c9a139986ef3bcf4f2c6f'
+    runs-on: windows-2022
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        group:
+        - legacy
+        - previous
+        - spatial
+        - research
+        - table
+        - docx
+        - constructor-locked
+        - constructor-browser
+        - review
+        - web-stage3
+        - patch-signatures
+    steps:
+    - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+        fetch-depth: 4
+    - if: matrix.group == 'review'
+      uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      with:
+        ref: ac4c6fb91a574b40a7219092a56dc3d7cab18ef6
+        persist-credentials: false
+        fetch-depth: 1
+        path: baseline-released076
+    - name: Exact marker and activation lineage
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        New-Item -ItemType Directory -Force result/native-runtime | Out-Null
+        @'
+        import hashlib,os,subprocess
+        path='qa-work/pracus-windows078-probe.txt'
+        def git(*args):return subprocess.check_output(['git',*args],timeout=30)
+        assert git('rev-parse','HEAD').decode().strip()==os.environ['GITHUB_SHA']
+        assert git('rev-parse','HEAD^').decode().strip()=='ccb00be25b96ba34bd4c9a139986ef3bcf4f2c6f'
+        assert git('rev-parse','HEAD^^{tree}').decode().strip()=='8111dc029dcb125945f48a6b571b42c8cdbb7cfa'
+        assert hashlib.sha256(git('diff','--no-renames','--name-status','-z','HEAD^','HEAD')).hexdigest()=='34cc1cd1bc1cc96c395f099667598d9fc6050db9c71cfaff5a7705fd474485b3'
+        assert git('ls-tree','-z','HEAD','--',path)==b'100644 blob 7a76aa354871f675900a755cbcca8658fa829d0b\tqa-work/pracus-windows078-probe.txt\0'
+        raw=git('cat-file','blob','HEAD:'+path)
+        assert len(raw)==67 and hashlib.sha256(raw).hexdigest()=='0c9d688501c1491420aa069f63c35228d4faec63dd4135ed2a73b48b38807008'
+        print('PASS exact new Git marker path mode blob length and SHA256 (not working-tree line endings)')
+        '@ | python - | Tee-Object result/native-runtime/marker-proof.txt
+        if ($LASTEXITCODE) {exit $LASTEXITCODE}
+    - name: Exact source and all 2267 unskipped / prior51
+      shell: pwsh
+      if: matrix.group == 'legacy'
+      run: |
+        $ErrorActionPreference='Stop'
+        python -c "import hashlib,subprocess,sys; raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final077/windows_legacy.ps1']);assert hashlib.sha256(raw).hexdigest()=='69dc5d69e0f324990dfa9ba0145a704f27edfbc460cb334d1bbd2363d9724a93';open(sys.argv[1],'xb').write(raw)" 'result/windows_legacy.ps1'
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & './result/windows_legacy.ps1' -ExpectedParent 'ccb00be25b96ba34bd4c9a139986ef3bcf4f2c6f' -ExpectedTree '8111dc029dcb125945f48a6b571b42c8cdbb7cfa' -ExpectedProjection '4a4180a24220d73421c25621145bf5838135bc4e14b45da7eca8f261c07ecb58' -ExpectedCount '5611' -SourceDelta '93b56af7a3e390d91f6eecdc1e763774af003f6b1c414c57e91aa415fd0c5790'
+         if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        } finally {
+         Set-Location $env:GITHUB_WORKSPACE
+        if ((Get-FileHash -LiteralPath 'result/windows_legacy.ps1').Hash.ToLowerInvariant() -ne '69dc5d69e0f324990dfa9ba0145a704f27edfbc460cb334d1bbd2363d9724a93') { throw 'QA script changed' }
+        Remove-Item -LiteralPath 'result/windows_legacy.ps1' -Force
+        if (Test-Path -LiteralPath 'result/windows_legacy.ps1') { throw 'QA script scratch remains' }
+        }
+    - name: Exact source preflight for focused jobs
+      shell: pwsh
+      if: matrix.group != 'legacy'
+      run: |
+        $ErrorActionPreference='Stop'
+        python -c "import hashlib,subprocess,sys; raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final077/windows_preflight.ps1']);assert hashlib.sha256(raw).hexdigest()=='b0acd4399c9889f925ecf361769a579ec87947a94a72474f33a998a9a6781e7e';open(sys.argv[1],'xb').write(raw)" 'result/windows_preflight.ps1'
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & './result/windows_preflight.ps1' -ExpectedParent 'ccb00be25b96ba34bd4c9a139986ef3bcf4f2c6f' -ExpectedTree '8111dc029dcb125945f48a6b571b42c8cdbb7cfa' -ExpectedProjection '4a4180a24220d73421c25621145bf5838135bc4e14b45da7eca8f261c07ecb58' -ExpectedCount '5611' -SourceDelta '93b56af7a3e390d91f6eecdc1e763774af003f6b1c414c57e91aa415fd0c5790'
+         if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        } finally {
+         Set-Location $env:GITHUB_WORKSPACE
+        if ((Get-FileHash -LiteralPath 'result/windows_preflight.ps1').Hash.ToLowerInvariant() -ne 'b0acd4399c9889f925ecf361769a579ec87947a94a72474f33a998a9a6781e7e') { throw 'QA script changed' }
+        Remove-Item -LiteralPath 'result/windows_preflight.ps1' -Force
+        if (Test-Path -LiteralPath 'result/windows_preflight.ps1') { throw 'QA script scratch remains' }
+        }
+    - name: Actual retained previous evidence
+      shell: pwsh
+      if: matrix.group == 'previous'
+      run: |
+        $ErrorActionPreference='Stop'
+        python -m pip install --disable-pip-version-check playwright==1.62.0
+        if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        $env:PLAYWRIGHT_BROWSERS_PATH="$env:RUNNER_TEMP/bob-final-browser"
+        python -m playwright install chromium
+        if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        python -c "import hashlib,subprocess,sys; raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final077/windows_previous_focused.ps1']);assert hashlib.sha256(raw).hexdigest()=='93f7b695038520ccf679b338b1dfc54454c37eff84973103631c9ed2beda4a1f';open(sys.argv[1],'xb').write(raw)" 'result/windows_previous_focused.ps1'
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & './result/windows_previous_focused.ps1' -ExpectedProjection '4a4180a24220d73421c25621145bf5838135bc4e14b45da7eca8f261c07ecb58'
+         if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        } finally {
+         Set-Location $env:GITHUB_WORKSPACE
+        if ((Get-FileHash -LiteralPath 'result/windows_previous_focused.ps1').Hash.ToLowerInvariant() -ne '93f7b695038520ccf679b338b1dfc54454c37eff84973103631c9ed2beda4a1f') { throw 'QA script changed' }
+        Remove-Item -LiteralPath 'result/windows_previous_focused.ps1' -Force
+        if (Test-Path -LiteralPath 'result/windows_previous_focused.ps1') { throw 'QA script scratch remains' }
+        }
+    - name: Actual retained spatial evidence
+      shell: pwsh
+      if: matrix.group == 'spatial'
+      run: |
+        $ErrorActionPreference='Stop'
+        python -m pip install --disable-pip-version-check playwright==1.62.0
+        if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        python -c "import hashlib,subprocess,sys; raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final077/spatial.ps1']);assert hashlib.sha256(raw).hexdigest()=='ffed72fd2783dc773432aae120fdc251d97610061db710a7fb6c86e690d118e2';open(sys.argv[1],'xb').write(raw)" 'result/spatial.ps1'
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python -c "import hashlib,subprocess,sys; raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final077/spatial-diagnostic076.py']);assert hashlib.sha256(raw).hexdigest()=='ad1b991c491a3a36aa937d93f77be7712d6dd645e58593c7eed429cb933cddc0';open(sys.argv[1],'xb').write(raw)" 'result/spatial-diagnostic076.py'
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & './result/spatial.ps1' -ExpectedProjection '4a4180a24220d73421c25621145bf5838135bc4e14b45da7eca8f261c07ecb58'
+         if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        } finally {
+         Set-Location $env:GITHUB_WORKSPACE
+        if ((Get-FileHash -LiteralPath 'result/spatial.ps1').Hash.ToLowerInvariant() -ne 'ffed72fd2783dc773432aae120fdc251d97610061db710a7fb6c86e690d118e2') { throw 'QA script changed' }
+        Remove-Item -LiteralPath 'result/spatial.ps1' -Force
+        if (Test-Path -LiteralPath 'result/spatial.ps1') { throw 'QA script scratch remains' }
+        if ((Get-FileHash -LiteralPath 'result/spatial-diagnostic076.py').Hash.ToLowerInvariant() -ne 'ad1b991c491a3a36aa937d93f77be7712d6dd645e58593c7eed429cb933cddc0') { throw 'QA script changed' }
+        Remove-Item -LiteralPath 'result/spatial-diagnostic076.py' -Force
+        if (Test-Path -LiteralPath 'result/spatial-diagnostic076.py') { throw 'QA script scratch remains' }
+        }
+    - name: Actual retained research evidence
+      shell: pwsh
+      if: matrix.group == 'research'
+      run: |
+        $ErrorActionPreference='Stop'
+        python -m pip install --disable-pip-version-check playwright==1.62.0
+        if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        python -c "import hashlib,subprocess,sys; raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final077/research.ps1']);assert hashlib.sha256(raw).hexdigest()=='041f9e91b8e4c8eb8eb733083ef10cbff7f5440785abd9bb65c5ad698b243c43';open(sys.argv[1],'xb').write(raw)" 'result/research.ps1'
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python -c "import hashlib,subprocess,sys; raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final077/bounded-fixture076.py']);assert hashlib.sha256(raw).hexdigest()=='8f25766d926c4f59d94a2594ab290840873db11b5d837ae160176494965237c8';open(sys.argv[1],'xb').write(raw)" 'result/bounded-fixture076.py'
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & './result/research.ps1' -ExpectedProjection '4a4180a24220d73421c25621145bf5838135bc4e14b45da7eca8f261c07ecb58'
+         if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        } finally {
+         Set-Location $env:GITHUB_WORKSPACE
+        if ((Get-FileHash -LiteralPath 'result/research.ps1').Hash.ToLowerInvariant() -ne '041f9e91b8e4c8eb8eb733083ef10cbff7f5440785abd9bb65c5ad698b243c43') { throw 'QA script changed' }
+        Remove-Item -LiteralPath 'result/research.ps1' -Force
+        if (Test-Path -LiteralPath 'result/research.ps1') { throw 'QA script scratch remains' }
+        if ((Get-FileHash -LiteralPath 'result/bounded-fixture076.py').Hash.ToLowerInvariant() -ne '8f25766d926c4f59d94a2594ab290840873db11b5d837ae160176494965237c8') { throw 'QA script changed' }
+        Remove-Item -LiteralPath 'result/bounded-fixture076.py' -Force
+        if (Test-Path -LiteralPath 'result/bounded-fixture076.py') { throw 'QA script scratch remains' }
+        }
+    - name: Actual retained table evidence
+      shell: pwsh
+      if: matrix.group == 'table'
+      run: |
+        $ErrorActionPreference='Stop'
+        python -m pip install --disable-pip-version-check playwright==1.62.0
+        if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        python -c "import hashlib,subprocess,sys; raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final077/table.ps1']);assert hashlib.sha256(raw).hexdigest()=='96bcd0e63fd392de45e20fdaaf251e267f1675b8e4954b2cc9e40285767e462a';open(sys.argv[1],'xb').write(raw)" 'result/table.ps1'
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python -c "import hashlib,subprocess,sys; raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final077/bounded-fixture076.py']);assert hashlib.sha256(raw).hexdigest()=='8f25766d926c4f59d94a2594ab290840873db11b5d837ae160176494965237c8';open(sys.argv[1],'xb').write(raw)" 'result/bounded-fixture076.py'
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & './result/table.ps1' -ExpectedProjection '4a4180a24220d73421c25621145bf5838135bc4e14b45da7eca8f261c07ecb58'
+         if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        } finally {
+         Set-Location $env:GITHUB_WORKSPACE
+        if ((Get-FileHash -LiteralPath 'result/table.ps1').Hash.ToLowerInvariant() -ne '96bcd0e63fd392de45e20fdaaf251e267f1675b8e4954b2cc9e40285767e462a') { throw 'QA script changed' }
+        Remove-Item -LiteralPath 'result/table.ps1' -Force
+        if (Test-Path -LiteralPath 'result/table.ps1') { throw 'QA script scratch remains' }
+        if ((Get-FileHash -LiteralPath 'result/bounded-fixture076.py').Hash.ToLowerInvariant() -ne '8f25766d926c4f59d94a2594ab290840873db11b5d837ae160176494965237c8') { throw 'QA script changed' }
+        Remove-Item -LiteralPath 'result/bounded-fixture076.py' -Force
+        if (Test-Path -LiteralPath 'result/bounded-fixture076.py') { throw 'QA script scratch remains' }
+        }
+    - name: Actual retained docx evidence
+      shell: pwsh
+      if: matrix.group == 'docx'
+      run: |
+        $ErrorActionPreference='Stop'
+        python -m pip install --disable-pip-version-check playwright==1.62.0
+        if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        python -c "import hashlib,subprocess,sys; raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final077/docx.ps1']);assert hashlib.sha256(raw).hexdigest()=='24458ff13fbb1433c24879297f19519ad2a22b110b8e80210825fc95a5f073b4';open(sys.argv[1],'xb').write(raw)" 'result/docx.ps1'
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python -c "import hashlib,subprocess,sys; raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final077/bounded-fixture076.py']);assert hashlib.sha256(raw).hexdigest()=='8f25766d926c4f59d94a2594ab290840873db11b5d837ae160176494965237c8';open(sys.argv[1],'xb').write(raw)" 'result/bounded-fixture076.py'
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & './result/docx.ps1' -ExpectedProjection '4a4180a24220d73421c25621145bf5838135bc4e14b45da7eca8f261c07ecb58'
+         if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        } finally {
+         Set-Location $env:GITHUB_WORKSPACE
+        if ((Get-FileHash -LiteralPath 'result/docx.ps1').Hash.ToLowerInvariant() -ne '24458ff13fbb1433c24879297f19519ad2a22b110b8e80210825fc95a5f073b4') { throw 'QA script changed' }
+        Remove-Item -LiteralPath 'result/docx.ps1' -Force
+        if (Test-Path -LiteralPath 'result/docx.ps1') { throw 'QA script scratch remains' }
+        if ((Get-FileHash -LiteralPath 'result/bounded-fixture076.py').Hash.ToLowerInvariant() -ne '8f25766d926c4f59d94a2594ab290840873db11b5d837ae160176494965237c8') { throw 'QA script changed' }
+        Remove-Item -LiteralPath 'result/bounded-fixture076.py' -Force
+        if (Test-Path -LiteralPath 'result/bounded-fixture076.py') { throw 'QA script scratch remains' }
+        }
+    - name: Actual retained constructor-locked evidence
+      shell: pwsh
+      if: matrix.group == 'constructor-locked'
+      run: |
+        $ErrorActionPreference='Stop'
+        python -c "import hashlib,subprocess,sys; raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final077/constructor-locked.ps1']);assert hashlib.sha256(raw).hexdigest()=='6700c67e23e3686f2d37049d176f2123e172d1fa00acb60b212a9918c19ce8bd';open(sys.argv[1],'xb').write(raw)" 'result/constructor-locked.ps1'
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python -c "import hashlib,subprocess,sys; raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final077/bounded-fixture076.py']);assert hashlib.sha256(raw).hexdigest()=='8f25766d926c4f59d94a2594ab290840873db11b5d837ae160176494965237c8';open(sys.argv[1],'xb').write(raw)" 'result/bounded-fixture076.py'
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & './result/constructor-locked.ps1' -ExpectedProjection '4a4180a24220d73421c25621145bf5838135bc4e14b45da7eca8f261c07ecb58'
+         if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        } finally {
+         Set-Location $env:GITHUB_WORKSPACE
+        if ((Get-FileHash -LiteralPath 'result/constructor-locked.ps1').Hash.ToLowerInvariant() -ne '6700c67e23e3686f2d37049d176f2123e172d1fa00acb60b212a9918c19ce8bd') { throw 'QA script changed' }
+        Remove-Item -LiteralPath 'result/constructor-locked.ps1' -Force
+        if (Test-Path -LiteralPath 'result/constructor-locked.ps1') { throw 'QA script scratch remains' }
+        if ((Get-FileHash -LiteralPath 'result/bounded-fixture076.py').Hash.ToLowerInvariant() -ne '8f25766d926c4f59d94a2594ab290840873db11b5d837ae160176494965237c8') { throw 'QA script changed' }
+        Remove-Item -LiteralPath 'result/bounded-fixture076.py' -Force
+        if (Test-Path -LiteralPath 'result/bounded-fixture076.py') { throw 'QA script scratch remains' }
+        }
+    - name: Actual retained constructor-browser evidence
+      shell: pwsh
+      if: matrix.group == 'constructor-browser'
+      run: |
+        $ErrorActionPreference='Stop'
+        python -m pip install --disable-pip-version-check playwright==1.62.0
+        if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        $env:PLAYWRIGHT_BROWSERS_PATH="$env:RUNNER_TEMP/bob-final-browser"
+        python -m playwright install chromium
+        if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        python -c "import hashlib,subprocess,sys; raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final077/constructor-browser.ps1']);assert hashlib.sha256(raw).hexdigest()=='f876ecec5ffcd12e5de4d68d0316bffb0da3900d6f51af5a2f176ed6dcd9f02c';open(sys.argv[1],'xb').write(raw)" 'result/constructor-browser.ps1'
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python -c "import hashlib,subprocess,sys; raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final077/bounded-fixture076.py']);assert hashlib.sha256(raw).hexdigest()=='8f25766d926c4f59d94a2594ab290840873db11b5d837ae160176494965237c8';open(sys.argv[1],'xb').write(raw)" 'result/bounded-fixture076.py'
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & './result/constructor-browser.ps1' -ExpectedProjection '4a4180a24220d73421c25621145bf5838135bc4e14b45da7eca8f261c07ecb58'
+         if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        } finally {
+         Set-Location $env:GITHUB_WORKSPACE
+        if ((Get-FileHash -LiteralPath 'result/constructor-browser.ps1').Hash.ToLowerInvariant() -ne 'f876ecec5ffcd12e5de4d68d0316bffb0da3900d6f51af5a2f176ed6dcd9f02c') { throw 'QA script changed' }
+        Remove-Item -LiteralPath 'result/constructor-browser.ps1' -Force
+        if (Test-Path -LiteralPath 'result/constructor-browser.ps1') { throw 'QA script scratch remains' }
+        if ((Get-FileHash -LiteralPath 'result/bounded-fixture076.py').Hash.ToLowerInvariant() -ne '8f25766d926c4f59d94a2594ab290840873db11b5d837ae160176494965237c8') { throw 'QA script changed' }
+        Remove-Item -LiteralPath 'result/bounded-fixture076.py' -Force
+        if (Test-Path -LiteralPath 'result/bounded-fixture076.py') { throw 'QA script scratch remains' }
+        }
+    - name: Actual retained review evidence
+      shell: pwsh
+      if: matrix.group == 'review'
+      run: |
+        $ErrorActionPreference='Stop'
+        python -m pip install --disable-pip-version-check playwright==1.62.0
+        if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        $env:PLAYWRIGHT_BROWSERS_PATH="$env:RUNNER_TEMP/bob-final-browser"
+        python -m playwright install chromium
+        if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+        $baseline=Join-Path $runner 'bob-final-baseline076'
+        if ($runner -eq [IO.Path]::GetPathRoot($runner) -or (Test-Path -LiteralPath $baseline)) {throw 'fresh baseline root required'}
+        'final077-baseline-owned' | Set-Content -Encoding utf8 result/cleanup/baseline-owned.txt
+        @'
+        import hashlib,json,pathlib,subprocess,sys
+        root=pathlib.Path.cwd();repo=root/'baseline-released076';old='ac4c6fb91a574b40a7219092a56dc3d7cab18ef6'
+        def git(r,*a):return subprocess.check_output(['git','-C',str(r),*a],timeout=90)
+        assert git(repo,'rev-parse','HEAD').decode().strip()==old and git(repo,'rev-parse','HEAD^{tree}').decode().strip()=='d30b12b9a909b45b5de437c5bf9a559ad6520d8c'
+        raw=git(root,'cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py');assert hashlib.sha256(raw).hexdigest()=='5e2d0303c56c3e80448e76e25361909f332bc3ca4e43e87ca81e62de1e9cf9d4'
+        ns={'__name__':'qa_materializer'};exec(compile(raw,'exact-materializer','exec'),ns)
+        hashes=ns['materialize'](repo,sys.argv[1],old);digest=hashlib.sha256((json.dumps(hashes,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode()).hexdigest()
+        assert len(hashes)==5435 and digest=='be18e167f9352028786be8d4e85c89865d98a090fba60efc293d45c5d9afdca8'
+        print('PASS exact independent released 0.76 materialized 5435 '+digest)
+        '@ | python - $baseline | Tee-Object result/exact-baseline-source.txt
+        if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        python -c "import hashlib,subprocess,sys; raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final077/windows_review077.ps1']);assert hashlib.sha256(raw).hexdigest()=='c698e5de93d0b8b3bb249523010b1acd76103fb21f9c998469020d03039c8cb3';open(sys.argv[1],'xb').write(raw)" 'result/windows_review077.ps1'
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & './result/windows_review077.ps1' -ExpectedProjection '4a4180a24220d73421c25621145bf5838135bc4e14b45da7eca8f261c07ecb58' -BaselineExact $baseline
+         if ($LASTEXITCODE) {exit $LASTEXITCODE}
+        } finally {
+         Set-Location $env:GITHUB_WORKSPACE
+        if ((Get-FileHash -LiteralPath 'result/windows_review077.ps1').Hash.ToLowerInvariant() -ne 'c698e5de93d0b8b3bb249523010b1acd76103fb21f9c998469020d03039c8cb3') { throw 'QA script changed' }
+        Remove-Item -LiteralPath 'result/windows_review077.ps1' -Force
+        if (Test-Path -LiteralPath 'result/windows_review077.ps1') { throw 'QA script scratch remains' }
+        }
+    - name: Actual Windows Edge chat, source ownership, copied contradiction and restart
+      shell: pwsh
+      if: matrix.group == 'web-stage3'
+      run: |
+        $ErrorActionPreference='Stop'
+        $proof=(Resolve-Path result).Path
+        $exact="$env:RUNNER_TEMP/bob-final-exact"
+        $scratch="$env:RUNNER_TEMP/bob-web-stage2078-scratch"
+        $receipt=Get-Content "$proof/source-proof.txt" -Raw | ConvertFrom-Json
+        if ($receipt.status -cne 'PASS_EXACT_RELEASE_PROJECTION' -or $receipt.projected_sha256 -cne '4a4180a24220d73421c25621145bf5838135bc4e14b45da7eca8f261c07ecb58' -or $receipt.product_map -cne '4cff092c1e819f96a0ef562db58b0162ebcf1a201aa730a3d3f6b232c35494dd') { throw 'source proof absent' }
+        $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+        if ($runner -eq [IO.Path]::GetPathRoot($runner) -or [IO.Path]::GetFullPath($scratch) -cne (Join-Path $runner 'bob-web-stage2078-scratch')) { throw 'unsafe fixture scratch' }
+        if (Get-Item -LiteralPath $scratch -Force -ErrorAction SilentlyContinue) { throw 'scratch not fresh' }
+        'bob-web-stage2078-owned' | Set-Content -Encoding utf8 "$proof/native-runtime/bob-web-stage2078-owned.txt"
+        New-Item -ItemType Directory -Path $scratch | Out-Null
+        python -m pip install --disable-pip-version-check playwright==1.62.0
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $allowed=@("${env:ProgramFiles(x86)}/Microsoft/Edge/Application/msedge.exe","$env:ProgramFiles/Microsoft/Edge/Application/msedge.exe")
+        $browser=$allowed | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+        if (-not $browser) { throw 'HOLD prior installed Edge not present' }
+        $browser=(Resolve-Path -LiteralPath $browser).Path
+        $bi=Get-Item -LiteralPath $browser -Force
+        if (($bi.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $bi.PSIsContainer) { throw 'system browser must be a regular file' }
+        $dir=$bi.Directory
+        while ($dir) { if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'unexpected browser path reparse point' }; $dir=$dir.Parent }
+        $browserSha=(Get-FileHash -LiteralPath $browser -Algorithm SHA256).Hash.ToLowerInvariant();$browserVersion=$bi.VersionInfo.ProductVersion
+        if ($browserSha -cne '16a60fd58dc3af1437acd28130f0b14e5bdeffb270ab2bebf2be5b40cdf7ff43' -or $browserVersion -cne '159.0.4402.55') { throw 'HOLD installed Edge differs from prior passing identity' }
+        @{distribution='installed_system_Microsoft_Edge';executable_sha256=$browserSha;product_version=$browserVersion;preexisting=$true;browser_download=$false} | ConvertTo-Json -Compress | Set-Content -Encoding utf8 "$proof/native-runtime/system-browser.txt"
+        $env:BOB_DISPOSABLE_HISTORY='1'
+        $env:PYTHONPATH="$exact/bob-python;$exact/qa-work/web-stage2078"
+        $env:PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD='1'
+        $env:PLAYWRIGHT_BROWSERS_PATH="$scratch/browser-cache"
+        # Parent user's normal HOME and browser policy are unchanged; only temp under
+        # known fresh scratch and backend child HOME as defined in the fixture.
+        $env:TMP="$scratch/temp";$env:TEMP=$env:TMP;$env:TMPDIR=$env:TMP
+        New-Item -ItemType Directory -Path $env:TMP | Out-Null
+        Set-Location $scratch
+        python -B "$exact/qa-work/web-stage2078/windows078.py" --proof-dir "$proof" --browser "$browser" | Tee-Object "$proof/ui.txt"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        if ((Get-FileHash -LiteralPath $browser -Algorithm SHA256).Hash.ToLowerInvariant() -cne $browserSha) { throw 'system browser changed' }
+        $d=Get-Content -Raw "$proof/native-runtime/stage2078-summary.txt" | ConvertFrom-Json
+        if (-not $d.actual_windows_chromium -or $d.exact_chat_inputs -ne 24 -or $d.exact_trace.Count -ne 31 -or $d.local_only_extra_GET -ne 0 -or $d.owned_child_processes_reaped -ne 6 -or -not $d.history_reset_and_restart -or -not $d.browser_closed -or $d.external_page_requests -ne 0 -or $d.page_errors -ne 0) { throw 'actual bounded evidence absent' }
+        foreach ($case in @('anchor','copy-opposing-later','conflict-present','copy-unavailable','copy-same-only','unknown-provider-scope')) {
+         if (-not (Test-Path -LiteralPath "$proof/native-runtime/stage2078-$case.txt" -PathType Leaf)) { throw 'missing exact case receipt' }
+        }
+        if (-not (Select-String -Path "$proof/ui.txt" -SimpleMatch 'PASS actual Windows Chromium UI stage2 source ownership and copied contradiction scope, 24 chat inputs, exact 31 GET (12+19), local zero, history reset and six owned processes reaped.')) { throw 'actual UI PASS absent' }
+        'web-stage2078 windows=0' | Set-Content -Encoding utf8 "$proof/status.txt"
+        
+        Set-Location $env:GITHUB_WORKSPACE
+    - name: Exact owned web-stage3 scratch cleanup
+      if: always() && matrix.group == 'web-stage3'
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $proof=Join-Path $env:GITHUB_WORKSPACE 'result/native-runtime'
+        New-Item -ItemType Directory -Force $proof | Out-Null
+        $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+        if ($runner -eq [System.IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+        foreach ($name in @('bob-web-stage2078-scratch')) {
+         $path=Join-Path $runner $name;$item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+         if ($item) {
+          if (-not (Test-Path -LiteralPath "$proof/bob-web-stage2078-owned.txt" -PathType Leaf) -or (Get-Content -LiteralPath "$proof/bob-web-stage2078-owned.txt" -Raw).Trim() -cne 'bob-web-stage2078-owned') { throw 'no prior fresh path ownership proof' }
+          if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'unexpected reparse point' }
+          if (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1) { throw 'nested reparse point' }
+          Remove-Item -LiteralPath $path -Recurse -Force
+         }
+         if (Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+        }
+        'PASS exact owned stage2078 source and synthetic scratch roots absent.' | Set-Content -Encoding utf8 "$proof/scratch-cleanup.txt"
+    - name: Actual Windows NTFS canonical handle group review and stale owner boundary
+      shell: pwsh
+      if: matrix.group == 'patch-signatures'
+      run: |
+        $ErrorActionPreference='Stop'
+        $proof=(Resolve-Path result).Path
+        $exact="$env:RUNNER_TEMP/bob-final-exact"
+        $scratch="$env:RUNNER_TEMP/bob-patch-signatures078-scratch"
+        $receipt=Get-Content "$proof/source-proof.txt" -Raw | ConvertFrom-Json
+        if ($receipt.status -cne 'PASS_EXACT_RELEASE_PROJECTION' -or $receipt.projected_sha256 -cne '4a4180a24220d73421c25621145bf5838135bc4e14b45da7eca8f261c07ecb58' -or $receipt.product_map -cne '4cff092c1e819f96a0ef562db58b0162ebcf1a201aa730a3d3f6b232c35494dd') { throw 'source proof absent' }
+        $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+        if ($runner -eq [IO.Path]::GetPathRoot($runner) -or [IO.Path]::GetFullPath($scratch) -cne (Join-Path $runner 'bob-patch-signatures078-scratch')) { throw 'unsafe fixture scratch' }
+        if (Get-Item -LiteralPath $scratch -Force -ErrorAction SilentlyContinue) { throw 'scratch not fresh' }
+        'bob-patch-signatures078-owned' | Set-Content -Encoding utf8 "$proof/native-runtime/bob-patch-signatures078-owned.txt"
+        New-Item -ItemType Directory -Path $scratch | Out-Null
+        $env:BOB_DISPOSABLE_HISTORY='1'
+        $env:PYTHONPATH="$exact/bob-python;$exact/qa-work/patch-signatures-independent078"
+        $env:TMP="$scratch/temp";$env:TEMP=$env:TMP;$env:TMPDIR=$env:TMP
+        New-Item -ItemType Directory -Path $env:TMP | Out-Null
+        Set-Location $scratch
+        python -B "$exact/qa-work/patch-signatures-independent078/windows078.py" "$proof/native-runtime" | Tee-Object "$proof/ui.txt"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        foreach ($case in @('keyword-required-regression','group-coordinated-clean','existing-and-repaired','missing-module-uncertain','dynamic-uncertain','stale-file','old-arithmetic-regression','outside-root','single-file-legacy','project-switch','mid-read-owner-switch')) {
+         if (-not (Test-Path -LiteralPath "$proof/native-runtime/patch-signatures078-$case.txt" -PathType Leaf)) { throw 'missing independent actual receipt' }
+        }
+        if (-not (Select-String -Path "$proof/ui.txt" -SimpleMatch 'PASS actual Windows NTFS structural group review eleven independent cases, exact before/after arithmetic, scoped handle reads and closes, junction excluded, stale and project-switch held; no source writes or execution.')) { throw 'actual native PASS absent' }
+        'patch-signatures078 windows=0' | Set-Content -Encoding utf8 "$proof/status.txt"
+        
+        Set-Location $env:GITHUB_WORKSPACE
+    - name: Exact owned patch-signatures scratch cleanup
+      if: always() && matrix.group == 'patch-signatures'
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $proof=Join-Path $env:GITHUB_WORKSPACE 'result/native-runtime'
+        New-Item -ItemType Directory -Force $proof | Out-Null
+        $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+        if ($runner -eq [System.IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+        foreach ($name in @('bob-patch-signatures078-scratch')) {
+         $path=Join-Path $runner $name;$item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+         if ($item) {
+          if (-not (Test-Path -LiteralPath "$proof/bob-patch-signatures078-owned.txt" -PathType Leaf) -or (Get-Content -LiteralPath "$proof/bob-patch-signatures078-owned.txt" -Raw).Trim() -cne 'bob-patch-signatures078-owned') { throw 'no prior fresh path ownership proof' }
+          if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'unexpected reparse point' }
+          if (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1) { throw 'nested reparse point' }
+          Remove-Item -LiteralPath $path -Recurse -Force
+         }
+         if (Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+        }
+        'PASS exact owned patch-signatures078 source and synthetic scratch roots absent.' | Set-Content -Encoding utf8 "$proof/scratch-cleanup.txt"
+    - name: Require exact group status, no skips
+      shell: pwsh
+      env:
+        QA_GROUP: ${{ matrix.group }}
+      run: |
+        $ErrorActionPreference='Stop'
+        @'
+        import json,os,pathlib
+        p=pathlib.Path('result');groups={'legacy': ['full-regression', 'web_capability066 ui', 'presetlocal066 ui', 'workshop_generator066 ui', 'naturalcomposition066 ui', 'modelreopen054 ui', 'modelmaterial067 ui', 'task_status067 ui', 'copytests067 ui', 'goal_flow068 ui', 'goal_repair_follow068 ui', 'wav_trim_follow068 ui', 'goal_report068 ui', 'codinggoal068 ui', 'scenegoal068 ui', 'radialgoal068 ui', 'goal_public068 ui', 'research_report068 ui', 'app_intent069 ui', 'native_compose_intent069 ui', 'file_choice_memory069 ui', 'branch_transfer069 ui', 'goal_selective_recheck069 ui', 'parametricrevision069 ui', 'glbfitdims069 ui', 'javagraph069 ui', 'godotstart069 ui', 'research_recovery_body069 ui', 'research_twoquestions069 ui', 'test_document_build_owner071.py shared-owner', 'handoff071/test_handoff_stage07_scope071.py shared-owner', 'revision071/windows_revision071_ui.py shared-owner', 'scope-http final073', 'scope-ui final073', 'pin-http final073', 'memory-browser-http final073', 'pin-memory-ui final073', 'own-name-ui final073', 'context072 final073', 'dialog073 final073', 'capability073 final073', 'unfulfilled073 final073', 'handoff073 final073', 'signature-root073 final073', 'signature-browser073 final073', 'certainty074 final074', 'owner074 final074', 'arithmetic074 final074', 'details074 final074', 'health074 final074', 'aspect074 final074'], 'previous': ['context-handoff075 final075', 'dated-table075 final075', 'unmet-choice075 final075', 'computed-host075 final075', 'mixed-context-table075 final075'], 'spatial': ['saved-spatial-program076 windows', 'lateral-typed077 windows'], 'research': ['research-combined076 host=0 chromium'], 'table': ['table-identity076 host=0 chromium'], 'docx': ['docx076 windows'], 'constructor-locked': ['constructor-locked'], 'constructor-browser': ['constructor-browser'], 'review': ['review-browser077', 'method-http077'], 'web-stage3': ['web-stage2078 windows'], 'patch-signatures': ['patch-signatures078 windows']};group=os.environ['QA_GROUP'];expected=groups[group];observed=[s.strip().lstrip('\ufeff') for s in (p/'status.txt').read_text(encoding='utf-8-sig').splitlines() if s.strip()];assert observed==[s+'=0' for s in expected],(group,observed)
+        if group=='legacy':
+         summary=(p/'regression-summary.txt').read_text(encoding='utf-8-sig').splitlines();assert len(summary)==2 and summary[0].startswith('Ran 2267 tests in ') and summary[1]=='OK'
+        (p/'native-runtime'/'group077-summary.txt').write_text(json.dumps({'status':'PASS_EXACT_WINDOWS_GROUP077','group':group,'statuses':expected,'source_projection':'4a4180a24220d73421c25621145bf5838135bc4e14b45da7eca8f261c07ecb58' },sort_keys=True)+'\n')
+        print('PASS exact group',group,len(expected))
+        '@ | python -
+        if ($LASTEXITCODE) {exit $LASTEXITCODE}
+    - name: Verify and remove exact owned Windows QA scratch
+      shell: pwsh
+      if: always()
+      run: |
+        $ErrorActionPreference='Stop'
+        $proof=Join-Path $PWD 'result/cleanup';New-Item -ItemType Directory -Force $proof | Out-Null
+        $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+        if ($runner -eq [System.IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+        foreach ($name in @('bob-final-exact','bob-final-browser','bob-final-071-focus','bob-final073-host','bob-final073-scope-http','bob-final073-scope-ui','bob-final073-pin-http','bob-final073-memory-browser-http','bob-final073-pin-memory-ui','bob-final073-own-name-ui','bob-final073-context072')) {
+          $path=Join-Path $runner $name;$item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+          if ($item) {
+            if (-not (Test-Path -LiteralPath "$proof/owned-scratch.txt" -PathType Leaf) -or (Get-Content -LiteralPath "$proof/owned-scratch.txt" -Raw).Trim() -cne 'final074-reviewed-scratch-owned') { throw 'no prior fresh path ownership proof; leave unchanged' }
+            if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'unexpected reparse point' }
+            if (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1) { throw 'nested reparse point' }
+            Remove-Item -LiteralPath $path -Recurse -Force
+          }
+          if (Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+        }
+        'PASS exact final074 reviewed Windows source/browser/fixture roots absent.' | Set-Content -Encoding utf8 "$proof/ui-result.log"
+
+        $path=Join-Path $runner 'bob-final-baseline076';$item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+        if ($item) {
+         if ((-not (Test-Path -LiteralPath "$proof/baseline-owned.txt" -PathType Leaf)) -or (Get-Content -LiteralPath "$proof/baseline-owned.txt" -Raw).Trim() -cne 'final077-baseline-owned') {throw 'no baseline ownership'}
+         if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1)) {throw 'unexpected baseline reparse'}
+         Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction Stop
+        }
+        if (Test-Path -LiteralPath $path) {throw 'owned baseline remains'}
+        'PASS exact final077 reviewed scratch and baseline absent.' | Set-Content -Encoding utf8 "$proof/ui-result.log"
+    - name: Bounded proof to logs only
+      if: always()
+      run: python qa-work/emit_final071_proof.py result
