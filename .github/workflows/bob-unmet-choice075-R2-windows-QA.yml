@@ -1,0 +1,146 @@
+name: Bob 0.75 unresolved no-output goal choice Windows-only QA startup correction
+on:
+  push:
+    branches: [bob/qa-unmet-choice075-R2-windows]
+    paths: ['qa-work/pracus-unmet-choice075-R2-windows-QA.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  windows:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-unmet-choice075-R2-windows' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 4
+      - name: Exact source, actual host retrieval and actual Windows Chromium chat continuity
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Force result | Out-Null
+          $proof=(Resolve-Path result).Path
+          $parent='4d4cfe402eb6aadd3686c7865e0908a483b9ca58'
+          $tree='875837ce97fc0ea48835e288d6132c067a57ebe8'
+          git rev-parse HEAD | Tee-Object "$proof/source.txt"
+          git rev-parse 'HEAD^' | Tee-Object "$proof/source-parent.txt"
+          $exactRoot="$env:RUNNER_TEMP/bob-unmet-choice075-R2-exact"
+          $browserRoot="$env:RUNNER_TEMP/bob-unmet-choice075-R2-browser"
+          if ((Get-Item -LiteralPath $exactRoot -Force -ErrorAction SilentlyContinue) -or (Get-Item -LiteralPath $browserRoot -Force -ErrorAction SilentlyContinue)) { throw 'reviewed disposable paths must be absent' }
+          New-Item -ItemType Directory -Force "$proof/cleanup" | Out-Null
+          'unmet-choice075-Windows-scratch-owned' | Set-Content -Encoding utf8 "$proof/cleanup/owned-scratch.txt"
+          python -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          @'
+          import hashlib,json,pathlib,re,subprocess,sys
+          repo,source,event,head,expected_parent,expected_tree=sys.argv[1:]
+          def git(*a):return subprocess.check_output(['git','-C',repo,*a],timeout=90)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def need(x,msg):
+           if not x:raise RuntimeError(msg)
+          need(re.fullmatch('[a-f0-9]{40}',expected_parent) and re.fullmatch('[a-f0-9]{40}',expected_tree),'unbound reviewed source-only parent')
+          need(json.loads(pathlib.Path(event).read_text(encoding='utf-8-sig'))['before']==expected_parent,'event parent mismatch')
+          need(git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()==expected_parent and git('rev-parse',expected_parent+'^{tree}').decode().strip()==expected_tree,'activation source-only parent/tree mismatch')
+          need(git('rev-parse','HEAD~3').decode().strip()=='b98621ed7a4008696f5ab4602bcc1284b9463a6d' and git('rev-parse','b98621ed7a4008696f5ab4602bcc1284b9463a6d^{tree}').decode().strip()=='e9c9ab0fe65a625ea7da886ad5f464e144a30879','exact combined 0.75 base source mismatch')
+          def delta(before,after,expected):
+           b=git('diff','--no-renames','--name-status','-z',before,after)
+           need(sha(b)==expected,'exact status/path delta mismatch')
+           x=b.split(b'\0');need(x[-1]==b'' and len(x)%2==1,'malformed delta')
+           rows={x[i+1].decode('utf-8','strict'):x[i].decode('ascii','strict') for i in range(0,len(x)-1,2)}
+           need(len(rows)==(len(x)-1)//2,'duplicate delta path')
+           return rows
+          a=delta('HEAD^','HEAD','991b730ffd51170ec0824bb1decaa326ec4d8040654d65af0e3105942d0caa5d')
+          need(a=={'.github/workflows/bob-unmet-choice075-R2-windows-QA.yml': 'A', 'qa-work/pracus-unmet-choice075-R2-windows-QA.txt': 'A'},'two activation A only')
+          need(git('rev-parse','HEAD~2').decode().strip()=='339bcdea8df0b05f48880f9b1d660c3a33e6c71e' and git('rev-parse','HEAD~2^{tree}').decode().strip()=='7479a8531894a416da742dc819c427cb611286c2','exact former source-only parent/tree')
+          correction=delta('HEAD~2','HEAD^','bf23b5203aa42221dee5287ae14a032b469cce7a66036996f98ff89cbc208b6b')
+          need(correction=={'qa-work/unmet-choice075/windows075.py':'M'} and sha(git('cat-file','blob','HEAD~2:qa-work/unmet-choice075/windows075.py'))=='ac3b64a73effc6362b1f77c6938a87806a2fbdbc56ccb68256deed7bd89760a1','one exact QA-only fixture correction')
+          s=delta('HEAD~3','HEAD^','953a066b18bf5c649fdd561660ade5564fc7a0074c553b5d61b883291f868df1')
+          expected_modified={'bob-android/src/pl/localagent/ai/MainActivity.java': ('3d29935ae6a543f88d947319e41413c508bc193be23bd2d52bafa4bd94ceca86', '6f8c49c9070920233776d17404ffbe96fb8c2eb4a3defc7e6725666d2f7eecfc'), 'bob-android/src/pl/localagent/ai/UnfulfilledGoal073.java': ('c5f1eb0053c12e15371ecfef18d54f16d5a943ce8de933f7267d80472c8d6983', '0004ebe6864e0cb47ff1c383d03afaa76d556a0516df3c05e7aedad56b3d72ee'), 'bob-python/chat_agent.py': ('612da2ee502f8eb1540407dceea3f47a6ca088d8d8f66d4a56b2ccfaf428376d', 'e552bad6a2786ec13f7015f327d44c9a0b9e4632f41e76f1a63f3e241578a6fc'), 'bob-python/gui.py': ('1e0e3ada51cb3d9915d8b7d86acb69141ff604b85a03f79f983e7ba22f6a5cce', '6f64d47a1d027b6c332809e6c5c2c690812827dc8f133005e5f6f9846cf2f8c5'), 'bob-python/unfulfilled_goal073.py': ('396cd91e5496ae448f8392fdb8eaebfbe40f8056ad8d4bd7244fb5f8ee036d35', '141510aa1f4909cac21f21696298c2824d558bf85143b46a3b59526c0e6ddc44')}
+          expected_added=['bob-android/src/pl/localagent/ai/UnmetChoice075.java', 'bob-python/unmet_choice075.py', 'qa-work/unmet-choice075/actual.py', 'qa-work/unmet-choice075/android075.py', 'qa-work/unmet-choice075/cases.json', 'qa-work/unmet-choice075/fixture074.py', 'qa-work/unmet-choice075/inject074.py', 'qa-work/unmet-choice075/locked.json', 'qa-work/unmet-choice075/windows075.py']
+          need(s=={'bob-android/src/pl/localagent/ai/MainActivity.java': 'M', 'bob-android/src/pl/localagent/ai/UnfulfilledGoal073.java': 'M', 'bob-android/src/pl/localagent/ai/UnmetChoice075.java': 'A', 'bob-python/chat_agent.py': 'M', 'bob-python/gui.py': 'M', 'bob-python/unfulfilled_goal073.py': 'M', 'bob-python/unmet_choice075.py': 'A', 'qa-work/unmet-choice075/actual.py': 'A', 'qa-work/unmet-choice075/android075.py': 'A', 'qa-work/unmet-choice075/cases.json': 'A', 'qa-work/unmet-choice075/fixture074.py': 'A', 'qa-work/unmet-choice075/inject074.py': 'A', 'qa-work/unmet-choice075/locked.json': 'A', 'qa-work/unmet-choice075/windows075.py': 'A'},'exact source-only reviewed delta')
+          base=pathlib.Path(source).resolve(strict=True);hashes={}
+          for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+           if not row:continue
+           info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+           need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+           f=base.joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and name not in hashes,'exact regular source file needed')
+           b=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(b)).encode('ascii')+b'\0'+b).hexdigest()==oid,'source blob mismatch: '+name);hashes[name]=sha(b)
+          def manifest(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+          need(len(hashes)==5429 and set(a).issubset(hashes) and set(s).issubset(hashes),'full source count')
+          parent={k:v for k,v in hashes.items() if k not in a}
+          need(len(parent)==5427 and manifest(parent)=='6a6ffbd3c6a088292c3f3c38c530a675ab59449352cd7549eafa68121c7e8465','exact source-only parent projection')
+          former=dict(parent);former['qa-work/unmet-choice075/windows075.py']='ac3b64a73effc6362b1f77c6938a87806a2fbdbc56ccb68256deed7bd89760a1'
+          need(manifest(former)=='3a6744d4869cfc94ef5bb7720afeb3141b9daee999df315a13e58a9cedb2c0f2' and parent['qa-work/unmet-choice075/windows075.py']=='e2e977a02e1649c109f254817d8869151613bf5f8472ea302fca8dc8c1470b9a','exact old and new QA projections')
+          product={k:v for k,v in parent.items() if k not in ['qa-work/unmet-choice075/actual.py', 'qa-work/unmet-choice075/android075.py', 'qa-work/unmet-choice075/cases.json', 'qa-work/unmet-choice075/fixture074.py', 'qa-work/unmet-choice075/inject074.py', 'qa-work/unmet-choice075/locked.json', 'qa-work/unmet-choice075/windows075.py']}
+          need(len(product)==5420 and manifest(product)=='83310db2e5fb054136e612b0571be318d2f40cdf53180fc3233c714de00c9bb1','exact candidate product projection')
+          weight_suffixes=('.gguf','.safetensors','.litertlm','.onnx','.pt','.pth','.bin')
+          need(not any(k.lower().endswith(weight_suffixes) for k in hashes),'unexpected model weight asset')
+          projected={k:v for k,v in parent.items() if k not in s}
+          for k,(before,after) in expected_modified.items():
+           need(parent[k]==after,'reviewed modified-after SHA mismatch: '+k)
+           original=git('cat-file','blob','HEAD~3:'+k);need(sha(original)==before,'reviewed modified-before SHA mismatch: '+k);projected[k]=before
+          need(len(projected)==5418 and manifest(projected)=='38bbe7b50cf18c5d5a6b5967f2db25563a09006c1541665015a6d23df4ad29b5','restored exact combined 0.75 base projection')
+          print(json.dumps({'status':'PASS_EXACT_SOURCE_PROJECTION','head':head,'parent':expected_parent,'parent_tree':expected_tree,'released_count':len(projected),'released_map_sha256':manifest(projected),'source_only_count':len(parent),'source_only_map_sha256':manifest(parent),'product_count':len(product),'product_map_sha256':manifest(product),'no_weight_files_in_tracked_source':True,'full_count':len(hashes),'full_map_sha256':manifest(hashes),'source_delta_sha256':'953a066b18bf5c649fdd561660ade5564fc7a0074c553b5d61b883291f868df1','activation_delta_sha256':'991b730ffd51170ec0824bb1decaa326ec4d8040654d65af0e3105942d0caa5d','restored_modified_count':5,'excluded_source_added_count':9,'excluded_activation_added_count':2},sort_keys=True))
+          '@ | python - "$PWD" $exactRoot $env:GITHUB_EVENT_PATH $env:GITHUB_SHA $parent $tree | Tee-Object "$proof/source-proof.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/MainActivity.java").Hash.ToLowerInvariant() -ne '6f8c49c9070920233776d17404ffbe96fb8c2eb4a3defc7e6725666d2f7eecfc') { throw 'source pin mismatch bob-android/src/pl/localagent/ai/MainActivity.java' }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/UnfulfilledGoal073.java").Hash.ToLowerInvariant() -ne '0004ebe6864e0cb47ff1c383d03afaa76d556a0516df3c05e7aedad56b3d72ee') { throw 'source pin mismatch bob-android/src/pl/localagent/ai/UnfulfilledGoal073.java' }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/UnmetChoice075.java").Hash.ToLowerInvariant() -ne '319e90c2ccbd29973a255e8ab9f5142e57896cf908f40cead4c3c085fc3d3d11') { throw 'source pin mismatch bob-android/src/pl/localagent/ai/UnmetChoice075.java' }
+          if ((Get-FileHash "$exactRoot/bob-python/chat_agent.py").Hash.ToLowerInvariant() -ne 'e552bad6a2786ec13f7015f327d44c9a0b9e4632f41e76f1a63f3e241578a6fc') { throw 'source pin mismatch bob-python/chat_agent.py' }
+          if ((Get-FileHash "$exactRoot/bob-python/gui.py").Hash.ToLowerInvariant() -ne '6f64d47a1d027b6c332809e6c5c2c690812827dc8f133005e5f6f9846cf2f8c5') { throw 'source pin mismatch bob-python/gui.py' }
+          if ((Get-FileHash "$exactRoot/bob-python/unfulfilled_goal073.py").Hash.ToLowerInvariant() -ne '141510aa1f4909cac21f21696298c2824d558bf85143b46a3b59526c0e6ddc44') { throw 'source pin mismatch bob-python/unfulfilled_goal073.py' }
+          if ((Get-FileHash "$exactRoot/bob-python/unmet_choice075.py").Hash.ToLowerInvariant() -ne 'fe1ef0f753183ce0e90d7a975bb289ab65d3baef253d034bbafab974774c0d3e') { throw 'source pin mismatch bob-python/unmet_choice075.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/pracus-unmet-choice075-R2-windows-QA.txt").Hash.ToLowerInvariant() -ne '5793c430e49350bb5cb9de09aea40f25360f90ab4ea2fdc6c659d8468cfc0b8d') { throw 'source pin mismatch qa-work/pracus-unmet-choice075-R2-windows-QA.txt' }
+          if ((Get-FileHash "$exactRoot/qa-work/unmet-choice075/actual.py").Hash.ToLowerInvariant() -ne 'ae65f44347b8c38984d99c560495c70c68b52b3cd62e90f39bad95e3a5970cae') { throw 'source pin mismatch qa-work/unmet-choice075/actual.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/unmet-choice075/android075.py").Hash.ToLowerInvariant() -ne '44d0c5418030040e7cb5fd937ce6ed24ce1340b9cef1298b6bc18f73552b7c26') { throw 'source pin mismatch qa-work/unmet-choice075/android075.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/unmet-choice075/cases.json").Hash.ToLowerInvariant() -ne 'a46cb5f240dfb475c2e95604ff4a59b598ebe2ba1ae7f8569f1adf74b0cc483c') { throw 'source pin mismatch qa-work/unmet-choice075/cases.json' }
+          if ((Get-FileHash "$exactRoot/qa-work/unmet-choice075/fixture074.py").Hash.ToLowerInvariant() -ne '6a523a0c16671d0ec507c88c2796b66d742430ff14d6ba0fdabed4bf1e009bdd') { throw 'source pin mismatch qa-work/unmet-choice075/fixture074.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/unmet-choice075/inject074.py").Hash.ToLowerInvariant() -ne '487fed61fdbfa20ad8f91934545adab731f8cc50943080aa70b2593e2c237488') { throw 'source pin mismatch qa-work/unmet-choice075/inject074.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/unmet-choice075/locked.json").Hash.ToLowerInvariant() -ne '25aab09a1907a967d889ac6c53371612dd4383e6130ded2ea26de61a1acc027d') { throw 'source pin mismatch qa-work/unmet-choice075/locked.json' }
+          if ((Get-FileHash "$exactRoot/qa-work/unmet-choice075/windows075.py").Hash.ToLowerInvariant() -ne 'e2e977a02e1649c109f254817d8869151613bf5f8472ea302fca8dc8c1470b9a') { throw 'source pin mismatch qa-work/unmet-choice075/windows075.py' }
+          Set-Location $exactRoot
+          $env:PYTHONPATH="$exactRoot/bob-python;$exactRoot/qa-work/unmet-choice075"
+          New-Item -ItemType Directory -Force "$proof/host","$proof/browser" | Out-Null
+          $env:BOB_DISPOSABLE_HISTORY='1'
+          python -B qa-work/unmet-choice075/actual.py | Tee-Object "$proof/host/ui.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $rows=Get-Content "$proof/host/ui.txt" -Raw | ConvertFrom-Json
+          if ($rows.Count -ne 8 -or ($rows | Where-Object { -not $_.verified })) { throw 'actual State proof absent' }
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:PLAYWRIGHT_BROWSERS_PATH="$env:RUNNER_TEMP/bob-unmet-choice075-R2-browser"
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B qa-work/unmet-choice075/windows075.py | Tee-Object "$proof/browser/ui.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path "$proof/browser/ui.txt" -SimpleMatch 'PASS actual authenticated Chromium unresolved goal choice, no automatic dispatch, restart and stale owner.')) { throw 'actual browser proof absent' }
+          "unmet-choice075 host=0 chromium=0" | Tee-Object "$proof/status.txt"
+      - name: Confirm exact Windows disposable source and browser scratch cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $proof=Join-Path $PWD 'result/cleanup'
+          New-Item -ItemType Directory -Force $proof | Out-Null
+          if (-not $env:RUNNER_TEMP -or -not (Test-Path -LiteralPath $env:RUNNER_TEMP -PathType Container)) { throw 'runner temp unavailable' }
+          $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+          if ($runner -eq [System.IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+          foreach ($name in @('bob-unmet-choice075-R2-exact','bob-unmet-choice075-R2-browser')) {
+            $path=Join-Path $runner $name
+            $item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+            if ($item) {
+              if (-not (Test-Path -LiteralPath "$proof/owned-scratch.txt" -PathType Leaf) -or (Get-Content -LiteralPath "$proof/owned-scratch.txt" -Raw).Trim() -cne 'unmet-choice075-Windows-scratch-owned') { throw 'no prior fresh path ownership proof; leave path unchanged' }
+              if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'unexpected reparse point' }
+              if (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1) { throw 'unexpected nested reparse point' }
+              Remove-Item -LiteralPath $path -Recurse -Force
+            }
+            if (Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+          }
+          'PASS exact unmet-choice075 Windows materialized source and browser scratch absent.' | Set-Content -Encoding utf8 "$proof/ui-result.log"
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result

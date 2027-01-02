@@ -1,0 +1,1 @@
+Windows-only repeat of explicit no-output choice UI after exact synthetic loopback startup QA correction.
