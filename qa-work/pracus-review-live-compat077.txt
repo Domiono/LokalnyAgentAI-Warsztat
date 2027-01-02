@@ -1,0 +1,1 @@
+ONE-SHOT isolated native Windows 0.77 live/recovered review compatibility QA; no deploy, no keys or user data.
