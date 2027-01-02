@@ -1,0 +1,1 @@
+one-shot diagnostic-only native no-output status, same previously failed candidate
