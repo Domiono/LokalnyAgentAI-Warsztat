@@ -1,0 +1,77 @@
+[
+  {
+    "field": "Pomiar",
+    "goal": {
+      "fields": [
+        {
+          "id": "f1",
+          "label": "Pomiar",
+          "type": "liczba"
+        }
+      ],
+      "network": "none",
+      "nodes": [
+        {
+          "field": "f1",
+          "id": "r1",
+          "input": "records",
+          "op": "sum"
+        }
+      ],
+      "outputs": [
+        {
+          "export": "txt",
+          "label": "Wynik",
+          "ref": "r1"
+        }
+      ],
+      "parameters": [],
+      "platform": "android_records",
+      "title": "Suma pomiarow"
+    },
+    "mode": "legacy",
+    "request": "Rejestr sumuje pomiary.",
+    "title": "Suma pomiarow"
+  },
+  {
+    "field": "Pomiar",
+    "goal": {
+      "computed": [
+        {
+          "formula": "f1 * f1",
+          "id": "c1",
+          "label": "Kwadrat"
+        }
+      ],
+      "fields": [
+        {
+          "id": "f1",
+          "label": "Pomiar",
+          "type": "liczba"
+        }
+      ],
+      "network": "none",
+      "nodes": [
+        {
+          "field": "c1",
+          "id": "r1",
+          "input": "records",
+          "op": "sum"
+        }
+      ],
+      "outputs": [
+        {
+          "export": "txt",
+          "label": "Wynik",
+          "ref": "r1"
+        }
+      ],
+      "parameters": [],
+      "platform": "android_records",
+      "title": "Kwadraty pomiarow"
+    },
+    "mode": "computed",
+    "request": "Rejestr sumuje kwadraty pomiarow.",
+    "title": "Kwadraty pomiarow"
+  }
+]
