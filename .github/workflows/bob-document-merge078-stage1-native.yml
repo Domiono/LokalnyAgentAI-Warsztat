@@ -1,0 +1,434 @@
+name: Bob 0.78 exact stage1 document merge native QA
+on:
+  push:
+    branches: [bob/qa-document-merge078-stage1]
+    paths: ['qa-work/document-merge078-stage1-native.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  android:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-document-merge078-stage1' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == 'cf8768b7bc8c9681b53aa4c79bf698cc606e01c0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    env:
+      BOB_DISPOSABLE_HISTORY: "1"
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Exact source and ephemeral Android QA APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain --untracked-files=all)"
+          test ! -e result && test ! -L result
+          mkdir result
+          git rev-parse HEAD | tee result/source.txt
+          git rev-parse HEAD^ | tee result/source-parent.txt
+          parent='cf8768b7bc8c9681b53aa4c79bf698cc606e01c0'
+          tree='ee5a769b5cf841dfcb941098088b6e7f659f4fc1'
+          python3 - "$PWD" "$GITHUB_EVENT_PATH" "$GITHUB_SHA" "$parent" "$tree" <<'PYEXACT' | tee result/source-proof.txt
+          import hashlib,json,pathlib,re,subprocess,sys
+          repo,event,head,parent,tree=sys.argv[1:]
+          base_head='ada1de9764c2983f65a24db55b15428a608a7560';base_tree='c12533d55080619a71d56a5a9e76ccb593c9a50c'
+          sd_expected={'bob-android/assets/document-merge-template078.zip': 'A', 'bob-android/src/pl/localagent/ai/DocumentManual071.java': 'M', 'bob-android/src/pl/localagent/ai/DocumentManualDialog071.java': 'M', 'bob-android/src/pl/localagent/ai/DocumentMergeFlow078.java': 'A', 'bob-android/src/pl/localagent/ai/DocumentMergeSource078.java': 'A', 'bob-android/src/pl/localagent/ai/DocumentMergeZip078.java': 'A', 'bob-android/src/pl/localagent/ai/MainActivity.java': 'M', 'bob-android/src/pl/localagent/ai/ProgramBackend071.java': 'M', 'bob-android/src/pl/localagent/ai/ProgramExample077.java': 'M', 'bob-python/document_merge078.py': 'A', 'bob-python/document_merge_source078.py': 'A', 'bob-python/program_advice070.py': 'M', 'bob-python/program_backend071.py': 'M', 'bob-python/program_handoff071.py': 'M', 'bob-python/template/document_merge078/CsvCheck053.java': 'A', 'bob-python/template/document_merge078/DocumentFlow.java': 'A', 'bob-python/template/document_merge078/DocumentFlowActivity.java': 'A', 'bob-python/template/document_merge078/DocxReader.java': 'A', 'qa-work/merge078/android_example077.py': 'A', 'qa-work/merge078/android_merge078.py': 'A', 'qa-work/merge078/build_synthetic.py': 'A', 'qa-work/merge078/locked_gate.py': 'A'}
+          changed={'bob-android/assets/document-merge-template078.zip': [None, 'a67050df7d5d4077cc78c6a01f00b6b41e206da85d248aa69d2b01c49d1bc0d5'], 'bob-android/src/pl/localagent/ai/DocumentManual071.java': ['e2dda6a59a240b211fc0413294c852c1c8cc85c8bc463f744c9319b7ed29fadb', '48172954c61ed91db1e9332149570b2602df11d66c0c52f0b922d2800fac2fdf'], 'bob-android/src/pl/localagent/ai/DocumentManualDialog071.java': ['376b2bc9293786a82ae9cfa488e9c64b066132948e4f43c7ba90aaeb9c9bd09d', '2a419a8eaa253c0c6ee20dd62e35f60d0354304111feb9e40a22ac081b2115fa'], 'bob-android/src/pl/localagent/ai/DocumentMergeFlow078.java': [None, '82c05b918a2981dc77dc7c08f9109ccecd0e1928ecdc4ced714e7eaa6dbf6584'], 'bob-android/src/pl/localagent/ai/DocumentMergeSource078.java': [None, 'cbd4b6cbd9e3a449a4d6fde315b28d378f5a23e3cc3f12b92eb9e60de245c24d'], 'bob-android/src/pl/localagent/ai/DocumentMergeZip078.java': [None, '558fdf2ec01d90a22245b69c27cd68919082833541c1b8da6ab25526a3f4006d'], 'bob-android/src/pl/localagent/ai/MainActivity.java': ['b7ab93ace3190964c31e8924e0b64a5351e925beac380d85291c6bb07a4e24fd', '3283a0f95b5969a2769d005f6eb705fe05b8ccb30e0f903624b8a5fcc08fcec1'], 'bob-android/src/pl/localagent/ai/ProgramBackend071.java': ['832a719332a1c0c9bc5efde535970e99728ebf6f229d02615b5970e53992eac3', 'ee12492a82e1112bc3e821b3c0a8d9ec5152a58188d105a1598dd7fe1385b02c'], 'bob-android/src/pl/localagent/ai/ProgramExample077.java': ['17d9e64c7e2846dbe8e1b19c36202799f454a5e9ecf77f6451bb506193d089ca', 'e00e442b301d58e0dd7357e57b1babecccb456ba4be388e14f10ed5180d3a97b'], 'bob-python/document_merge078.py': [None, '1d43305f307c349bd9e184c64c7fc9d5dd42689f2faf2ebb4c25d09b66c17d84'], 'bob-python/document_merge_source078.py': [None, '1ef748a9731ce9f47163b9f23b2f532388e2e5fa9c484212a73dc670bdf478c8'], 'bob-python/program_advice070.py': ['e0192c9032e7b824756693724ec6298c917ba6f688d3f9222c63a840d372a8ba', '934ed7f45685ba057d8a4271712d64086f853c5b4642f3064d984c73a86a28ee'], 'bob-python/program_backend071.py': ['af4206b9ac0edd0707997735250984aa705428b36c20c1d834bf1d8934660554', '30b610c4b7cfaf48430051071b7aa7f51cf9513676c0984a4d6fd4cdbdea9c04'], 'bob-python/program_handoff071.py': ['93ecf13c8d6841cae4e0756d03c3266df65a6f44898e904397853155842019b4', '32b546e5ef4bfdceff83f9c40d5fd1312bdbbd9d2863631326bd0947d3131625'], 'bob-python/template/document_merge078/CsvCheck053.java': [None, '724b153715cca177edea7ad5d54eb588393659845af856403b8ae572285b6405'], 'bob-python/template/document_merge078/DocumentFlow.java': [None, 'efa0520cd0cb4fdf5b18048bf49e62140d3e39293fedeb82737e00e4e3043429'], 'bob-python/template/document_merge078/DocumentFlowActivity.java': [None, '7fba682262f175003899c6cdf7fdeb4ab7c4a2330e6dd75aaec6339c0dcdbe6a'], 'bob-python/template/document_merge078/DocxReader.java': [None, 'c7dff454498f03fb26b5ef552f07e8c3e3a85d4ae4af298cb272296b67d87669'], 'qa-work/merge078/android_example077.py': [None, '1a20789062ea8e086bb79f6cc240c779df212aa0269f20f67af9612dc9a06bf7'], 'qa-work/merge078/android_merge078.py': [None, '034c3cee1413b7be4dd4c01f334e567b179bffe8f8b017077eb3c4b272a2a3b6'], 'qa-work/merge078/build_synthetic.py': [None, '8631d4d0d5db8ab1a409840b4beef74f7135dc4a92c46b5a14489f369afbae66'], 'qa-work/merge078/locked_gate.py': [None, '35ffc35698a5b2f1af21b64ef6f9e00ba8c705f617419b2e79b9fb60e8d67f8e']}
+          ad_expected={'.github/workflows/bob-document-merge078-stage1-native.yml':'A','qa-work/document-merge078-stage1-native.txt':'A'}
+          def git(*a):return subprocess.check_output(['git','-C',repo,*a],timeout=90)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def need(x,msg):
+           if not x:raise RuntimeError(msg)
+          def delta(a,b):
+           raw=git('diff','--no-renames','--name-status','-z',a,b);p=raw.split(b'\0');need(p[-1]==b'' and len(p)%2==1,'delta format')
+           d={p[i+1].decode('utf-8','strict'):p[i].decode('ascii','strict') for i in range(0,len(p)-1,2)};need(len(d)==(len(p)-1)//2,'unique delta');return d,sha(raw)
+          def mapsha(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+          for x in (head,parent,tree,base_head,base_tree):need(re.fullmatch('[a-f0-9]{40}',x),'unbound reviewed commit/tree')
+          ev=json.loads(pathlib.Path(event).read_text(encoding='utf-8-sig'))
+          need(ev['before']==parent and ev['after']==head and ev['ref']=='refs/heads/bob/qa-document-merge078-stage1','event binding')
+          need(git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()==parent and git('rev-parse',parent+'^{tree}').decode().strip()==tree,'exact parent/tree')
+          need(git('rev-list','--parents','-n','1',head).decode().split()==[head,parent] and git('rev-list','--parents','-n','1',parent).decode().split()==[parent,base_head],'exact single-parent chain')
+          need(git('rev-parse',base_head+'^{tree}').decode().strip()==base_tree,'exact stage1 tree')
+          sd,sh=delta(base_head,parent);ad,ah=delta(parent,head)
+          need(sd==sd_expected and ad==ad_expected,'exact source/activation delta')
+          base=pathlib.Path(repo).resolve(strict=True);hashes={}
+          need(not git('status','--porcelain','--untracked-files=no'),'clean tracked checkout')
+          for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+           if not row:continue
+           info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+           need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+           f=base.joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and f.resolve()==f and name not in hashes,'exact regular file')
+           raw=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(raw)).encode('ascii')+b'\0'+raw).hexdigest()==oid,'source blob mismatch: '+name);hashes[name]=sha(raw)
+          need(len(hashes)==5453 and hashes['qa-work/document-merge078-stage1-native.txt']=='a003903d4b1353070a50f9acd0f1a94d0ef813ee84f362c2741d764ac6df03f0','exact full count/marker')
+          source={k:v for k,v in hashes.items() if k not in ad}
+          need(len(source)==5451 and mapsha(source)=='2ae6e02a11f0a3c6f3e8a87e1a0657d80aa1f76ef0d90dc4996b62eec859d7a4','exact source-only map')
+          product={k:v for k,v in source.items() if k not in ['qa-work/merge078/android_example077.py', 'qa-work/merge078/android_merge078.py', 'qa-work/merge078/build_synthetic.py', 'qa-work/merge078/locked_gate.py']}
+          need(len(product)==5447 and mapsha(product)=='964e709d3a39b6b2e4d36c9e9d0bf20d3c2a52f4fc6b27e907cc6f0f796b5980','exact product map')
+          restored={k:v for k,v in source.items() if k not in changed}
+          for k,(before,after) in changed.items():
+           need(source[k]==after,'source after '+k)
+           if before is not None:
+            need(sha(git('cat-file','blob',base_head+':'+k))==before,'stage1 before '+k);restored[k]=before
+          need(len(restored)==5437 and mapsha(restored)=='2c6a56980b425b902386e072e21555d17f1f05866da375e51c89b43328a8e4c8','exact stage1 map')
+          print(json.dumps(dict(status='PASS_EXACT_SOURCE_PROJECTION',head=head,parent=parent,tree=tree,baseline=base_head,baseline_tree=base_tree,base_count=len(restored),base_sha=mapsha(restored),product_count=len(product),product_sha=mapsha(product),source_count=len(source),source_sha=mapsha(source),source_delta=sh,activation_delta=ah,full_count=len(hashes),full_sha=mapsha(hashes)),sort_keys=True))
+          PYEXACT
+          test -n "${RUNNER_TEMP:-}" && test "$RUNNER_TEMP" != / && test -d "$RUNNER_TEMP"
+          build="$RUNNER_TEMP/merge078-build"
+          test ! -e "$build" && test ! -L "$build"
+          mkdir "$build"
+          mkdir -p result/native-runtime
+          printf 'merge078-build-owned\n' > result/native-runtime/build-owner.txt
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$build/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$build/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$build/cmdline-tools.zip" -d "$build/bob-tools"
+            tool="$build/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          {
+            echo '4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b  '"$ANDROID_HOME/platforms/android-35/android.jar" | sha256sum -c
+            echo '4097ff9c46c185c6e7214da7fe9b1befb5adeea5cc9ca349270e0249904f9240  '"$ANDROID_HOME/build-tools/36.0.0/lib/d8.jar" | sha256sum -c
+            echo '1a6a396b9cd071f7040071fdd108718cb98c3c9f4960044f373b288993d19eb7  '"$ANDROID_HOME/build-tools/36.0.0/aapt2" | sha256sum -c
+            echo 'c076aeeee8bd3ce58395a093747202265ab80c6c12e59358f598a30a81fde13b  '"$ANDROID_HOME/build-tools/36.0.0/aapt" | sha256sum -c
+            echo 'c5f559e946de5a9e7d58792181db20383b228877812136bc469d97ae00a43b0a  '"$ANDROID_HOME/build-tools/36.0.0/zipalign" | sha256sum -c
+            echo '3716d9311e55d2b0918a2fd9d54ba9e406c5f6abeea700b287f11259bc163dec  '"$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" | sha256sum -c
+          } | tee result/native-runtime/sdk-pins.txt
+          mkdir "$build/repo"
+          cp -a -- bob-android "$build/repo/bob-android"
+          archive="$build/manifold-3d-4.0.0.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$build/final-geometry-assets" "$build/repo" | tee result/geometry-assets.log
+          proof="$PWD/result"
+          printf 'QA-only manifest version/debug; no source/provider/model/initial picker injection\n' > "$proof/qa-injections.txt"
+          before_main="$(sha256sum bob-android/src/pl/localagent/ai/MainActivity.java | cut -d' ' -f1)"
+          test "$before_main" = 3283a0f95b5969a2769d005f6eb705fe05b8ccb30e0f903624b8a5fcc08fcec1
+          cd "$build/repo/bob-android"
+          test ! -e Bob-AI-unsigned.apk && test ! -L Bob-AI-unsigned.apk
+          test "$(grep -o 'versionCode="50"' AndroidManifest.xml | wc -l)" = 1
+          test "$(grep -o 'versionName="0.50"' AndroidManifest.xml | wc -l)" = 1
+          test "$(grep -o '<application android:label' AndroidManifest.xml | wc -l)" = 1
+          sed -i 's/versionCode="50"/versionCode="78"/;s/versionName="0.50"/versionName="0.78"/;s/<application android:label/<application android:debuggable="true" android:label/' AndroidManifest.xml
+          test "$(sha256sum src/pl/localagent/ai/MainActivity.java | cut -d' ' -f1)" = "$before_main"
+          sha256sum AndroidManifest.xml src/pl/localagent/ai/MainActivity.java >> "$proof/qa-injections.txt"
+          bash build-unsigned.sh > "$build/bob-build.log" 2>&1 || { cp "$build/bob-build.log" "$proof/build.txt"; tail -100 "$build/bob-build.log"; exit 1; }
+          ephemeral=$(openssl rand -hex 18)
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$build/ephemeral-qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$build/ephemeral-qa.p12" --ks-pass pass:"$ephemeral" --ks-key-alias qa --out "$build/QA-ONLY.apk" Bob-AI-unsigned.apk
+          rm -- "$build/ephemeral-qa.p12" Bob-AI-unsigned.apk
+          unset ephemeral
+          cd "$GITHUB_WORKSPACE"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$build/QA-ONLY.apk" > "$proof/qa-certificate-proof.txt"
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 "$build/QA-ONLY.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$build/QA-ONLY.apk" > "$proof/native-runtime/qa-badging.txt"
+          grep -Fq "package: name='pl.localagent.ai.bob' versionCode='78' versionName='0.78'" "$proof/native-runtime/qa-badging.txt"
+          grep -Fxq "sdkVersion:'28'" "$proof/native-runtime/qa-badging.txt"
+          grep -Fxq "targetSdkVersion:'35'" "$proof/native-runtime/qa-badging.txt"
+          test "$(grep '^uses-permission:' "$proof/native-runtime/qa-badging.txt")" = "uses-permission: name='android.permission.INTERNET'"
+          sha256sum "$build/QA-ONLY.apk" > "$proof/qa-apk-proof.txt"
+          cp "$build/bob-build.log" "$proof/build.txt"
+          git diff --exit-code
+          test -z "$(git status --porcelain --untracked-files=no)"
+
+          python3 - "$build/QA-ONLY.apk" <<'PYGEOMETRY' | tee result/geometry-apk-assets.txt
+          import hashlib,json,zipfile,sys
+          from pathlib import Path
+          m=json.loads(Path('qa-work/geometry070/asset-manifest.json').read_text())['android']
+          with zipfile.ZipFile(sys.argv[1]) as z:
+           for n,h in m.items():
+            if n.startswith('geometry070/'):
+             b=z.read('assets/'+n);assert hashlib.sha256(b).hexdigest()==h,n
+             print(n,h,len(b))
+           assert not any(n.startswith('lib/') or n.lower().endswith(('.gguf','.safetensors','.litertlm','.onnx','.pt','.pth','.bin')) for n in z.namelist()),'no model/engine in QA package'
+           print('PASS no model weights or native engine; Bob-only ephemeral QA APK')
+          PYGEOMETRY
+      - name: Actual API35 visible Bob source and separate generated app
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          proof="$PWD/result"
+          build="$RUNNER_TEMP/merge078-build"
+          test -d "$build" && test ! -L "$build"
+          cp "$build/bob-build.log" "$proof/"
+          mkdir -p "$proof/native-runtime"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/merge078-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/merge078-android-avd"
+          test ! -e "$ANDROID_USER_HOME" && test ! -L "$ANDROID_USER_HOME" && test ! -e "$ANDROID_AVD_HOME" && test ! -L "$ANDROID_AVD_HOME"
+          test ! -e "$RUNNER_TEMP/merge078-emulator.log" && test ! -L "$RUNNER_TEMP/merge078-emulator.log"
+          serial=emulator-5554
+          devices="$(timeout 20 adb devices)"
+          test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          printf 'merge078-guest-scratch-owned\n' > "$proof/native-runtime/guest-scratch-owner.txt"
+          echo 'no' | avdmanager create avd --force -n bobmergeqa078 -p "$ANDROID_AVD_HOME/bobmergeqa078.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          test -f "$ANDROID_AVD_HOME/bobmergeqa078.ini"
+          emulator -list-avds | grep -Fx bobmergeqa078
+          # Recheck sole-device boundary immediately before launch as well.
+          devices="$(timeout 20 adb devices)"
+          test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"
+          export ANDROID_SERIAL="$serial"
+          setsid emulator -avd bobmergeqa078 -port 5554 -memory 4096 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/merge078-emulator.log" 2>&1 &
+          ep=$!
+          owned=0
+          guest_identity() {
+            local name
+            name="$(timeout 20 adb -s "$serial" emu avd name | tr -d '\r')" || return 1
+            test "$name" = "$(printf 'bobmergeqa078\nOK')"
+          }
+          guest_stopped() {
+            local devices processes
+            devices="$(timeout 10 adb devices)" || return 2
+            processes="$(ps -eo pgid=,stat=)" || return 2
+            if printf '%s\n' "$devices" | awk -v target="$serial" 'NR>1 && $1==target{found=1} END{exit !found}'; then return 1; fi
+            if printf '%s\n' "$processes" | awk -v target="$ep" '$1==target && $2 !~ /^Z/{found=1} END{exit !found}'; then return 1; fi
+            if kill -0 "$ep" 2>/dev/null; then return 1; fi
+            return 0
+          }
+          cleanup_guest() {
+            local prior=$? code=0 requested=0 stopped=0 wait_status=0 test_status=0
+            trap - EXIT
+            if [ "$owned" != 1 ] || [ "$serial" != emulator-5554 ] || [ "${ANDROID_SERIAL:-}" != "$serial" ] || [ "$ANDROID_USER_HOME" != "$RUNNER_TEMP/merge078-android-user" ] || [ "$ANDROID_AVD_HOME" != "$RUNNER_TEMP/merge078-android-avd" ]; then
+              echo 'HOLD: no confirmed owned emulator process group' >&2
+              code=1
+            elif guest_stopped; then
+              stopped=1
+            elif guest_identity && ps -eo pgid=,stat= | awk -v target="$ep" '$1==target && $2 !~ /^Z/{found=1} END{exit !found}'; then
+              # This is the exact launched serial and AVD, never bare adb emu kill.
+              if timeout 20 adb -s "$serial" emu kill; then requested=1; else code=1; fi
+            else
+              echo 'HOLD: own emulator identity unavailable; no unscoped kill' >&2
+              code=1
+            fi
+            if [ "$code" = 0 ] && [ "$stopped" = 0 ]; then
+              for i in $(seq 1 60); do
+                if guest_stopped; then stopped=1; break; else test_status=$?; fi
+                if [ "$test_status" != 1 ]; then code=1; break; fi
+                sleep 1
+              done
+            fi
+            if [ "$stopped" != 1 ]; then code=1; fi
+            if [ "$code" = 0 ]; then
+              # Reap exactly the launched child; require clean wait=0 for this gate.
+              if wait "$ep"; then wait_status=0; else wait_status=$?; fi
+              if [ "$wait_status" != 0 ]; then code=1; fi
+            fi
+            if ! tail -100 "$RUNNER_TEMP/merge078-emulator.log" > "$proof/emulator.log"; then code=1; fi
+            if [ "$code" = 0 ]; then
+              if [ "$ANDROID_USER_HOME" != "$RUNNER_TEMP/merge078-android-user" ] || [ "$ANDROID_AVD_HOME" != "$RUNNER_TEMP/merge078-android-avd" ]; then code=1
+              elif ! guest_stopped; then code=1
+              elif ! rm -rf -- "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"; then code=1
+              elif [ -e "$ANDROID_USER_HOME" ] || [ -L "$ANDROID_USER_HOME" ] || [ -e "$ANDROID_AVD_HOME" ] || [ -L "$ANDROID_AVD_HOME" ]; then code=1
+              fi
+            fi
+            if [ "$code" = 0 ]; then
+              printf 'PASS exact own emulator serial %s process group %s exited and reaped (wait=%s), disposable guest paths absent\n' "$serial" "$ep" "$wait_status" > "$proof/native-runtime/cleanup.txt"
+              cat "$proof/native-runtime/cleanup.txt"
+            else
+              echo 'HOLD: scoped emulator cleanup not confirmed' >&2
+            fi
+            if [ "$prior" != 0 ]; then exit "$prior"; fi
+            exit "$code"
+          }
+          trap cleanup_guest EXIT
+          for i in $(seq 1 40); do
+            pg="$(ps -o pgid= -p "$ep" | tr -d ' ')" || pg=''
+            if [ "$pg" = "$ep" ]; then owned=1; break; fi
+            sleep .1
+          done
+          test "$owned" = 1
+          timeout 150 adb -s "$serial" wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial"
+          devices="$(timeout 20 adb devices)"
+          test "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')" = "$serial"
+          guest_identity
+          adb -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r' | tee "$proof/native-runtime/api.txt"
+          adb -s "$serial" shell getprop ro.product.cpu.abi | tr -d '\r' | tee "$proof/native-runtime/abi.txt"
+          grep -qx 35 "$proof/native-runtime/api.txt"; grep -qx x86_64 "$proof/native-runtime/abi.txt"
+          adb -s "$serial" shell input keyevent 82
+          sleep 12
+          adb -s "$serial" shell settings put global window_animation_scale 0
+          adb -s "$serial" shell settings put global transition_animation_scale 0
+          adb -s "$serial" shell settings put global animator_duration_scale 0
+          if adb -s "$serial" shell pm path pl.localagent.ai.bob | grep -q '^package:'; then echo 'HOLD unexpected preexisting app'; exit 1; fi
+          adb -s "$serial" install "$build/QA-ONLY.apk"
+          export BOB_DISPOSABLE_HISTORY=1
+          test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial"
+          adb -s "$serial" shell pm clear pl.localagent.ai.bob | grep -q Success
+          adb -s "$serial" logcat -c
+          adb -s "$serial" shell cmd connectivity airplane-mode enable
+          adb -s "$serial" shell svc wifi disable
+          adb -s "$serial" shell svc data disable
+          export BOB_QA_MERGE078=1
+          guest_identity
+          set +e
+          (
+            set -euo pipefail
+            test "${BOB_QA_MERGE078:-}" = 1
+            test "${BOB_DISPOSABLE_HISTORY:-}" = 1
+            test "${ANDROID_SERIAL:-}" = emulator-5554
+            test "$(adb get-serialno)" = emulator-5554
+            test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+            test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+            test -n "${RUNNER_TEMP:-}" && test -d "$RUNNER_TEMP"
+            gate="$(realpath "$RUNNER_TEMP")/bob-merge078-gate"
+            test ! -e "$gate"
+            mkdir -m 700 -- "$gate"
+            mkdir -p result
+            finish(){
+             local status=$?
+             trap - EXIT
+             # Only private scratch output names from this exact fixture; no retention of
+             # generated APK, source ZIP, or test signer. Text proof remains bounded.
+             if test -f "$gate/generated-build.json"; then cp -- "$gate/generated-build.json" result/host-generated-build.json || status=1;fi
+             rm -f -- "$gate/bob-visible-source.zip" "$gate/generated-qa.apk" "$gate/generated-build.json"
+             if ! rmdir -- "$gate"; then echo 'HOLD: unexpected private gate content' >&2;exit 1;fi
+             test ! -e "$gate"
+             exit "$status"
+            }
+            trap finish EXIT
+            export PYTHONPATH="$PWD/qa-work:$PWD/bob-python"
+            export PYTHONDONTWRITEBYTECODE=1
+            set +e
+            python3 qa-work/merge078/android_merge078.py document --phase bob --source "$gate/bob-visible-source.zip" 2>&1 | tee result/bob-ui.log
+            pipe=("${PIPESTATUS[@]}");rc=${pipe[0]};test "${pipe[1]}" = 0 || rc=1
+            set -e
+            echo "merge078 bob_ui=$rc" | tee -a result/status.txt
+            test "$rc" = 0
+            grep -Fxq 'PASS actual visible Bob merge review/sample/cancel/stale/source-only keep/restart/export; old legacy source provider still works' result/bob-ui.log
+            test -s result/bob-source-receipt.json
+            set +e
+            python3 qa-work/merge078/build_synthetic.py "$gate/bob-visible-source.zip" "$gate/generated-qa.apk" "$gate/generated-build.json" 2>&1 | tee result/host-build.log
+            pipe=("${PIPESTATUS[@]}");rc=${pipe[0]};test "${pipe[1]}" = 0 || rc=1
+            set -e
+            echo "merge078 host_build=$rc" | tee -a result/status.txt
+            test "$rc" = 0
+            grep -Fxq 'PASS exact visible Bob source -> host-built synthetic generated APK, verified ephemeral signature and package (not phone compile/install)' result/host-build.log
+            test -s "$gate/generated-build.json"
+            set +e
+            python3 qa-work/merge078/android_merge078.py document --phase generated --apk "$gate/generated-qa.apk" --build-proof "$gate/generated-build.json" 2>&1 | tee result/generated-ui.log
+            pipe=("${PIPESTATUS[@]}");rc=${pipe[0]};test "${pipe[1]}" = 0 || rc=1
+            set -e
+            echo "merge078 generated_ui=$rc" | tee -a result/status.txt
+            test "$rc" = 0
+            grep -Fxq 'PASS actual separate host-built synthetic generated app two SAF inputs, exact export bytes, blank/alias/cancel/restart/no replay; not phone compile' result/generated-ui.log
+            test -s result/generated-result.json
+
+          )
+          rc=$?
+          set -e
+          guest_identity
+          test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial"
+          if [ "$rc" != 0 ]; then
+            if timeout 40 adb -s "$serial" shell uiautomator dump /sdcard/bob078-failure.xml >/dev/null 2>&1; then
+              adb -s "$serial" exec-out cat /sdcard/bob078-failure.xml > "$proof/failure-final.xml" || true
+            fi
+          fi
+          adb -s "$serial" logcat -d -s AndroidRuntime:E > "$proof/android-runtime.log" || true
+          adb -s "$serial" logcat -d -b crash > "$proof/crash.log" || rc=1
+          test ! -s "$proof/crash.log" || rc=1
+          test ! -e "$RUNNER_TEMP/bob-merge078-gate" && test ! -L "$RUNNER_TEMP/bob-merge078-gate" || rc=1
+          echo "merge078 end_to_end=$rc" | tee -a "$proof/status.txt"
+          test "$rc" = 0
+          python3 - <<'PYRECEIPT'
+          import json,pathlib,re,hashlib
+          p=pathlib.Path('result');a=json.loads((p/'bob-source-receipt.json').read_text());b=json.loads((p/'host-generated-build.json').read_text());c=json.loads((p/'generated-result.json').read_text())
+          assert a['source_sha']==b['source_sha']==c['source_sha'] and b['apk_sha']==c['apk_sha']
+          assert a['source_only'] is True and a['phone_compiler'] is False and b['compiled_on_host'] is True and b['phone_compiler'] is False and b['installed'] is False and c['host_built_test_apk'] is True and c['phone_compiler'] is False
+          assert c['actual_positive_primary_ids']==['primary:Documents/BobQA/merge078-left.csv','primary:Documents/BobQA/merge078-right.csv']
+          assert all(c[k] is True for k in ('duplicate_source_held','unicode_blank_held','cancel_preserved','restart_no_replay','source_bytes_unchanged'))
+          assert re.fullmatch(r'pl\.bob\.merge\.f[0-9a-f]{12}',b['package'])
+          assert c['output']=={'filename':'Bob-wynik.csv','sha256':'cceed20bbd317e6a9d76b7c5003a2de89406ba2c1df91c3153bfb9f44d6d47eb','bytes':86,'actual_primary_document_id':'primary:Documents/BobQA/Bob-wynik.csv'}
+          print('PASS cross-phase source and APK exact bound receipts, distinct actual SAF grants, no phone compiler')
+          PYRECEIPT
+          echo "merge078 receipt=0" | tee -a "$proof/status.txt"
+          adb -s "$serial" uninstall pl.localagent.ai.bob | grep -q '^Success'
+
+      - name: Confirm scoped Android guest and scratch cleanup
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          proof="$PWD/result"
+          mkdir -p "$proof/native-runtime"
+          test -n "${RUNNER_TEMP:-}" && test "$RUNNER_TEMP" != / && test -d "$RUNNER_TEMP"
+          for name in merge078-android-user merge078-android-avd; do
+            test ! -e "$RUNNER_TEMP/$name" && test ! -L "$RUNNER_TEMP/$name"
+          done
+          if [ -f "$proof/status.txt" ]; then
+            grep -q '^PASS exact own emulator serial emulator-5554 process group .* exited and reaped (wait=0), disposable guest paths absent$' "$proof/native-runtime/cleanup.txt"
+          fi
+          build="$RUNNER_TEMP/merge078-build"
+          test ! -L "$build"
+          if [ -e "$build" ]; then
+            grep -qx 'merge078-build-owned' "$proof/native-runtime/build-owner.txt"
+            rm -rf -- "$build"
+          fi
+          test ! -e "$build" && test ! -L "$build"
+          test ! -e "$PWD/bob-android/Bob-AI-unsigned.apk" && test ! -L "$PWD/bob-android/Bob-AI-unsigned.apk"
+          test ! -e "$RUNNER_TEMP/bob-merge078-gate" && test ! -L "$RUNNER_TEMP/bob-merge078-gate"
+          emulog="$RUNNER_TEMP/merge078-emulator.log"
+          test ! -L "$emulog"
+          if [ -e "$emulog" ]; then
+            grep -qx 'merge078-guest-scratch-owned' "$proof/native-runtime/guest-scratch-owner.txt"
+            grep -q '^PASS exact own emulator serial emulator-5554 process group .* exited and reaped (wait=0), disposable guest paths absent$' "$proof/native-runtime/cleanup.txt"
+            rm -- "$emulog"
+          fi
+          test ! -e "$emulog" && test ! -L "$emulog"
+          printf 'PASS exact merge078 disposable build and guest scratch paths absent; owned guest reaped wait=0 required for UI proof.\n' > "$proof/native-runtime/scratch-cleanup.txt"
+      - name: Bounded synthetic evidence to logs only
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result/native-runtime
+          python3 - <<'PYPROOF'
+          import hashlib,json,pathlib,xml.etree.ElementTree as ET
+          p=pathlib.Path('result');d=p/'native-runtime'
+          for name in ('bob-source-receipt.json','host-generated-build.json','generated-result.json','bob-ui.log','host-build.log','generated-ui.log','crash.log'):
+           f=p/name
+           if f.is_file():
+            b=f.read_bytes()
+            if len(b)<=32768:
+             b.decode('utf-8','strict');(d/(name+'.txt')).write_bytes(b)
+          manifest=[];total=0
+          for name in ('failure-final.xml','last-ui.xml','merge-review.xml.txt','merge-sample.xml.txt'):
+           f=p/name
+           if not f.is_file():continue
+           b=f.read_bytes();item=dict(path=name,bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),parts=[])
+           if 0<len(b)<=256*1024 and total+len(b)<=512*1024:
+            total+=len(b)
+            try:text=b.decode('utf-8','strict')
+            except UnicodeError:item['hold']='XML not valid UTF-8';manifest.append(item);continue
+            try:ET.fromstring(text);item['valid_xml']=True
+            except ET.ParseError:item['valid_xml']=False
+            chunks=[];current=bytearray()
+            for c in text:
+             cb=c.encode()
+             if len(current)+len(cb)>16000:chunks.append(bytes(current));current=bytearray()
+             current.extend(cb)
+            if current:chunks.append(bytes(current))
+            assert b''.join(chunks)==b
+            for i,chunk in enumerate(chunks):
+             path=f'{name}-{i:02d}.txt';(d/path).write_bytes(chunk);item['parts'].append(dict(path=path,bytes=len(chunk),sha256=hashlib.sha256(chunk).hexdigest()))
+           else:item['hold']='XML empty/over explicit individual or total bound'
+           manifest.append(item)
+          (d/'xml-manifest.txt').write_text(json.dumps(manifest,sort_keys=True)+'\n')
+          PYPROOF
+          python3 qa-work/emit_final071_proof.py result
