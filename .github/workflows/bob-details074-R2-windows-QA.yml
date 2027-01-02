@@ -1,0 +1,153 @@
+name: Bob 0.74 closed details exact product Windows-only QA retry
+on:
+  push:
+    branches: [bob/qa-details-074-r2-windows]
+    paths: ['qa-work/pracus-details074-R2-windows-QA.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  windows:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-details-074-r2-windows' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Exact source, actual host retrieval and actual Windows Chromium source visibility
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Force result | Out-Null
+          $proof=(Resolve-Path result).Path
+          $parent='72f61e75ac451518ae9af61a78b73f3918837743'
+          $tree='f2554515e2747a2b309706de9a86973c1783ac7b'
+          git rev-parse HEAD | Tee-Object "$proof/source.txt"
+          git rev-parse 'HEAD^' | Tee-Object "$proof/source-parent.txt"
+          $exactRoot="$env:RUNNER_TEMP/bob-details074-r2-win-exact"
+          $browserRoot="$env:RUNNER_TEMP/bob-details074-r2-win-browser"
+          if ((Get-Item -LiteralPath $exactRoot -Force -ErrorAction SilentlyContinue) -or (Get-Item -LiteralPath $browserRoot -Force -ErrorAction SilentlyContinue)) { throw 'reviewed disposable paths must be absent' }
+          New-Item -ItemType Directory -Force "$proof/cleanup" | Out-Null
+          'details074-r2-win-scratch-owned' | Set-Content -Encoding utf8 "$proof/cleanup/owned-scratch.txt"
+          python -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          @'
+          import hashlib,json,pathlib,re,subprocess,sys
+          repo,source,event,head,expected_parent,expected_tree=sys.argv[1:]
+          def git(*a):return subprocess.check_output(['git','-C',repo,*a],timeout=90)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def need(x,msg):
+           if not x:raise RuntimeError(msg)
+          need(re.fullmatch('[a-f0-9]{40}',expected_parent) and re.fullmatch('[a-f0-9]{40}',expected_tree),'unbound reviewed source-only parent')
+          need(json.loads(pathlib.Path(event).read_text(encoding='utf-8-sig'))['before']==expected_parent,'event parent mismatch')
+          need(git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()==expected_parent and git('rev-parse',expected_parent+'^{tree}').decode().strip()==expected_tree,'activation source-only parent/tree mismatch')
+          need(git('rev-parse','HEAD~2').decode().strip()=='1087cd8611e1531909af23ae45f76994611ac6a4' and git('rev-parse','1087cd8611e1531909af23ae45f76994611ac6a4^{tree}').decode().strip()=='964a0e6a56dc0c86ec8f0799c16a3ba8eabcf177','exact prior actual QA activation mismatch')
+          def delta(before,after,expected):
+           b=git('diff','--no-renames','--name-status','-z',before,after)
+           need(sha(b)==expected,'exact status/path delta mismatch')
+           x=b.split(b'\0');need(x[-1]==b'' and len(x)%2==1,'malformed delta')
+           rows={x[i+1].decode('utf-8','strict'):x[i].decode('ascii','strict') for i in range(0,len(x)-1,2)}
+           need(len(rows)==(len(x)-1)//2,'duplicate delta path')
+           return rows
+          a=delta('HEAD^','HEAD','93f5c48578e9ce896b72f5eb600114fb0dd5c00cee76344f8e4443e4a558319a')
+          need(a=={'.github/workflows/bob-details074-R2-windows-QA.yml': 'A', 'qa-work/pracus-details074-R2-windows-QA.txt': 'A'},'two activation A only')
+          s=delta('HEAD~2','HEAD^','ab85994094070d76d4e312c85a6b079603dd0f8cff8000f100bcdb97d9e0f929')
+          expected_modified={'qa-work/details074/windows074.py': ('4527e9de2fad16f376c9573217d986c24961ee97fc9aa4d90b00006980fccd85', '7fd255090e9692caf24688fff60200df44933c1e235a68156d600f871b9b285b')}
+          expected_added=[]
+          need(s=={**{k:'M' for k in expected_modified},**{k:'A' for k in expected_added}},'exact source-only 1M QA only')
+          base=pathlib.Path(source).resolve(strict=True);hashes={}
+          for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+           if not row:continue
+           info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+           need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+           f=base.joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and name not in hashes,'exact regular source file needed')
+           b=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(b)).encode('ascii')+b'\0'+b).hexdigest()==oid,'source blob mismatch: '+name);hashes[name]=sha(b)
+          def manifest(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+          need(len(hashes)==5421 and set(a).issubset(hashes) and set(s).issubset(hashes),'full source count')
+          parent={k:v for k,v in hashes.items() if k not in a}
+          need(len(parent)==5419 and manifest(parent)=='0b5a0edbbeb6d24adf2afc17fab6b5923e2f9a02a7f7c33adae4a6accfc77ce6','exact source-only parent projection')
+          projected={k:v for k,v in parent.items() if k not in s}
+          for k,(before,after) in expected_modified.items():
+           need(parent[k]==after,'reviewed modified-after SHA mismatch: '+k)
+           original=git('cat-file','blob','HEAD~2:'+k);need(sha(original)==before,'reviewed modified-before SHA mismatch: '+k);projected[k]=before
+          need(len(projected)==5419 and manifest(projected)=='68c4a6635c289133ae61e1751c47c0aeb82e88684d43e10f3691178e0af55851','restored exact prior actual QA activation projection')
+          print(json.dumps({'status':'PASS_EXACT_SOURCE_PROJECTION','head':head,'parent':expected_parent,'parent_tree':expected_tree,'prior_qa_count':len(projected),'prior_qa_map_sha256':manifest(projected),'source_only_count':len(parent),'source_only_map_sha256':manifest(parent),'full_count':len(hashes),'full_map_sha256':manifest(hashes),'source_delta_sha256':'ab85994094070d76d4e312c85a6b079603dd0f8cff8000f100bcdb97d9e0f929','activation_delta_sha256':'93f5c48578e9ce896b72f5eb600114fb0dd5c00cee76344f8e4443e4a558319a','restored_modified_count':1,'excluded_source_added_count':0,'excluded_activation_added_count':2},sort_keys=True))
+          '@ | python - "$PWD" $exactRoot $env:GITHUB_EVENT_PATH $env:GITHUB_SHA $parent $tree | Tee-Object "$proof/source-proof.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/VisibleEvidence.java").Hash.ToLowerInvariant() -ne '5e9be2bd9244d49beb69525042e25e395e0935ccee21a3c341076a092a8306c1') { throw 'source pin mismatch bob-android/src/pl/localagent/ai/VisibleEvidence.java' }
+          if ((Get-FileHash "$exactRoot/bob-python/evidence_blocks.py").Hash.ToLowerInvariant() -ne '44147118333adc27e4026b30a8513ad4a3b1ce5d27ffd6e3918a84d5ef120154') { throw 'source pin mismatch bob-python/evidence_blocks.py' }
+          if ((Get-FileHash "$exactRoot/bob-python/public_web.py").Hash.ToLowerInvariant() -ne '1eded08c0b9c3b82bc1225c12add7153d530fbe3c79a9689012f49cd3adf5716') { throw 'source pin mismatch bob-python/public_web.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/details074/android074.py").Hash.ToLowerInvariant() -ne '98de047859056a385d5f64b85a50bd7fcad9a74b4fc8b4c61c62dc50ec0799fe') { throw 'source pin mismatch qa-work/details074/android074.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/details074/cases.json").Hash.ToLowerInvariant() -ne '6cfe1f09618fd9fede5ad0d88a418d1084b5195131a0f5ac12a0c5b917079e54') { throw 'source pin mismatch qa-work/details074/cases.json' }
+          if ((Get-FileHash "$exactRoot/qa-work/details074/chromium074.py").Hash.ToLowerInvariant() -ne '7d03d0bc1ea7b7d1be30e79236e65b93c8e541687f01a99eed42dc67c425b2c5') { throw 'source pin mismatch qa-work/details074/chromium074.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/details074/fixture074.py").Hash.ToLowerInvariant() -ne '6cdb860915301714bce4bc431bd191f2f2c24afd02db1c93cb874c0f28995b45') { throw 'source pin mismatch qa-work/details074/fixture074.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/details074/inject074.py").Hash.ToLowerInvariant() -ne 'ef2eb3ac700cdd50e7b73c8b2ba6659a3787327c0b8b7eaeb7be67684b06bd85') { throw 'source pin mismatch qa-work/details074/inject074.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/details074/probe.py").Hash.ToLowerInvariant() -ne '2f2e9d7adca6ab79865e6451107adb28f07aeabff42f1d3a5459879f9d0da395') { throw 'source pin mismatch qa-work/details074/probe.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/details074/windows074.py").Hash.ToLowerInvariant() -ne '7fd255090e9692caf24688fff60200df44933c1e235a68156d600f871b9b285b') { throw 'source pin mismatch qa-work/details074/windows074.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/pracus-details074-R2-windows-QA.txt").Hash.ToLowerInvariant() -ne '982051248f2f4e176c117e18b7709d3c064256f67758e130b0f13f3216786df0') { throw 'source pin mismatch qa-work/pracus-details074-R2-windows-QA.txt' }
+          Set-Location $exactRoot
+          $env:PYTHONPATH="$exactRoot/bob-python;$exactRoot/qa-work/details074;$exactRoot/qa-work"
+          New-Item -ItemType Directory -Force "$proof/host","$proof/browser" | Out-Null
+          python -B qa-work/details074/probe.py | Tee-Object "$proof/host/ui.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:PLAYWRIGHT_BROWSERS_PATH="$env:RUNNER_TEMP/bob-details074-r2-win-browser"
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B qa-work/details074/windows074.py "$proof/browser" | Tee-Object "$proof/browser/ui.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path "$proof/browser/ui.txt" -SimpleMatch 'PASS actual Windows Chromium Bob UI signed direct eight sources, 8 synthetic GET, local zero, owner reset.')) { throw 'actual browser proof absent' }
+          python -B qa-work/details074/chromium074.py "$proof/oracle" | Tee-Object "$proof/host/oracle-ui.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path "$proof/host/oracle-ui.txt" -SimpleMatch 'PASS actual Chromium static details visibility eight documents and explicit open/close; zero network.')) { throw 'actual static browser oracle absent' }
+          # The evidence emitter includes native-runtime .txt payloads under 32KiB.
+          # Preserve exact raw evidence and split every actual committed pair,
+          # source and rendered oracle independently, no screenshot reconstruction.
+          @'
+          import json,pathlib,sys,hashlib
+          p=pathlib.Path(sys.argv[1]);out=p/'native-runtime';out.mkdir(exist_ok=True)
+          b=(p/'browser/evidence.txt').read_bytes();o=(p/'oracle/oracle.txt').read_bytes();x=json.loads(b);oracle=json.loads(o)
+          cases=x['cases'];pairs=x['committed_pairs'];expected=['archive','openfalse','nested','firstsummary','nosummary','hiddenancestor','malformed','ordinary']
+          assert [c['id'] for c in cases]==expected==[c['id'] for c in oracle['rows']]
+          assert len(pairs)==14 and len([t for t in pairs if t['kind']=='share'])==8 and len([t for t in pairs if t['kind']=='stream'])==6
+          assert x['exact_trace']==[['details-fixture.example.org','/'+c] for c in expected] and x['local_only_extra_gets']==0 and x['owner_reset'] and not oracle['requests'] and oracle['explicit_open_close_verified']
+          def emit(name,value):
+           raw=(json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode();assert len(raw)<32768;(out/name).write_bytes(raw)
+          for i,c in enumerate(cases):
+           share=next(t for t in pairs if t['kind']=='share' and t['pair'][1]['anchor']==c['source']);follow=[t for t in pairs if t['kind']=='stream' and t['pair'][1]['anchor']==c['source']]
+           assert share['scope']=='local_only' and share['pair'][0]['content']=='Przenieś do rozmowy odczyt: '+c['url'] and len(follow)==int(c['followup'] is not None)
+           emit('details074-'+c['id']+'.txt',{'case':c,'actual_share':share,'actual_local_followups':follow,'actual_oracle':oracle['rows'][i]})
+          emit('details074-windows-summary.txt',{'browser':x['browser'],'oracle_browser':oracle['browser'],'actual_committed_pairs':len(pairs),'exact_trace':x['exact_trace'],'local_only_extra_gets':0,'owner_reset':True,'explicit_open_close_verified':True,'original_browser_evidence_sha256':hashlib.sha256(b).hexdigest(),'original_oracle_sha256':hashlib.sha256(o).hexdigest()})
+          '@ | python - $proof
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "details074 host=0 chromium=0 oracle=0" | Tee-Object "$proof/status.txt"
+      - name: Confirm exact Windows disposable source and browser scratch cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $proof=Join-Path $PWD 'result/cleanup'
+          New-Item -ItemType Directory -Force $proof | Out-Null
+          if (-not $env:RUNNER_TEMP -or -not (Test-Path -LiteralPath $env:RUNNER_TEMP -PathType Container)) { throw 'runner temp unavailable' }
+          $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+          if ($runner -eq [System.IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+          foreach ($name in @('bob-details074-r2-win-exact','bob-details074-r2-win-browser')) {
+            $path=Join-Path $runner $name
+            $item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+            if ($item) {
+              if (-not (Test-Path -LiteralPath "$proof/owned-scratch.txt" -PathType Leaf) -or (Get-Content -LiteralPath "$proof/owned-scratch.txt" -Raw).Trim() -cne 'details074-r2-win-scratch-owned') { throw 'no prior fresh path ownership proof; leave path unchanged' }
+              if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'unexpected reparse point' }
+              if (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1) { throw 'unexpected nested reparse point' }
+              Remove-Item -LiteralPath $path -Recurse -Force
+            }
+            if (Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+          }
+          'PASS exact details074 Windows materialized source and browser scratch absent.' | Set-Content -Encoding utf8 "$proof/ui-result.log"
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result

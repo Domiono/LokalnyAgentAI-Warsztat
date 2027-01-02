@@ -1,0 +1,1 @@
+074 R2 Windows-only owner-thread QA observer correction; no product changes or deploy.
