@@ -1,0 +1,1 @@
+ONE-SHOT synthetic document merge 078 stage1 picker-R2 QA only; exact observed root correction.
