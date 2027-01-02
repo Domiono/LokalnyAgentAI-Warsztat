@@ -1,0 +1,331 @@
+name: Bob 0.76 focused certainty paired QA only
+on:
+  push:
+    branches: [bob/qa-certainty-stage6-076-paired-r2]
+    paths: ['qa-work/pracus-android076-probe.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  android:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-certainty-stage6-076-paired-r2' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == '5f52f85cd55564258048d012f1ddd018fb9d34e2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 95
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - id: certainty074
+            cases: certainty074
+            injection: none
+            runtime: none
+    env:
+      BOB_CASES: ${{ matrix.cases }}
+      BOB_INJECTS: ${{ matrix.injection }}
+      BOB_RUNTIME: ${{ matrix.runtime }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 4
+      - name: Verify exact source and provision KVM/SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          parent='5f52f85cd55564258048d012f1ddd018fb9d34e2'
+          [[ "$parent" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-parse HEAD^)" = "$parent"
+          test "$(git diff --name-status HEAD^ HEAD -- qa-work/pracus-android076-probe.txt)" = "$(printf 'A\tqa-work/pracus-android076-probe.txt')"
+          mkdir -p result
+          test "$(git rev-parse "${parent}^{tree}")" = 5b8f52fd95b484a14f145a01568dd691826ad928
+          git rev-parse HEAD^ | tee result/source-parent.txt
+          python3 - "$PWD" "$PWD" 0a2b9c7d748df5327200f6c06c5c4ff1fa45d2c998b744575b7afd6b2738fda0 a7a9712f9566e71f9ca89e01784d7fff1f5efbaea3abd4a5dd62da1f9f90a95d 5577 <<'PYEXACT' | tee result/exact-projection.txt
+          import hashlib,json,pathlib,re,subprocess,sys
+          repo,source,expected_delta,expected_projection,expected_count= sys.argv[1:]
+          def git(*a):return subprocess.check_output(['git','-C',repo,*a],timeout=90)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def need(x,msg):
+           if not x:raise RuntimeError(msg)
+          need(re.fullmatch('[a-f0-9]{64}',expected_delta) and re.fullmatch('[a-f0-9]{64}',expected_projection) and expected_count.isascii() and expected_count.isdecimal(),'unresolved exact release pins')
+          raw_delta=git('diff','--no-renames','--name-status','-z','HEAD^','HEAD')
+          need(sha(raw_delta)==expected_delta,'reviewed exact delta status/path list mismatch')
+          parts=raw_delta.split(b'\0');need(parts[-1]==b'' and len(parts)%2==1,'activation malformed')
+          statuses={parts[i+1].decode('utf-8','strict'):parts[i].decode('ascii','strict') for i in range(0,len(parts)-1,2)}
+          need(statuses=={'.github/workflows/bob-final-android-076.yml': 'A', 'qa-work/pracus-android076-probe.txt': 'A'},'exact Android QA activation A2')
+          changed=set(statuses)
+          base=pathlib.Path(source).resolve(strict=True)
+          hashes={}
+          for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+           if not row:continue
+           info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+           need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+           f=base.joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and name not in hashes,'exact regular source file required')
+           b=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(b)).encode('ascii')+b'\0'+b).hexdigest()==oid,'source blob mismatch: '+name);hashes[name]=sha(b)
+          def manifest(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+          projected={k:v for k,v in hashes.items() if k not in changed}
+          need(len(projected)==int(expected_count) and manifest(projected)==expected_projection,'unchanged source projection mismatch')
+          product_head='ac4c6fb91a574b40a7219092a56dc3d7cab18ef6';product_tree='d30b12b9a909b45b5de437c5bf9a559ad6520d8c';product_map='be18e167f9352028786be8d4e85c89865d98a090fba60efc293d45c5d9afdca8';product_count='5435'
+          need(re.fullmatch('[a-f0-9]{40}',product_head) and re.fullmatch('[a-f0-9]{40}',product_tree) and re.fullmatch('[a-f0-9]{64}',product_map) and product_count.isdecimal(),'unbound product review pins')
+          need(git('rev-parse','HEAD~2').decode().strip()==product_head and git('rev-parse',product_head+'^{tree}').decode().strip()==product_tree,'exact product grandparent mismatch')
+          change=git('diff','--no-renames','--name-status','-z','HEAD~2','HEAD^');need(sha(change)=='d1171c123acaabc4f3023aa369b97b7c1676748bb1d89bffa78839f7e1cf3078','source-only QA delta mismatch')
+          rows=change.split(b'\0');need(rows[-1]==b'' and len(rows)%2==1,'malformed QA delta')
+          qa={rows[i+1].decode('utf-8','strict'):rows[i].decode('ascii','strict') for i in range(0,len(rows)-1,2)}
+          need(len(qa)==(len(rows)-1)//2 and set(qa.values())<={'A','M'} and all(k.startswith('qa-work/') for k in qa),'QA-only source delta required')
+          orig={k:v for k,v in projected.items() if k not in qa}
+          for k,v in qa.items():
+           if v=='M':orig[k]=sha(git('cat-file','blob','HEAD~2:'+k))
+          need(len(orig)==int(product_count) and manifest(orig)==product_map,'restored exact product projection mismatch')
+          product_proof={'product_head':product_head,'product_tree':product_tree,'product_count':len(orig),'product_map':manifest(orig),'source_only_delta_sha256':sha(change)}
+          print(json.dumps({**product_proof,'status':'PASS_EXACT_RELEASE_PROJECTION','delta_sha256':sha(raw_delta),'projected_count':len(projected),'projected_sha256':manifest(projected),'tracked_count':len(hashes),'full_source_manifest_sha256':manifest(hashes)},sort_keys=True))
+          PYEXACT
+          cp result/exact-projection.txt result/source-proof.txt
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$RUNNER_TEMP/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$RUNNER_TEMP/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/bob-tools"
+            tool="$RUNNER_TEMP/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          {
+            echo '4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b  '"$ANDROID_HOME/platforms/android-35/android.jar" | sha256sum -c
+            echo '4097ff9c46c185c6e7214da7fe9b1befb5adeea5cc9ca349270e0249904f9240  '"$ANDROID_HOME/build-tools/36.0.0/lib/d8.jar" | sha256sum -c
+            echo '1a6a396b9cd071f7040071fdd108718cb98c3c9f4960044f373b288993d19eb7  '"$ANDROID_HOME/build-tools/36.0.0/aapt2" | sha256sum -c
+            echo 'c076aeeee8bd3ce58395a093747202265ab80c6c12e59358f598a30a81fde13b  '"$ANDROID_HOME/build-tools/36.0.0/aapt" | sha256sum -c
+            echo 'c5f559e946de5a9e7d58792181db20383b228877812136bc469d97ae00a43b0a  '"$ANDROID_HOME/build-tools/36.0.0/zipalign" | sha256sum -c
+            echo '3716d9311e55d2b0918a2fd9d54ba9e406c5f6abeea700b287f11259bc163dec  '"$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" | sha256sum -c
+            echo '4aa6f1b6a99d3fdc5e7585df6970cfa3598868c0ee590104bbed1d82f64b0de6  bob-android/build-unsigned.sh' | sha256sum -c
+            echo 'fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0367cedde2950d7097c  bob-android/vendor/jsoup-1.24.1.jar' | sha256sum -c
+          } | tee result/pinned-qa-dependency.txt
+          archive="$RUNNER_TEMP/manifold-3d-4.0.0.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$RUNNER_TEMP/final-geometry-assets" "$PWD" | tee result/geometry-assets.log
+      - name: Compile isolated test-only APK
+        shell: bash
+        env:
+          BOB_MATRIX_ID: ${{ matrix.id }}
+        run: |
+          set -euo pipefail
+          test -f qa-work/final076-android/compile_test_apk.sh && test ! -L qa-work/final076-android/compile_test_apk.sh
+          echo "76bf1de54a79a061c5282b9f9806fdf06a1d8fe21186dc002c5088c1c9d6a656  qa-work/final076-android/compile_test_apk.sh" | sha256sum -c
+          bash qa-work/final076-android/compile_test_apk.sh
+      - name: Link, dex and ephemeral sign exact disposable QA APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          cd bob-android
+          if [[ "${{ matrix.id }}" != model-label074 && "${{ matrix.id }}" != model-stop074 && "${{ matrix.id }}" != context-handoff075 && "${{ matrix.id }}" != unmet-choice075 && "${{ matrix.id }}" != dated-table075 && "${{ matrix.id }}" != spatialworkshop075 && "${{ matrix.id }}" != research-combined076 && "${{ matrix.id }}" != table-identity076 ]]; then
+          python3 - <<'PY2'
+          from pathlib import Path
+          p=Path('src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          n='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(n)==1
+          p.write_text(s.replace(n,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags('))
+          PY2
+          else
+            echo "PASS exact original SAF picker; no QA initial URI override" | tee -a ../result/qa-injections.txt
+          fi
+          # Update version metadata only in disposable emulator build.
+          test "$(grep -o 'versionCode="50"' AndroidManifest.xml | wc -l)" = 1
+          test "$(grep -o 'versionName="0.50"' AndroidManifest.xml | wc -l)" = 1
+          sed -i 's/versionCode="50"/versionCode="76"/;s/versionName="0.50"/versionName="0.76"/' AndroidManifest.xml
+          grep -q 'versionCode="76"' AndroidManifest.xml
+          grep -q 'versionName="0.76"' AndroidManifest.xml
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' AndroidManifest.xml
+          mkdir -p result ../result
+          git diff --stat | tee -a ../result/qa-injections.txt
+          sha256sum AndroidManifest.xml src/pl/localagent/ai/MainActivity.java | tee -a ../result/qa-injections.txt
+          for fresh in Bob-AI-unsigned.apk /tmp/bob-build.log /tmp/QA-ONLY.apk /tmp/ephemeral-qa.p12; do
+            test ! -e "$fresh" && test ! -L "$fresh"
+          done
+          bash build-unsigned.sh > /tmp/bob-build.log 2>&1 || { cp /tmp/bob-build.log result/; tail -100 /tmp/bob-build.log; exit 1; }
+          ephemeral=$(openssl rand -hex 18)
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:"$ephemeral" --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
+          rm -f /tmp/ephemeral-qa.p12
+          cd ..
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify /tmp/QA-ONLY.apk
+          sha256sum /tmp/QA-ONLY.apk > result/qa-apk-proof.txt
+          python3 - <<'PYGEOMETRY' | tee result/geometry-apk-assets.txt
+          import hashlib,json,zipfile
+          from pathlib import Path
+          m=json.loads(Path('qa-work/geometry070/asset-manifest.json').read_text())['android']
+          with zipfile.ZipFile('/tmp/QA-ONLY.apk') as z:
+           for n,h in m.items():
+            if n.startswith('geometry070/'):
+             b=z.read('assets/'+n);assert hashlib.sha256(b).hexdigest()==h,n
+             print(n,h,len(b))
+          PYGEOMETRY
+          if [[ "${{ matrix.id }}" = context-handoff075 || "${{ matrix.id }}" = unmet-choice075 || "${{ matrix.id }}" = dated-table075 || "${{ matrix.id }}" = spatialworkshop075 || "${{ matrix.id }}" = research-combined076 || "${{ matrix.id }}" = table-identity076 ]]; then
+            python3 - <<'PYMODEL' | tee result/model-free075.txt
+          import zipfile
+          with zipfile.ZipFile('/tmp/QA-ONLY.apk') as z:
+           assert not any(n.lower().endswith(('.gguf','.safetensors','.litertlm','.onnx','.pt','.pth','.bin')) or n.startswith('lib/') for n in z.namelist())
+          print('PASS no model weights or native model engine in ephemeral QA APK')
+          PYMODEL
+          fi
+      - name: Actual native runtime and isolated representative emulator UI cases
+        shell: bash
+        env:
+          BOB_MATRIX_ID: ${{ matrix.id }}
+        run: |
+          set -euo pipefail
+          test -f qa-work/final076-android/native_runtime.sh && test ! -L qa-work/final076-android/native_runtime.sh
+          echo "08ae18802c091d64fa5c16b047df0746bdd14117a45b2ba3323ccae225c8b653  qa-work/final076-android/native_runtime.sh" | sha256sum -c
+          bash qa-work/final076-android/native_runtime.sh
+      - name: Verify exact scoped emulator cleanup
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f result/status.txt ]; then
+            grep -q '^PASS exact own emulator serial emulator-5554 process group .* exited and reaped (wait=0), disposable guest paths absent$' result/android-runtime.log
+            test ! -e "$RUNNER_TEMP/bob-android-user" && test ! -e "$RUNNER_TEMP/bob-android-avd"
+          fi
+          if [[ "${{ matrix.id }}" = spatialworkshop075 || "${{ matrix.id }}" = research-combined076 || "${{ matrix.id }}" = table-identity076 ]]; then
+            bash qa-work/spatial-workshop075-final/check_scoped_cleanup075.sh result
+          fi
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result
+  windows:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-certainty-stage6-076-paired-r2' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == '5f52f85cd55564258048d012f1ddd018fb9d34e2'
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 4
+      - name: Exact current source and owned synthetic Chromium
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Force result | Out-Null
+          $proof=(Resolve-Path result).Path
+          $parent='5f52f85cd55564258048d012f1ddd018fb9d34e2'
+          if ($parent -notmatch '^[a-f0-9]{40}$' -or (git rev-parse 'HEAD^').Trim() -ne $parent) { throw 'reviewed parent mismatch' }
+          if ((git rev-parse "$parent^{tree}").Trim() -ne '5b8f52fd95b484a14f145a01568dd691826ad928') { throw 'exact parent tree mismatch' }
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          git rev-parse HEAD | Tee-Object "$proof/source.txt"
+          git rev-parse HEAD^ | Tee-Object "$proof/source-parent.txt"
+          $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+          if ($runner -eq [System.IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+          $root="$runner/certainty076-paired";if (Get-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue) { throw 'unexpected owned scratch' }
+          New-Item -ItemType Directory $root | Out-Null
+          New-Item -ItemType Directory -Force "$proof/cleanup" | Out-Null
+          'certainty076-paired-owned' | Set-Content -Encoding utf8 "$proof/cleanup/owned-scratch.txt"
+          $exactRoot="$root/exact"
+          python -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA | Tee-Object "$proof/exact-current-source.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          @'
+          import hashlib,json,pathlib,re,subprocess,sys
+          repo,source,expected_delta,expected_projection,expected_count= sys.argv[1:]
+          def git(*a):return subprocess.check_output(['git','-C',repo,*a],timeout=90)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def need(x,msg):
+           if not x:raise RuntimeError(msg)
+          need(re.fullmatch('[a-f0-9]{64}',expected_delta) and re.fullmatch('[a-f0-9]{64}',expected_projection) and expected_count.isascii() and expected_count.isdecimal(),'unresolved exact release pins')
+          raw_delta=git('diff','--no-renames','--name-status','-z','HEAD^','HEAD')
+          need(sha(raw_delta)==expected_delta,'reviewed exact delta status/path list mismatch')
+          parts=raw_delta.split(b'\0');need(parts[-1]==b'' and len(parts)%2==1,'activation malformed')
+          statuses={parts[i+1].decode('utf-8','strict'):parts[i].decode('ascii','strict') for i in range(0,len(parts)-1,2)}
+          need(statuses=={'.github/workflows/bob-final-android-076.yml': 'A', 'qa-work/pracus-android076-probe.txt': 'A'},'exact Android QA activation A2')
+          changed=set(statuses)
+          base=pathlib.Path(source).resolve(strict=True)
+          hashes={}
+          for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+           if not row:continue
+           info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+           need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+           f=base.joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and name not in hashes,'exact regular source file required')
+           b=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(b)).encode('ascii')+b'\0'+b).hexdigest()==oid,'source blob mismatch: '+name);hashes[name]=sha(b)
+          def manifest(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+          projected={k:v for k,v in hashes.items() if k not in changed}
+          need(len(projected)==int(expected_count) and manifest(projected)==expected_projection,'unchanged source projection mismatch')
+          product_head='ac4c6fb91a574b40a7219092a56dc3d7cab18ef6';product_tree='d30b12b9a909b45b5de437c5bf9a559ad6520d8c';product_map='be18e167f9352028786be8d4e85c89865d98a090fba60efc293d45c5d9afdca8';product_count='5435'
+          need(re.fullmatch('[a-f0-9]{40}',product_head) and re.fullmatch('[a-f0-9]{40}',product_tree) and re.fullmatch('[a-f0-9]{64}',product_map) and product_count.isdecimal(),'unbound product review pins')
+          need(git('rev-parse','HEAD~2').decode().strip()==product_head and git('rev-parse',product_head+'^{tree}').decode().strip()==product_tree,'exact product grandparent mismatch')
+          change=git('diff','--no-renames','--name-status','-z','HEAD~2','HEAD^');need(sha(change)=='d1171c123acaabc4f3023aa369b97b7c1676748bb1d89bffa78839f7e1cf3078','source-only QA delta mismatch')
+          rows=change.split(b'\0');need(rows[-1]==b'' and len(rows)%2==1,'malformed QA delta')
+          qa={rows[i+1].decode('utf-8','strict'):rows[i].decode('ascii','strict') for i in range(0,len(rows)-1,2)}
+          need(len(qa)==(len(rows)-1)//2 and set(qa.values())<={'A','M'} and all(k.startswith('qa-work/') for k in qa),'QA-only source delta required')
+          orig={k:v for k,v in projected.items() if k not in qa}
+          for k,v in qa.items():
+           if v=='M':orig[k]=sha(git('cat-file','blob','HEAD~2:'+k))
+          need(len(orig)==int(product_count) and manifest(orig)==product_map,'restored exact product projection mismatch')
+          product_proof={'product_head':product_head,'product_tree':product_tree,'product_count':len(orig),'product_map':manifest(orig),'source_only_delta_sha256':sha(change)}
+          print(json.dumps({**product_proof,'status':'PASS_EXACT_RELEASE_PROJECTION','delta_sha256':sha(raw_delta),'projected_count':len(projected),'projected_sha256':manifest(projected),'tracked_count':len(hashes),'full_source_manifest_sha256':manifest(hashes)},sort_keys=True))
+          '@ | python - "$PWD" $exactRoot 0a2b9c7d748df5327200f6c06c5c4ff1fa45d2c998b744575b7afd6b2738fda0 a7a9712f9566e71f9ca89e01784d7fff1f5efbaea3abd4a5dd62da1f9f90a95d 5577 | Tee-Object "$proof/exact-projection.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item "$proof/exact-projection.txt" "$proof/source-proof.txt"
+          $env:PYTHONPATH="$exactRoot/bob-python;$exactRoot/qa-work/certainty074"
+          $env:PLAYWRIGHT_BROWSERS_PATH="$root/browser"
+          $env:HOME="$root/home";$env:USERPROFILE=$env:HOME;$env:LOCALAPPDATA="$root/local";$env:APPDATA="$root/appdata"
+          New-Item -ItemType Directory $env:HOME,$env:LOCALAPPDATA,$env:APPDATA | Out-Null
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Set-Location $exactRoot
+          $out="$proof/certainty074";New-Item -ItemType Directory -Force "$out/host","$out/browser" | Out-Null
+          python -B qa-work/certainty074/windows074.py --http-only --proof-dir "$out/host" 2>&1 | Tee-Object "$out/host/ui.txt"
+          if ($LASTEXITCODE -or -not (Select-String -Path "$out/host/ui.txt" -SimpleMatch 'PASS actual authenticated host HTTP certainty source continuity five exact bindings, metadata-only hold, unrelated task/history reset, 10 synthetic GET and local zero.')) { throw 'exact host proof absent' }
+          python -B qa-work/certainty074/windows074.py --proof-dir "$out/browser" 2>&1 | Tee-Object "$out/browser/ui.txt"
+          if ($LASTEXITCODE -or -not (Select-String -Path "$out/browser/ui.txt" -SimpleMatch 'PASS actual Windows Chromium UI certainty source continuity')) { throw 'actual browser proof absent' }
+          New-Item -ItemType Directory -Force "$proof/native-runtime" | Out-Null
+          @'
+          import json,pathlib,sys
+          out=pathlib.Path(sys.argv[1]);native=pathlib.Path(sys.argv[2])
+          for label in ('host','browser'):
+           text=(out/label/'ui.txt').read_text(encoding='utf-8-sig')
+           data,rest=json.JSONDecoder().raw_decode(text.lstrip())
+           assert rest.strip().startswith('PASS actual ') and [x['id'] for x in data['cases']]==['conflict','material','assembly','metadata']
+           assert len(data['exact_trace'])==10 and data['local_only_extra_gets']==0 and data['history_reset_held'] and data['unrelated_hold']
+           assert data['actual_windows_chromium']==(label=='browser') and bool(data['browser_version'])==(label=='browser')
+           for case in data['cases']:
+            raw=json.dumps(case,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode('utf-8');assert len(raw)<=32768
+            (native/('certainty076-'+label+'-'+case['id']+'.txt')).write_bytes(raw)
+           meta={k:v for k,v in data.items() if k!='cases'}
+           (native/('certainty076-'+label+'-summary.txt')).write_text(json.dumps(meta,sort_keys=True),encoding='utf-8')
+          '@ | python - "$out" "$proof/native-runtime"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          'certainty074 final074=0' | Tee-Object "$proof/status.txt"
+      - name: Exact scoped cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $proof=Join-Path $PWD 'result/cleanup';New-Item -ItemType Directory -Force $proof | Out-Null
+          $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+          if ($runner -eq [System.IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+          $path=Join-Path $runner 'certainty076-paired'
+          $item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+          if ($item) {
+           if (-not (Test-Path -LiteralPath "$proof/owned-scratch.txt" -PathType Leaf) -or (Get-Content -LiteralPath "$proof/owned-scratch.txt" -Raw).Trim() -cne 'certainty076-paired-owned') { throw 'no prior fresh path ownership proof; leave unchanged' }
+           if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'unexpected reparse point' }
+           if (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1) { throw 'nested reparse point' }
+           Remove-Item -LiteralPath $path -Recurse -Force
+          }
+          if (Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+          'PASS exact certainty076 paired owned Windows scratch absent.' | Set-Content -Encoding utf8 "$proof/ui-result.log"
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result
