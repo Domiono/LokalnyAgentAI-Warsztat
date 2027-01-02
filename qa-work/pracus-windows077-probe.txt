@@ -1,0 +1,1 @@
+ONE-SHOT exact Bob 0.77 final common Windows QA, synthetic only; no deploy.
