@@ -76,6 +76,8 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
+        try{new SavedDocumentRun079.Scratch(getCacheDir().toPath()).clearStartup();savedDocumentScratchSafe079=true;}catch(Exception ignored){savedDocumentScratchSafe079=false;}
+
         prefs=getSharedPreferences("private_agent",MODE_PRIVATE);workshop=new WorkshopSetup(this);
         String previousMaterial=prefs.getString("last_material_id","");
         if(previousMaterial.matches("[0-9a-f-]{36}")){File dir=new File(new File(getFilesDir(),"material-jobs"),previousMaterial);if(dir.isDirectory()&&new File(dir,"report.json").isFile())materialOutput=dir;}
@@ -745,6 +747,33 @@ public class MainActivity extends Activity {
         return new AndroidReadState070(prefs,PilotKeys070.live(create),PilotKeys070.run(false));
     }
     private volatile long programEpoch070=0;
+    private SavedDocumentRunUi079 savedDocumentRun079;
+    private boolean savedDocumentScratchSafe079;
+    private void openSavedDocument079(File f,JSONObject anchor){
+        if(busy||appHidden||closed||savedDocumentRun079!=null&&(savedDocumentRun079.active()||savedDocumentRun079.awaiting()))return;
+        try{
+            if(!savedDocumentScratchSafe079||!DocumentFlowSource070.KIND.equals(anchor.optString("kind")))throw new IOException();
+            final Uri folder=tree;final String history=chatHistory.toString();final String originalAnchor=anchor.toString();
+            byte[] raw=programArchive070(f,anchor);JSONObject g=ProgramBackend071.checked(this,raw,anchor);
+            final String exact=GoalContract068.canonical(g);final String sha=ArtifactPhoto.sha(raw);
+            final SavedDocumentRunUi079.Host host=new SavedDocumentRunUi079.Host(){
+                public Activity activity(){return MainActivity.this;}
+                public boolean ready(){return !busy&&!closed&&!appHidden;}
+                public long epoch(){return programEpoch070;}
+                public boolean running(long epoch){return !closed&&!appHidden&&programEpoch070==epoch;}
+                public SavedDocumentRun079.Scope verify()throws Exception{
+                    if(appHidden||closed||!folder.equals(tree)||!history.equals(chatHistory.toString())||!originalAnchor.equals(anchor.toString()))throw new IOException();
+                    byte[] now=programArchive070(f,anchor);String nowSha=ArtifactPhoto.sha(now);JSONObject checked=ProgramBackend071.checked(MainActivity.this,now,anchor);
+                    if(!sha.equals(nowSha)||!exact.equals(GoalContract068.canonical(checked)))throw new IOException();
+                    return new SavedDocumentRun079.Scope(hash(folder.toString()),hash(history),sha,exact);
+                }
+                public void job(Runnable work,Runnable done){MainActivity.this.job("Przetwarzam wybrane lokalne dokumenty…",()->work.run(),done);}
+                public void status(String message){showChatStatus(message);}
+            };
+            savedDocumentRun079=new SavedDocumentRunUi079(host,exact,true);savedDocumentRun079.show();
+        }catch(Exception e){showChatStatus(SavedDocumentRun079.HOLD);}
+    }
+
     private boolean programCurrent070(Uri folder,String before,long epoch){
         return programEpoch070==epoch&&!busy&&!appHidden&&!closed&&prefs.getBoolean(ProgramReceipt070.ENABLED,false)&&folder!=null&&folder.equals(tree)&&projectGrantValid()&&before.equals(chatHistory.toString());
     }
@@ -1495,6 +1524,7 @@ public class MainActivity extends Activity {
     @Override protected void onStart(){
         super.onStart();
         boolean returning=appHidden;appHidden=false;criticalMemory=false;
+        if(savedDocumentRun079!=null)savedDocumentRun079.onStart();
         resumeChatPreviews065();if(toolsScroll!=null&&toolsScroll.getVisibility()==View.VISIBLE)resumeMaterialToolsPreview068();scheduleIdleRelease065();
         // An existing GitHub run continues remotely even with Bob hidden.
         // On return, one read-only poll resumes; any already running job completes.
@@ -1502,6 +1532,7 @@ public class MainActivity extends Activity {
         chatTimer.postDelayed(chatTick,returning?0:30000);
     }
     @Override protected void onStop(){
+        if(savedDocumentRun079!=null)savedDocumentRun079.stop();
         super.onStop();nativeReadForeground071.revoke();setupForeground072.incrementAndGet();resetBrowserReview071();programEpoch070++;appHidden=true;hiddenSince=idleNow065();if(publicPilotActive070!=null)publicPilotActive070.request();cancelHiddenSetup072();
         if(geometryPilot070!=null)geometryPilot070.stop();
         chatTimer.removeCallbacks(chatTick);
@@ -1549,7 +1580,7 @@ public class MainActivity extends Activity {
             });
         }else if(delay>0){scheduleIdleRelease065();}
     }
-    @Override protected void onDestroy(){if(geometryPilot070!=null)geometryPilot070.cancel();chatPreviews.clear();suspendMaterialToolsPreview068();closed=true;chatTimer.removeCallbacks(idleRelease);chatTimer.removeCallbacks(chatTick);stopEngine();worker.shutdownNow();if(browserPage!=null)browserPage.close();super.onDestroy();}
+    @Override protected void onDestroy(){if(savedDocumentRun079!=null)savedDocumentRun079.destroy();if(geometryPilot070!=null)geometryPilot070.cancel();chatPreviews.clear();suspendMaterialToolsPreview068();closed=true;chatTimer.removeCallbacks(idleRelease);chatTimer.removeCallbacks(chatTick);stopEngine();worker.shutdownNow();if(browserPage!=null)browserPage.close();super.onDestroy();}
     private long profileBytes(ModelProfiles p){File f=new File(getFilesDir(),p.filename);return f.isFile()?f.length():-1;}
     private long availableRam(){
         android.app.ActivityManager am=(android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE);
@@ -1662,6 +1693,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==SavedDocumentRunUi079.REQUEST){if(savedDocumentRun079!=null)savedDocumentRun079.result(result,data);return;}
         if(GeometryPilotAndroid070.exportRequest(request)){if(geometryPilot070!=null)geometryPilot070.onResult(request,result,data);return;}
         if(request==BrowserPanel.VISUAL_REQUEST){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&browserPage!=null){showBrowser();browserPage.openFromVisual(data.getData().toString());}return;}
         if(request==SketchGlb060.EXPORT){
@@ -3257,7 +3289,7 @@ public class MainActivity extends Activity {
                     }
                 }catch(Exception ignored){}
                 String archive=row.optString("archive");if(ChatMedia.validArchiveName(archive)){File modelFile=new File(chatMediaDir(),archive);if(modelFile.isFile()){
-                    if(programProtectedArchive071(modelFile)||ProgramBackend071.kind(a)){try{if(i>resetFloor&&programArchive070(modelFile,a)!=null)bubble.addView(chatButton("Zapisz źródła programu offline (ZIP)",v->exportAppSource069(modelFile,a)));}catch(Exception ignored){}}
+                    if(programProtectedArchive071(modelFile)||ProgramBackend071.kind(a)){try{if(i>resetFloor&&programArchive070(modelFile,a)!=null){bubble.addView(chatButton("Zapisz źródła programu offline (ZIP)",v->exportAppSource069(modelFile,a)));if(savedDocumentScratchSafe079&&DocumentFlowSource070.KIND.equals(a.optString("kind")))bubble.addView(chatButton("Uruchom lokalnie (bez APK)",v->openSavedDocument079(modelFile,a)));}}catch(Exception ignored){}}
                     else if(a!=null&&LocalBundle069.KEY.equals(a.optString("kind"))){try{if(i>resetFloor&&tree!=null&&LocalBundle069.metadata(a)&&hash(tree.toString()).equals(a.optString("project")))bubble.addView(chatButton("Zapisz lokalną kopię (ZIP)",v->exportBundle069(modelFile,a)));}catch(Exception ignored){}}
                     else if(a!=null&&NativeFormIntent069.KIND.equals(a.optString("kind"))){if(i>resetFloor&&NativeFormIntent069.active(a))bubble.addView(chatButton("Zapisz źródła formularza (ZIP)",v->exportAppSource069(modelFile,a)));}
                     else if(a!=null&&NativeCalcIntent069.KIND.equals(a.optString("kind"))){if(i>resetFloor&&NativeCalcIntent069.active(a))bubble.addView(chatButton("Zapisz źródła kalkulatora (ZIP)",v->exportAppSource069(modelFile,a)));}
