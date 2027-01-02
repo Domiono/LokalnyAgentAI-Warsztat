@@ -121,6 +121,33 @@ class Store:
    self.db.execute('COMMIT')
   except Exception:self.db.execute('ROLLBACK');raise
   self.cancel();return version,bytes(p.glb)
+ def erase_snapshot(self):
+  # Only this dedicated private DB, exact schema, no foreign tables/triggers.
+  self.device();need(self.pending is None and self.preview is None)
+  schema=self.db.execute("SELECT type,name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").fetchall()
+  need(set(schema)=={('table','versions'),('table','heads'),('table','key_state'),('table','chat_options')})
+  cols={'versions':['id','scope','parent','record','receipts','glb','tag'],'heads':['scope','id','epoch','tag'],'key_state':['id','phase','envelope'],'chat_options':['name','value']}
+  for table,expected in cols.items():need([r[1] for r in self.db.execute('PRAGMA table_info('+table+')')]==expected)
+  need(self.db.execute('PRAGMA secure_delete').fetchone()[0]==1 and self.db.execute('PRAGMA foreign_keys').fetchone()[0]==1 and self.db.execute('PRAGMA journal_mode').fetchone()[0]=='delete' and not self.db.execute('SELECT 1 FROM chat_options').fetchone())
+  heads=[];versions=[];scopes=set();size=0
+  for scope,version,epoch,tag in self.db.execute('SELECT scope,id,epoch,tag FROM heads ORDER BY scope'):
+   need(len(heads)<256 and hex64(scope) and hex64(version) and type(epoch)==int and epoch>=1 and type(tag)==str and hmac.compare_digest(tag,self.head_tag(scope,version,epoch)));heads.append([scope,version,epoch,tag]);scopes.add(scope)
+  for version,scope,parent,record,receipts,glb,tag in self.db.execute('SELECT id,scope,parent,record,receipts,glb,tag FROM versions ORDER BY id'):
+   need(len(versions)<256 and hex64(version) and scope in scopes and (parent is None or hex64(parent)) and type(record)==type(receipts)==type(glb)==bytes and type(tag)==str)
+   size+=len(record)+len(receipts)+len(glb);need(size<=64*1024*1024 and len(record)<=65536 and len(receipts)<=16*1024*1024 and len(glb)<=8*1024*1024 and sha(record)==version and hmac.compare_digest(tag,self.version_tag(scope,version,parent,record,receipts,glb)));versions.append([version,scope,parent,tag])
+  ids={r[0]:r[1] for r in versions};need(all(ids.get(v)==scope for scope,v,_,_ in heads) and all(parent is None or ids.get(parent)==scope for _,scope,parent,_ in versions) and scopes==set(ids.values()))
+  state=self.protected._row();need(state[0]=='enabled' and type(state[1])==bytes)
+  return {'versions':len(versions),'scopes':len(scopes),'fingerprint':self.auth.tag({'kind':'erase-review','heads':heads,'versions':versions,'key_envelope_sha':sha(state[1])})}
+ def erase(self,expected,*,explicit=False):
+  need(explicit is True and type(expected)==dict and set(expected)=={'versions','scopes','fingerprint'} and type(expected['versions'])==int and type(expected['scopes'])==int and hex64(expected['fingerprint']));self.db.execute('BEGIN IMMEDIATE')
+  try:
+   actual=self.erase_snapshot();need(actual==expected)
+   self.db.execute('DELETE FROM heads');self.db.execute('DELETE FROM versions')
+   need(not self.db.execute('SELECT 1 FROM heads').fetchone() and not self.db.execute('SELECT 1 FROM versions').fetchone())
+   need(self.db.execute("UPDATE key_state SET phase='disabled',envelope=NULL WHERE id=1 AND phase='enabled'").rowcount==1 and self.protected._row()==('disabled',None))
+   self.db.execute('COMMIT')
+  except BaseException:self.db.execute('ROLLBACK');raise
+  self.cancel();return {'erased_versions':actual['versions'],'erased_scopes':actual['scopes'],'retained_local':False,'exported_files_untouched':True}
  def undo(self,scope,version,source_bytes,*,explicit=False):
   need(explicit is True);state=self.head_state(scope);old=self.load(scope,version,source_bytes);parent=old[0]['parent'];need(parent is not None);prev=self._read(scope,parent)
   self.db.execute('BEGIN IMMEDIATE')

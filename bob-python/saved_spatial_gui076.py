@@ -1,12 +1,12 @@
 """Isolated opt-in private spatial revision host. No model or arbitrary filesystem path from HTTP."""
-import base64,copy,hmac,json,sqlite3
+import base64,copy,hmac,json,sqlite3,secrets,time
 from pathlib import Path
 from geometry_desktop_review070 import need,sha,Hold
 from private_experience070 import ProtectedStore,Dpapi,_private_root,_open
 from saved_revision076 import Store,edit,canon
 from spatial_assembly075 import strict_plan,prepare
 PURPOSE=b'BobAI/spatial-revision076/protected-key/1\0'
-ACTIONS=tuple('pilot070_geometry_saved_'+n for n in ('status','enable','adopt','current','prepare','run','keep','discard','undo','export'))
+ACTIONS=tuple('pilot070_geometry_saved_'+n for n in ('status','enable','manage_open','disable','erase_offer','erase_confirm','adopt','current','prepare','run','keep','discard','undo','export'))
 
 def install_qa_vault(state,root,vault):
  # Local test harness only; never accessible via State.action or API fields.
@@ -27,14 +27,41 @@ def activate(state,rt):
   state._saved_spatial076=Store(p,rt,enabled=True)
  except BaseException:p.close();raise
 
+def manage_open(state,rt):
+ # Existing store only; management must not create data or a new protected key.
+ need(get(state) is None and available(state));qa=getattr(state,'_saved_spatial076_qa',None);root,vault=qa if qa is not None else (_private_root(),Dpapi());root=Path(root).absolute();file=root/'spatial-revision076.sqlite'
+ need(root.is_dir() and root.resolve()==root and file.is_file() and not file.is_symlink() and file.resolve()==file)
+ p=ProtectedStore();p.purpose=PURPOSE;p.vault=vault;p.db=sqlite3.connect(file.as_uri()+'?mode=rw',uri=True,timeout=2)
+ try:
+  need({x[0] for x in p.db.execute("SELECT name FROM sqlite_master WHERE type='table'")}=={'key_state','chat_options','versions','heads'} and p.status()=='enabled')
+  p.db.execute('PRAGMA secure_delete=ON');state._saved_spatial076=Store(p,rt,enabled=True)
+ except BaseException:p.close();raise
+
+def erase_owner(state):
+ import geometry_gui070 as g
+ return g.scope(state)
+
+def management(state,n,data,rt):
+ q=get(state)
+ if n=='status':need(data=={});return {'available':available(state),'enabled':q is not None}
+ if n=='manage_open':need(type(data)==dict and set(data)=={'confirmation'} and data['confirmation'] is True);manage_open(state,rt);return {'enabled':True}
+ if n=='disable':need(type(data)==dict and set(data)=={'confirmation'} and data['confirmation'] is True and q is not None);close(state);return {'enabled':False,'retained_local':True}
+ if n=='erase_offer':
+  need(data=={} and q is not None);s=erase_owner(state);snapshot=q.erase_snapshot();token=secrets.token_hex(32);q.erase_choice=(token,s,snapshot,time.monotonic()+30);return {'token':token,'versions':snapshot['versions'],'scopes':snapshot['scopes'],'all_saved_spatial':True,'exported_files_untouched':True}
+ if n=='erase_confirm':
+  need(set(data)=={'token','confirmation'} and data['confirmation'] is True and q is not None);choice=getattr(q,'erase_choice',None);need(choice is not None and type(data['token'])==str and hmac.compare_digest(data['token'],choice[0]));q.erase_choice=None
+  need(erase_owner(state)==choice[1] and time.monotonic()<=choice[3] and get(state) is q);result=q.erase(choice[2],explicit=True);close(state);return {**result,'enabled':False}
+ raise Hold('Nieznane działanie')
+
 def cancel(state):
  q=get(state)
- if q is not None:q.cancel()
+ if q is not None:q.cancel();q.erase_choice=None
 
 def retire_stale(state):
  import geometry_gui070 as g
  q=get(state)
  if q is not None and q.pending is not None and q.pending.scope!=g.scope(state):q.cancel()
+ if q is not None and getattr(q,'erase_choice',None) is not None and q.erase_choice[1]!=g.scope(state):q.erase_choice=None
 def close(state):
  q=get(state)
  if q is not None:q.close();state._saved_spatial076=None
@@ -67,13 +94,13 @@ def view(store,s):
 def action(state,name,data,rt,p):
  from geometry_gui070 import idle
  n=name.removeprefix('pilot070_geometry_saved_');q=get(state)
- if n=='status':need(data=={});return {'available':available(state),'enabled':q is not None}
+ if n in ('status','manage_open','disable','erase_offer','erase_confirm'):return management(state,n,data,rt)
  if n=='enable':need(data=={'confirmation':True});activate(state,rt);return {'enabled':True}
- need(q is not None and q.runtime is rt);s=scope(state)
+ need(q is not None and q.runtime is rt);s=scope(state);q.erase_choice=None
  if n=='adopt':
   need(set(data)=={'token','sha','confirmation'} and data['confirmation'] is True and p.same(data['token'],p.review) and p.current(s) and p.artifact is not None and data['sha']==p.sha==sha(p.artifact))
   snapshot=p._assembly_current;meta=snapshot.get('spatial') if isinstance(snapshot,dict) else None;need(meta is not None and q.head(s) is None);epoch=p.epoch;source=bytes(p.artifact);receipts={k:v[1] for k,v in snapshot['receipts'].items()};need(p.owned(epoch) and scope(state)==s)
-  v,raw=q.adopt(s,meta['goal'],meta['spec'],receipts,source,explicit=True);need(raw==source);p.cancel_owned(epoch);return {**view(q,s),'saved':True,'project_written':False}
+  v,raw=q.adopt(s,'Ręcznie zachowany zestaw części',meta['spec'],receipts,source,explicit=True);need(raw==source);p.cancel_owned(epoch);return {**view(q,s),'saved':True,'project_written':False}
  # Other saved operations cannot silently retire an unrelated ordinary pending plan.
  need(p.draft is None and p.review is None and p.ticket is None)
  if n=='current':need(data=={});return view(q,s)

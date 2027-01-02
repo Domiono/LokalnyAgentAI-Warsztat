@@ -79,9 +79,11 @@ def action(state,name,data):
  if name=="pilot070_geometry_enable":
   need(data=={"confirmation":True} and rt is not None and p is None);state._geometry070_review=Review(rt,enabled=True);return {"enabled":True}
  if name=="pilot070_geometry_disable":
-  need(data=={"confirmation":True});cancel(state);state._geometry070_review=None;return {"enabled":False}
- need(p is not None and rt is not None)
+  need(data=={"confirmation":True});cancel(state);import saved_spatial_gui076 as saved;saved.close(state);state._geometry070_review=None;return {"enabled":False}
  import saved_spatial_gui076 as saved
+ if name in tuple("pilot070_geometry_saved_"+n for n in ("status","manage_open","disable","erase_offer","erase_confirm")):
+  saved.retire_stale(state);return saved.action(state,name,data,rt,p)
+ need(p is not None and rt is not None)
  saved.retire_stale(state)
  if name in saved.ACTIONS:return saved.action(state,name,data,rt,p)
  q=saved.get(state);need(q is None or q.pending is None and q.preview is None)
