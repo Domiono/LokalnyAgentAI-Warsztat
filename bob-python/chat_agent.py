@@ -181,6 +181,7 @@ class ChatAgent:
                         document=goal_report068.valid(a,self.project_key())
                         if document:row["goal_report_html"]=document
                     if a.get("kind")=="resized_png" and row.get("media_id"):row["resized_png"]=True
+                    if a.get("kind")=="physical_png076" and row.get("media_id"):row["resized_png"]=True
                     if a.get("kind")=="diff_png" and row.get("media_id"):row["diff_png"]=True
                     if a.get("kind")=="comparison_png" and row.get("media_id"):row["comparison_png"]=True
                     if a.get("research_export") is True:
@@ -736,6 +737,9 @@ class ChatAgent:
         projected=self.history(context_only=True,_with_ids=True)
         immediate_prior=self.immediate_context_user(projected)
         previous=[{k:v for k,v in row.items() if k!="_context_id"} for row in projected];a=self.last_anchor()
+        import physical_png_chat076
+        physical_result=physical_png_chat076.handle(self,text)
+        if physical_result is not None:return physical_result
         import research_refresh054
         refresh_batch=research_refresh054.batch_request(text)
         if refresh_batch is not None:
@@ -2217,7 +2221,7 @@ class ChatAgent:
         if board is not None:
             try:png,w,h=board_png056.run(self.s.w,*board)
             except (OSError,ValueError,TypeError,zlib.error):return self.result("Nie przygotowałem zestawienia. Wymagane dwa różne obsługiwane PNG 8-bit, wynik maks. 1 megapiksel.")
-            return self.result(f"Zestawienie PNG {w} × {h}, bez skalowania: pierwszy obraz z lewej, drugi z prawej, 8 px przezroczystej przerwy. Dokładne wartości kanałów; profile kolorów i metadane pominięte. Oryginały bez zmian.",anchor={"kind":"comparison_png"},photo_image=base64.b64encode(png).decode())
+            return self.result(f"Zestawienie PNG {w} × {h}, bez skalowania: pierwszy obraz z lewej, drugi z prawej, 8 px przezroczystej przerwy. Dokładne wartości kanałów; profile kolorów i metadane pominięte. Oryginały bez zmian.",anchor=physical_png_chat076.receipt(self,png,"board"),photo_image=base64.b64encode(png).decode())
         import image_diff055
         image_diff=image_diff055.request(text)
         if image_diff is not None:
@@ -2229,7 +2233,7 @@ class ChatAgent:
         if resize is not None:
             try:png,w,h,tw,th=resize_png055.run(self.s.w,*resize)
             except (OSError,ValueError,TypeError,zlib.error):return self.result("Nie przygotowałem kopii PNG. Wymagany mniejszy wymiar 16–1024 px, nieprzezroczysty PNG 8-bit i oba boki wyniku co najmniej 16 px.")
-            return self.result(f"Przygotowałem kopię PNG {w} × {h} → {tw} × {th}, z zachowaniem proporcji po zaokrągleniu. Oryginał bez zmian. Zapisz kopię poniżej.",anchor={"kind":"resized_png"},photo_image=base64.b64encode(png).decode())
+            return self.result(f"Przygotowałem kopię PNG {w} × {h} → {tw} × {th}, z zachowaniem proporcji po zaokrągleniu. Oryginał bez zmian. Zapisz kopię poniżej.",anchor=physical_png_chat076.receipt(self,png,"resize"),photo_image=base64.b64encode(png).decode())
         import wav_fade059
         wavfade=wav_fade059.request(text)
         if wavfade is not None:
@@ -2326,7 +2330,7 @@ class ChatAgent:
         if trim is not None:
             try:png,w,h,tw,th,x,y=trim_png056.run(self.s.w,trim)
             except (OSError,ValueError,TypeError,zlib.error):return self.result("Nie przygotowałem kopii. Wymagany RGBA PNG 8-bit, bez przeplotu, z widocznymi pikselami i całkowicie przezroczystym marginesem.")
-            return self.result(f"Przygotowałem przyciętą kopię PNG {w} × {h} → {tw} × {th}; początek x {x}, y {y}. Zachowałem dokładne kanały RGBA w obszarze; metadane PNG pominięte. Oryginał bez zmian. Zapisz kopię poniżej.",anchor={"kind":"resized_png"},photo_image=base64.b64encode(png).decode())
+            return self.result(f"Przygotowałem przyciętą kopię PNG {w} × {h} → {tw} × {th}; początek x {x}, y {y}. Zachowałem dokładne kanały RGBA w obszarze; metadane PNG pominięte. Oryginał bez zmian. Zapisz kopię poniżej.",anchor=physical_png_chat076.receipt(self,png,"crop"),photo_image=base64.b64encode(png).decode())
         import normal_audit059
         normal_audit=normal_audit059.request(read_text)
         if normal_audit is not None:
