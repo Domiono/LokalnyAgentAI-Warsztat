@@ -1,0 +1,130 @@
+name: Bob 0.76 current spatial structural revision native QA only
+on:
+  push:
+    branches: [bob/spatial-preview-revision076-native-probe]
+    paths: ['qa-work/spatial-preview-revision076-native-probe.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  android:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.ref == 'refs/heads/bob/spatial-preview-revision076-native-probe' && github.event.before == '55fd314b0fca2235fa5e24f5a00b4551571fefaf'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 5
+      - name: Exact source and exclusive disposable overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e result && test ! -L result;mkdir result
+          scratch="$RUNNER_TEMP/bob-spatial-revision076"
+          python3 -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/spatial_revision076/owner.py']); assert hashlib.sha256(b).hexdigest()=='4f94a3bd1d992056c7e6fabaaee9d81ae982bdb8a386d37da349d7a701d355fd'; exec(compile(b,'owner','exec'))" create
+          python3 -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/spatial_revision076/materialize.py']); assert hashlib.sha256(b).hexdigest()=='1438b9001db170e745b1c7fcef3624e0be5bfe4bf64003c6d8f6cf4a264eb56f'; exec(compile(b,'materializer','exec'))" "$scratch/exact" "$GITHUB_SHA" '55fd314b0fca2235fa5e24f5a00b4551571fefaf' '9fe62f73ded39d5200d1dda738354d27ff2a827c' '19476db1184d5aa86ac91792ebbf52dcccede52faae7cf816400bb295aeb413d' "$scratch/qa" | tee result/source-proof.json
+      - name: Exact standard SDK and real pinned Manifold JVM fork test
+        shell: bash
+        timeout-minutes: 21
+        run: |
+          set -euo pipefail
+          scratch="$RUNNER_TEMP/bob-spatial-revision076";exact="$scratch/exact";q="$scratch/qa";proof="$PWD/result"
+          python3 -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/spatial_revision076/owner.py']); assert hashlib.sha256(b).hexdigest()=='4f94a3bd1d992056c7e6fabaaee9d81ae982bdb8a386d37da349d7a701d355fd'; exec(compile(b,'owner','exec'))" check
+          test -c /dev/kvm;sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)";test -x "$tool";echo "$(dirname "$tool")" >> "$GITHUB_PATH";export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}";export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          {
+            echo '4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b  '"$ANDROID_HOME/platforms/android-35/android.jar" | sha256sum -c
+            echo '4097ff9c46c185c6e7214da7fe9b1befb5adeea5cc9ca349270e0249904f9240  '"$ANDROID_HOME/build-tools/36.0.0/lib/d8.jar" | sha256sum -c
+            echo '1a6a396b9cd071f7040071fdd108718cb98c3c9f4960044f373b288993d19eb7  '"$ANDROID_HOME/build-tools/36.0.0/aapt2" | sha256sum -c
+            echo 'c076aeeee8bd3ce58395a093747202265ab80c6c12e59358f598a30a81fde13b  '"$ANDROID_HOME/build-tools/36.0.0/aapt" | sha256sum -c
+            echo 'c5f559e946de5a9e7d58792181db20383b228877812136bc469d97ae00a43b0a  '"$ANDROID_HOME/build-tools/36.0.0/zipalign" | sha256sum -c
+            echo '3716d9311e55d2b0918a2fd9d54ba9e406c5f6abeea700b287f11259bc163dec  '"$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" | sha256sum -c
+          } | tee "$proof/sdk-pins.txt"
+          cd "$exact"
+          echo '4aa6f1b6a99d3fdc5e7585df6970cfa3598868c0ee590104bbed1d82f64b0de6  bob-android/build-unsigned.sh' | sha256sum -c
+          echo 'fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0367cedde2950d7097c  bob-android/vendor/jsoup-1.24.1.jar' | sha256sum -c
+          test ! -e "$scratch/manifold-3d-4.0.0.tgz" && test ! -e "$scratch/json-20240303.jar"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$scratch/manifold-3d-4.0.0.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 100000 'https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar' -o "$scratch/json-20240303.jar"
+          echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $scratch/json-20240303.jar" | sha256sum -c
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$scratch/manifold-3d-4.0.0.tgz" "$scratch/geometry-assets" "$exact" | tee "$proof/geometry-assets.log"
+          python3 qa-work/geometry070/provision_geometry_ci070.py desktop qa-work/geometry070/reference "$scratch/manifold-3d-4.0.0.tgz" "$scratch/desktop-engine" "$exact" | tee -a "$proof/geometry-assets.log"
+          # Runner-provisioned QA Node only, not a Bob product dependency or PATH-selected user binary.
+          node="$(readlink -f "$(command -v node)")";test -x "$node";case "$node" in /opt/hostedtoolcache/node/*/x64/bin/node|/usr/bin/node) ;; *) echo 'HOLD unexpected runner Node location';exit 1;;esac
+          printf 'QA runner Node SHA=' > "$proof/managed-jvm.log";sha256sum "$node" | cut -d' ' -f1 >> "$proof/managed-jvm.log";"$node" --version | tee -a "$proof/managed-jvm.log"
+          classes="$scratch/classes";managed="$scratch/managed";mkdir "$classes" "$managed"
+          src=bob-android/src/pl/localagent/ai
+          javac -encoding UTF-8 -cp "$scratch/json-20240303.jar" -d "$classes" "$src/GeometryHost070.java" "$src/GeometryReceiptBridge070.java" "$src/GeometryTypedPlan070.java" "$src/GeometryAssemblyHost071.java" "$src/GeometryAssemblyTyped071.java" "$src/GeometryAssemblyWork071.java" "$src/GeometryReviewState070.java" "$src/SpatialAssembly075.java" "$q/TestSpatialPreviewFork076.java"
+          java -cp "$classes:$scratch/json-20240303.jar" pl.localagent.ai.TestSpatialPreviewFork076 "$managed" "$node" "$scratch/desktop-engine/geometry.mjs" | tee -a "$proof/managed-jvm.log"
+          grep -q '^PASS JVM actual pinned Manifold fork:' "$proof/managed-jvm.log"
+          python3 "$q/audit_glb.py" "$managed" | tee "$proof/managed-audit.json"
+          # Exact product Java and manifest unchanged; no debug/UI/provider injection.
+          test ! -e bob-android/Bob-AI-unsigned.apk && test ! -e "$scratch/QA-ONLY.apk"
+          bash bob-android/build-unsigned.sh > "$scratch/build.log" 2>&1 || { tail -100 "$scratch/build.log"; exit 1; }
+          keydir="$(mktemp -d "$scratch/ephemeral-key.XXXXXX")";trap 'rm -rf -- "$keydir"' EXIT
+          ephemeral="$(openssl rand -hex 18)";keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$keydir/qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$keydir/qa.p12" --ks-pass "pass:$ephemeral" --ks-key-alias qa --out "$scratch/QA-ONLY.apk" bob-android/Bob-AI-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$scratch/QA-ONLY.apk"
+          rm -rf -- "$keydir";trap - EXIT
+          sha256sum "$scratch/QA-ONLY.apk" | sed 's@  .*@  QA-ONLY.apk@' > "$proof/apk-proof.txt"
+          python3 - "$scratch/QA-ONLY.apk" <<'PYAPK' | tee -a "$proof/apk-proof.txt"
+          import json,hashlib,zipfile,sys
+          from pathlib import Path
+          with zipfile.ZipFile(sys.argv[1]) as z:
+           assert z.testzip() is None and not any(n.startswith('lib/') or n.lower().endswith(('.gguf','.safetensors','.litertlm','.onnx','.pt','.pth','.bin')) for n in z.namelist())
+           m=json.loads(Path('qa-work/geometry070/asset-manifest.json').read_text())['android']
+           for n,h in m.items():
+            if n.startswith('geometry070/'):assert hashlib.sha256(z.read('assets/'+n)).hexdigest()==h
+          print('PASS exact full product compiled, pinned worker and license, no native model engine/weights, unchanged manifest')
+          PYAPK
+      - name: Actual API35 compact positive structural revision
+        shell: bash
+        timeout-minutes: 24
+        run: |
+          set -euo pipefail
+          proof="$PWD/result";scratch="$RUNNER_TEMP/bob-spatial-revision076";q="$scratch/qa";exact="$scratch/exact"
+          python3 -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/spatial_revision076/owner.py']); assert hashlib.sha256(b).hexdigest()=='4f94a3bd1d992056c7e6fabaaee9d81ae982bdb8a386d37da349d7a701d355fd'; exec(compile(b,'owner','exec'))" check
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH";export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          adb="$ANDROID_HOME/platform-tools/adb";test -x "$adb" && test "$(command -v adb)" = "$adb";serial=emulator-5554;export ANDROID_SERIAL="$serial"
+          export ANDROID_USER_HOME="$scratch/android-user" ANDROID_AVD_HOME="$scratch/android-avd"
+          test ! -e "$ANDROID_USER_HOME" && test ! -e "$ANDROID_AVD_HOME" && test ! -e "$scratch/emulator.log";test -z "$(timeout 20 "$adb" devices | awk 'NR>1 && NF{print $1}')";mkdir "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo 'no' | avdmanager create avd --force -n bobspatialrevisionqa -p "$ANDROID_AVD_HOME/bobspatialrevisionqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -list-avds | grep -Fx bobspatialrevisionqa;test -z "$(timeout 20 "$adb" devices | awk 'NR>1 && NF{print $1}')"
+          printf 'own guest launch\n' > "$scratch/guest-started"
+          setsid emulator -avd bobspatialrevisionqa -port 5554 -memory 4096 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$scratch/emulator.log" 2>&1 &
+          ep=$!;owned=0;source "$q/cleanup.sh";trap cleanup_guest EXIT
+          for i in $(seq 1 40);do pg="$(ps -o pgid= -p "$ep" | tr -d ' ')" || pg='';if [ "$pg" = "$ep" ];then owned=1;break;fi;sleep .1;done
+          test "$owned" = 1;timeout 150 "$adb" -s "$serial" wait-for-device
+          for i in $(seq 1 90);do if [ "$("$adb" -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1 ];then break;fi;sleep 4;done
+          test "$("$adb" -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1;guest_identity;test "$("$adb" -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r')" = 35;test "$("$adb" -s "$serial" shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+          "$adb" -s "$serial" shell input keyevent 82;sleep 12
+          "$adb" -s "$serial" shell settings put global window_animation_scale 0;"$adb" -s "$serial" shell settings put global transition_animation_scale 0;"$adb" -s "$serial" shell settings put global animator_duration_scale 0
+          test -z "$("$adb" -s "$serial" shell pm list packages pl.localagent.ai.bob | tr -d '\r')";"$adb" -s "$serial" install "$scratch/QA-ONLY.apk";"$adb" -s "$serial" logcat -c
+          export BOB_DISPOSABLE_HISTORY=1 PYTHONPATH="$exact/bob-python:$exact/qa-work:$q"
+          timeout 1100 python3 "$q/native_ui.py" "$scratch/managed/after.glb" 2>&1 | tee "$proof/ui-result.log"
+          grep -q '^PASS_NATIVE_SPATIAL_PREVIEW076' "$proof/ui-result.log"
+          "$adb" -s "$serial" logcat -d -b crash > "$scratch/crash.log";test ! -s "$scratch/crash.log";"$adb" -s "$serial" uninstall pl.localagent.ai.bob
+          python3 - "$proof/native-proof.json" <<'PY' > "$proof/status.txt"
+          import json,sys
+          p=json.load(open(sys.argv[1]));assert p['actual_API35_preview'] and p['native_stop_exercised'] is False
+          print('PASS actual API35 local changed-only verified preview; native Stop unobserved (managed fork test separate)')
+          r=[x['export'] for x in p['proof'] if 'export' in x];assert len(r)==1 and r[0] in ('PASS_ACTUAL_NATIVE_EXACT_GLB','HOLD_NO_EXACT_VISIBLE_MARKER','HOLD_MARKER_PROVISION','HOLD_PRE_SAVE_SCOPE');print(r[0])
+          PY
+      - name: Bounded proof only and unchanged remote product checkout
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code HEAD -- bob-android bob-python
+          python3 -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/spatial_revision076/emit.py']); assert hashlib.sha256(b).hexdigest()=='be33bfe033d6b53f5c482148d5cc0296fab7e92c4b239f27b0f6c852cb1a129a'; exec(compile(b,'emitter','exec'))" result
+      - name: Confirm exact owned scratch cleanup
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/spatial_revision076/owner.py']); assert hashlib.sha256(b).hexdigest()=='4f94a3bd1d992056c7e6fabaaee9d81ae982bdb8a386d37da349d7a701d355fd'; exec(compile(b,'owner','exec'))" cleanup
