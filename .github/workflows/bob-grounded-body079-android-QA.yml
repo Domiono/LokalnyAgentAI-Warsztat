@@ -1,0 +1,331 @@
+name: Bob 0.79 actual android grounded body calculation QA
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+jobs:
+  android:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-grounded-body079-android' && github.repository ==
+      'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created
+      == false && github.event.forced == false && github.event.deleted == false && github.event.before == '8626fb047d365d3aa975d30b31cd4d91ffbc2091'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      BOB_DISPOSABLE_HISTORY: '1'
+    steps:
+    - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      with:
+        persist-credentials: false
+        fetch-depth: 3
+    - name: Exact source-only projection and disposable Android QA APK
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p result
+        git rev-parse HEAD | tee result/source.txt
+        git rev-parse HEAD^ | tee result/source-parent.txt
+        parent='8626fb047d365d3aa975d30b31cd4d91ffbc2091'
+        tree='39a93c546b696c609994cabc893984f1ff3f59e2'
+        python3 - "$PWD" "$PWD" "$GITHUB_EVENT_PATH" "$GITHUB_SHA" "$parent" "$tree" <<'PYEXACT' | tee result/source-proof.txt
+        import hashlib,json,pathlib,re,subprocess,sys
+        repo,source,event,head,expected_parent,expected_tree=sys.argv[1:]
+        def git(*a):return subprocess.check_output(['git','-C',repo,*a],timeout=90)
+        def sha(b):return hashlib.sha256(b).hexdigest()
+        def need(x,msg):
+         if not x:raise RuntimeError(msg)
+        need(re.fullmatch('[a-f0-9]{40}',expected_parent) and re.fullmatch('[a-f0-9]{40}',expected_tree),'unbound reviewed source-only parent')
+        need(json.loads(pathlib.Path(event).read_text(encoding='utf-8-sig'))['before']==expected_parent,'event parent mismatch')
+        need(git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()==expected_parent and git('rev-parse',expected_parent+'^{tree}').decode().strip()==expected_tree,'activation source-only parent/tree mismatch')
+        need(git('rev-parse','HEAD~2').decode().strip()=='cce60d74f683334820746ef8a730f23afec4590a' and git('rev-parse','cce60d74f683334820746ef8a730f23afec4590a^{tree}').decode().strip()=='a0485cfe719bff9dcc7972ed361930461732bbbd','exact released baseline mismatch')
+        def delta(before,after,expected):
+         b=git('diff','--no-renames','--name-status','-z',before,after)
+         need(sha(b)==expected,'exact status/path delta mismatch')
+         x=b.split(b'\0');need(x[-1]==b'' and len(x)%2==1,'malformed delta')
+         rows={x[i+1].decode('utf-8','strict'):x[i].decode('ascii','strict') for i in range(0,len(x)-1,2)}
+         need(len(rows)==(len(x)-1)//2,'duplicate delta path')
+         return rows
+        a=delta('HEAD^','HEAD','ad0f22e390d4a6a682f2e9e1e670cce457dd81cc413c8b53188640df3675d279');need(a=={'.github/workflows/bob-grounded-body079-android-QA.yml': 'A', 'qa-work/pracus-grounded-body079-android-QA.txt': 'A'},'two activation A only')
+        s=delta('HEAD~2','HEAD^','8d61f1d2bc996710498bbf59d0debd7497fed70c3762fa7c95abc20726e3ba25')
+        expected_modified={'bob-android/TestGroundedSource.java': ('908ab66649aab5b4f4c63a3a7d4daeadbe25d2334ae57b03236df4a562e1737b', '9d9c86dc574ef2dc386b0361ff23d5effe87e8a57f86b094ec66ea9018ecb337'), 'bob-android/src/pl/localagent/ai/GroundedEvidence.java': ('ff2dcad62f65fe1446cf3d85bee5514e7cf09b94dd976615c68b564e8fad853c', '10f460860e76b2752d8a9de0f38b006337f445e252e8ddab9bfb4073e6c17856'), 'bob-android/src/pl/localagent/ai/MainActivity.java': ('a86d44e2da5f7b035b8fe7fb9225030f9de588db7cfffb294fcdd534ed8227c6', 'b2879b21665a527a2d0c01df237f09c38c485d8d022aea49ea6a785886a249cd'), 'bob-python/grounded_evidence.py': ('05cc36760d94fc960083560ff8df06f275dc2d47e69d789aa7dd3f31e52d0fea', '7ca813013062d9ba62e4dff7fbe9d6948952ecf2818ae41d0ae15aeec249b8a0')}
+        expected_added={'qa-work/grounded079/TestGroundedBody079.java': '8542fe1bf3813f2d6fb38331ccc57563a567beba6a2ac5036e8fed47f48e9c1a', 'qa-work/grounded079/android079.py': 'cfd4a4b97f58e15a2531612cfba610f10020517e75fe8b4b352c89892e9e7d23', 'qa-work/grounded079/fixture079.py': '75fe2e1ed2eb60f11d4fbde51e60f3adb4f33eaf265eb77c625a5423d6a7ede6', 'qa-work/grounded079/inject079.py': '80771a32da77706c9bb811b10be8ea7d9386522a0901cbad4287a3a0095e4c5f', 'qa-work/grounded079/locked-pln.json': '3fa3dbfd736f534ab7eb773a385a8760588b752885d6264cf0a2a7655c4d961a', 'qa-work/grounded079/test-bound-grounded.py': 'eb7b2ea0d8a6e52da53117e938fb58c4c2abf47c40a1ffa80e8719cc1e1cbf14', 'qa-work/grounded079/windows079.py': '434acdaa831f8a8e9efb7698f5b329b598fd9ebecacc20101d3a24dcca3b61c6'}
+        need(s=={**{k:'M' for k in expected_modified},**{k:'A' for k in expected_added}},'exact source-only 4M+7A')
+        base=pathlib.Path(source).resolve(strict=True);hashes={}
+        for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+         if not row:continue
+         info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+         need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+         f=base.joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and name not in hashes,'exact regular source file needed')
+         b=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(b)).encode('ascii')+b'\0'+b).hexdigest()==oid,'source blob mismatch: '+name);hashes[name]=sha(b)
+        def manifest(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+        need(len(hashes)==5449 and set(a).issubset(hashes) and set(s).issubset(hashes),'full source count')
+        parent={k:v for k,v in hashes.items() if k not in a}
+        need(len(parent)==5447 and manifest(parent)=='51269f011f4ac3248777f4c01fd2d33c662d3a4e0bc39a357d4d9a7f804b3e37','exact source-only parent projection')
+        projected={k:v for k,v in parent.items() if k not in s}
+        for k,(before,after) in expected_modified.items():
+         need(parent[k]==after,'reviewed modified-after SHA mismatch: '+k)
+         original=git('cat-file','blob','HEAD~2:'+k);need(sha(original)==before,'reviewed modified-before SHA mismatch: '+k);projected[k]=before
+        for k,after in expected_added.items():need(parent[k]==after,'reviewed added SHA mismatch: '+k)
+        need(len(projected)==5440 and manifest(projected)=='3fd8abc404545d291ee1c5990bbf9de3ae858ee89a237b87c7a653bf2d27a576','restored exact released baseline')
+        print(json.dumps({'status':'PASS_EXACT_SOURCE_PROJECTION','head':head,'parent':expected_parent,'parent_tree':expected_tree,'base_count':len(projected),'base_map_sha256':manifest(projected),'source_only_count':len(parent),'source_only_map_sha256':manifest(parent),'full_count':len(hashes),'full_map_sha256':manifest(hashes),'source_delta_sha256':'8d61f1d2bc996710498bbf59d0debd7497fed70c3762fa7c95abc20726e3ba25','activation_delta_sha256':'ad0f22e390d4a6a682f2e9e1e670cce457dd81cc413c8b53188640df3675d279','restored_modified_count':4,'excluded_source_added_count':7,'excluded_activation_added_count':2},sort_keys=True))
+        PYEXACT
+        echo 'da481f2a721f0178daabb267c93ae2adb3fbf379c07cff65500d164b1c2afd3f  qa-work/pracus-grounded-body079-android-QA.txt' | sha256sum -c - | tee -a result/source-proof.txt
+        test -n "${RUNNER_TEMP:-}" && test "$RUNNER_TEMP" != / && test -d "$RUNNER_TEMP"
+        build="$RUNNER_TEMP/grounded-body079-android-build"
+        test ! -e "$build" && test ! -L "$build"
+        mkdir "$build"
+        mkdir -p result/native-runtime
+        printf 'grounded-body079-android-build-owned\n' > result/native-runtime/build-owner.txt
+        test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+        sudo chmod a+rw /dev/kvm
+        tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+        if [ -z "$tool" ]; then
+          curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$build/cmdline-tools.zip"
+          echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$build/cmdline-tools.zip" | sha1sum -c -
+          unzip -q "$build/cmdline-tools.zip" -d "$build/bob-tools"
+          tool="$build/bob-tools/cmdline-tools/bin/sdkmanager"
+        fi
+        test -x "$tool"
+        echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+        export PATH="$(dirname "$tool"):$PATH"
+        test -n "${JAVA_HOME_21_X64:-}"
+        export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+        test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+        test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+        sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+        archive="$build/manifold-3d-4.0.0.tgz"
+        curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+        python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$build/final-geometry-assets" "$PWD" | tee result/geometry-assets.log
+        printf 'Locked localhost-only text research transport; no WebView/model.\n' | tee result/qa-injections.txt
+        echo 'b2879b21665a527a2d0c01df237f09c38c485d8d022aea49ea6a785886a249cd  bob-android/src/pl/localagent/ai/MainActivity.java' | sha256sum -c - | tee -a result/qa-injections.txt
+        echo '9d8eaf2ca90803b13a9d034c2ee56974e29912ba85e6d360a38d1ea83a7c418e  bob-android/src/pl/localagent/ai/PublicWeb.java' | sha256sum -c - | tee -a result/qa-injections.txt
+        echo '95791f41449e0c3166298eda640003a8a9f7880a117b5ce229494afcd35039d3  bob-android/src/pl/localagent/ai/PublicSearchTransport071.java' | sha256sum -c - | tee -a result/qa-injections.txt
+        BOB_DISPOSABLE_HISTORY=1 PYTHONDONTWRITEBYTECODE=1 python3 -B qa-work/grounded079/inject079.py --test-only
+        echo 'ecc759cd7b60dd74e268edc18327f6402f4fcfb58b10e1d7e63718a4b828f349  bob-android/src/pl/localagent/ai/PublicSearchTransport071.java' | sha256sum -c - | tee -a result/qa-injections.txt
+        echo '46f511f34e3c4eda234186e548545b5f650a850e75945c161bf461d7f0d0ee01  bob-android/src/pl/localagent/ai/PublicWeb.java' | sha256sum -c - | tee -a result/qa-injections.txt
+        # Only disposable QA APK contains standalone managed fixture.
+        cp qa-work/grounded079/TestGroundedBody079.java bob-android/src/pl/localagent/ai/TestGroundedBody079.java
+        cp bob-android/TestGroundedSource.java bob-android/src/pl/localagent/ai/TestGroundedSource.java
+        echo '4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b  '"$ANDROID_HOME/platforms/android-35/android.jar" | sha256sum -c
+        echo '4097ff9c46c185c6e7214da7fe9b1befb5adeea5cc9ca349270e0249904f9240  '"$ANDROID_HOME/build-tools/36.0.0/lib/d8.jar" | sha256sum -c
+        cd bob-android
+        # Update version metadata only in disposable emulator build.
+        test "$(grep -o 'versionCode="50"' AndroidManifest.xml | wc -l)" = 1
+        test "$(grep -o 'versionName="0.50"' AndroidManifest.xml | wc -l)" = 1
+        sed -i 's/versionCode="50"/versionCode="79"/;s/versionName="0.50"/versionName="0.79"/' AndroidManifest.xml
+        grep -q 'versionCode="79"' AndroidManifest.xml
+        grep -q 'versionName="0.79"' AndroidManifest.xml
+        sed -i 's/<application android:label/<application android:debuggable="true" android:label/' AndroidManifest.xml
+        mkdir -p result ../result
+        git diff --stat | tee -a ../result/qa-injections.txt
+        sha256sum AndroidManifest.xml src/pl/localagent/ai/MainActivity.java | tee -a ../result/qa-injections.txt
+        bash build-unsigned.sh > "$build/bob-build.log" 2>&1 || { cp "$build/bob-build.log" ../result/; tail -100 "$build/bob-build.log"; exit 1; }
+        ephemeral=$(openssl rand -hex 18)
+        keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$build/ephemeral-qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+        "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$build/ephemeral-qa.p12" --ks-pass pass:"$ephemeral" --ks-key-alias qa --out "$build/QA-ONLY.apk" Bob-AI-unsigned.apk
+        rm -f "$build/ephemeral-qa.p12"
+        cd ..
+        "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$build/QA-ONLY.apk"
+        sha256sum "$build/QA-ONLY.apk" > result/qa-apk-proof.txt
+        python3 - "$build/QA-ONLY.apk" <<'PYGEOMETRY' | tee result/geometry-apk-assets.txt
+        import hashlib,json,zipfile,sys
+        from pathlib import Path
+        m=json.loads(Path('qa-work/geometry070/asset-manifest.json').read_text())['android']
+        with zipfile.ZipFile(sys.argv[1]) as z:
+         for n,h in m.items():
+          if n.startswith('geometry070/'):
+           b=z.read('assets/'+n);assert hashlib.sha256(b).hexdigest()==h,n
+           print(n,h,len(b))
+        PYGEOMETRY
+    - name: Actual API35 chat source ownership and local-only continuation
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p result
+        proof="$PWD/result"
+        build="$RUNNER_TEMP/grounded-body079-android-build"
+        test -d "$build" && test ! -L "$build"
+        cp "$build/bob-build.log" "$proof/"
+        mkdir -p "$proof/native-runtime"
+        export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+        export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+        export ANDROID_USER_HOME="$RUNNER_TEMP/grounded-body079-android-android-user"
+        export ANDROID_AVD_HOME="$RUNNER_TEMP/grounded-body079-android-android-avd"
+        test ! -e "$ANDROID_USER_HOME" && test ! -L "$ANDROID_USER_HOME" && test ! -e "$ANDROID_AVD_HOME" && test ! -L "$ANDROID_AVD_HOME"
+        test ! -e "$RUNNER_TEMP/grounded-body079-android-emulator.log" && test ! -L "$RUNNER_TEMP/grounded-body079-android-emulator.log"
+        serial=emulator-5554
+        devices="$(timeout 20 adb devices)"
+        test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"
+        mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+        printf 'grounded-body079-android-guest-scratch-owned\n' > "$proof/native-runtime/guest-scratch-owner.txt"
+        echo 'no' | avdmanager create avd --force -n bobbodyqa079 -p "$ANDROID_AVD_HOME/bobbodyqa079.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+        test -f "$ANDROID_AVD_HOME/bobbodyqa079.ini"
+        emulator -list-avds | grep -Fx bobbodyqa079
+        # Recheck sole-device boundary immediately before launch as well.
+        devices="$(timeout 20 adb devices)"
+        test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"
+        export ANDROID_SERIAL="$serial"
+        setsid emulator -avd bobbodyqa079 -port 5554 -memory 4096 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/grounded-body079-android-emulator.log" 2>&1 &
+        ep=$!
+        owned=0
+        guest_identity() {
+          local name
+          name="$(timeout 20 adb -s "$serial" emu avd name | tr -d '\r')" || return 1
+          test "$name" = "$(printf 'bobbodyqa079\nOK')"
+        }
+        guest_stopped() {
+          local devices processes
+          devices="$(timeout 10 adb devices)" || return 2
+          processes="$(ps -eo pgid=,stat=)" || return 2
+          if printf '%s\n' "$devices" | awk -v target="$serial" 'NR>1 && $1==target{found=1} END{exit !found}'; then return 1; fi
+          if printf '%s\n' "$processes" | awk -v target="$ep" '$1==target && $2 !~ /^Z/{found=1} END{exit !found}'; then return 1; fi
+          if kill -0 "$ep" 2>/dev/null; then return 1; fi
+          return 0
+        }
+        cleanup_guest() {
+          local prior=$? code=0 requested=0 stopped=0 wait_status=0 test_status=0
+          trap - EXIT
+          if [ "$owned" != 1 ] || [ "$serial" != emulator-5554 ] || [ "${ANDROID_SERIAL:-}" != "$serial" ] || [ "$ANDROID_USER_HOME" != "$RUNNER_TEMP/grounded-body079-android-android-user" ] || [ "$ANDROID_AVD_HOME" != "$RUNNER_TEMP/grounded-body079-android-android-avd" ]; then
+            echo 'HOLD: no confirmed owned emulator process group' >&2
+            code=1
+          elif guest_stopped; then
+            stopped=1
+          elif guest_identity && ps -eo pgid=,stat= | awk -v target="$ep" '$1==target && $2 !~ /^Z/{found=1} END{exit !found}'; then
+            # This is the exact launched serial and AVD, never bare adb emu kill.
+            if timeout 20 adb -s "$serial" emu kill; then requested=1; else code=1; fi
+          else
+            echo 'HOLD: own emulator identity unavailable; no unscoped kill' >&2
+            code=1
+          fi
+          if [ "$code" = 0 ] && [ "$stopped" = 0 ]; then
+            for i in $(seq 1 60); do
+              if guest_stopped; then stopped=1; break; else test_status=$?; fi
+              if [ "$test_status" != 1 ]; then code=1; break; fi
+              sleep 1
+            done
+          fi
+          if [ "$stopped" != 1 ]; then code=1; fi
+          if [ "$code" = 0 ]; then
+            # Reap exactly the launched child; require clean wait=0 for this gate.
+            if wait "$ep"; then wait_status=0; else wait_status=$?; fi
+            if [ "$wait_status" != 0 ]; then code=1; fi
+          fi
+          if [ ! -f "$RUNNER_TEMP/grounded-body079-android-emulator.log" ]; then code=1; fi
+          if [ "$code" = 0 ]; then
+            if [ "$ANDROID_USER_HOME" != "$RUNNER_TEMP/grounded-body079-android-android-user" ] || [ "$ANDROID_AVD_HOME" != "$RUNNER_TEMP/grounded-body079-android-android-avd" ]; then code=1
+            elif ! guest_stopped; then code=1
+            elif ! rm -rf -- "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"; then code=1
+            elif [ -e "$ANDROID_USER_HOME" ] || [ -L "$ANDROID_USER_HOME" ] || [ -e "$ANDROID_AVD_HOME" ] || [ -L "$ANDROID_AVD_HOME" ]; then code=1
+            fi
+          fi
+          if [ "$code" = 0 ]; then
+            printf 'PASS exact own emulator serial %s process group %s exited and reaped (wait=%s), disposable guest paths absent\n' "$serial" "$ep" "$wait_status" > "$proof/native-runtime/cleanup.txt"
+            cat "$proof/native-runtime/cleanup.txt"
+          else
+            echo 'HOLD: scoped emulator cleanup not confirmed' >&2
+          fi
+          if [ "$prior" != 0 ]; then exit "$prior"; fi
+          exit "$code"
+        }
+        trap cleanup_guest EXIT
+        for i in $(seq 1 40); do
+          pg="$(ps -o pgid= -p "$ep" | tr -d ' ')" || pg=''
+          if [ "$pg" = "$ep" ]; then owned=1; break; fi
+          sleep .1
+        done
+        test "$owned" = 1
+        timeout 150 adb -s "$serial" wait-for-device
+        for i in $(seq 1 90); do if [ "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+        test "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1
+        test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial"
+        devices="$(timeout 20 adb devices)"
+        test "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')" = "$serial"
+        guest_identity
+        adb -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r' | tee "$proof/native-runtime/api.txt"
+        adb -s "$serial" shell getprop ro.product.cpu.abi | tr -d '\r' | tee "$proof/native-runtime/abi.txt"
+        grep -qx 35 "$proof/native-runtime/api.txt"; grep -qx x86_64 "$proof/native-runtime/abi.txt"
+        adb -s "$serial" shell input keyevent 82
+        sleep 12
+        adb -s "$serial" shell settings put global window_animation_scale 0
+        adb -s "$serial" shell settings put global transition_animation_scale 0
+        adb -s "$serial" shell settings put global animator_duration_scale 0
+        if adb -s "$serial" shell pm path pl.localagent.ai.bob | grep -q '^package:'; then echo 'HOLD unexpected preexisting app'; exit 1; fi
+        adb -s "$serial" install "$build/QA-ONLY.apk"
+        export BOB_DISPOSABLE_HISTORY=1
+        test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial"
+        adb -s "$serial" shell pm clear pl.localagent.ai.bob | grep -q Success
+        adb -s "$serial" logcat -c
+        export PYTHONPATH="$PWD/qa-work:$PWD/qa-work/grounded079"
+        set +e
+        python3 -B qa-work/grounded079/android079.py 2>&1 | tee result/ui.txt
+        rc=${PIPESTATUS[0]}
+        set -e
+        if [[ "$rc" = 0 ]]; then
+          grep -q '^PASS actual Android UI grounded body arithmetic, exact 109/139 and metadata137 held, restart/clear, 12 GET local zero.' result/ui.txt || rc=1
+          test -s result/grounded079-proof.txt || rc=1
+          cmp result/grounded079-proof.txt result/native-runtime/grounded079-proof.txt || rc=1
+          test "$(wc -l < result/grounded079-trace.txt)" = 12 || rc=1
+        fi
+        adb -s "$serial" logcat -d -b crash > "$build/crash.log" || rc=1
+        test ! -s "$build/crash.log" || rc=1
+        printf 'crash_log_bytes=%s\n' "$(wc -c < "$build/crash.log")" > result/native-runtime/crash-size.txt
+        test "$rc" = 0
+        # Standalone actual ART verifies legacy/unbound and malformed modern indexes.
+        remote=/data/local/tmp/bob-grounded079-qa
+        adb -s "$serial" shell "test ! -e $remote && mkdir $remote"
+        adb -s "$serial" push "$build/QA-ONLY.apk" "$remote/probe.apk"
+        adb -s "$serial" push qa-work/grounded079/locked-pln.json "$remote/locked-pln.json"
+        timeout --kill-after=10s 120s adb -s "$serial" shell "CLASSPATH=$remote/probe.apk app_process /system/bin pl.localagent.ai.TestGroundedBody079 $remote/locked-pln.json" | tee result/native-runtime/grounded079-art.txt
+        grep -q '^PASS 4 direct parser cohorts and 3 old/empty/malformed source controls;' result/native-runtime/grounded079-art.txt
+        adb -s "$serial" shell "mkdir $remote/qa-fixtures"
+        adb -s "$serial" push bob-android/qa-fixtures/product.html "$remote/qa-fixtures/product.html"
+        adb -s "$serial" push bob-android/qa-fixtures/terms.html "$remote/qa-fixtures/terms.html"
+        timeout --kill-after=10s 120s adb -s "$serial" shell "cd $remote && CLASSPATH=$remote/probe.apk app_process /system/bin pl.localagent.ai.TestGroundedSource" | tee result/native-runtime/grounded079-legacy-bound-art.txt
+        grep -q '^PASS: synthetic evidence select, exact totals, changed-quantity refusal, resolution and app-verified citation.' result/native-runtime/grounded079-legacy-bound-art.txt
+        adb -s "$serial" shell "rm -f $remote/probe.apk $remote/locked-pln.json $remote/qa-fixtures/product.html $remote/qa-fixtures/terms.html && rmdir $remote/qa-fixtures && rmdir $remote && test ! -e $remote"
+        adb -s "$serial" logcat -d -b crash > "$build/crash.log"
+        test ! -s "$build/crash.log"
+        printf 'crash_log_bytes=%s\n' "$(wc -c < "$build/crash.log")" > result/native-runtime/crash-size.txt
+        adb -s "$serial" uninstall pl.localagent.ai.bob | grep -q '^Success'
+        printf 'grounded-body079-android ui=0 art=0\n' | tee result/status.txt
+    - name: Confirm scoped Android guest and scratch cleanup
+      if: always()
+      shell: bash
+      run: |
+        set -euo pipefail
+        proof="$PWD/result"
+        mkdir -p "$proof/native-runtime"
+        test -n "${RUNNER_TEMP:-}" && test "$RUNNER_TEMP" != / && test -d "$RUNNER_TEMP"
+        for name in grounded-body079-android-android-user grounded-body079-android-android-avd; do
+          test ! -e "$RUNNER_TEMP/$name" && test ! -L "$RUNNER_TEMP/$name"
+        done
+        if [ -f "$proof/status.txt" ]; then
+          grep -q '^PASS exact own emulator serial emulator-5554 process group .* exited and reaped (wait=0), disposable guest paths absent$' "$proof/native-runtime/cleanup.txt"
+        fi
+        build="$RUNNER_TEMP/grounded-body079-android-build"
+        test ! -L "$build"
+        if [ -e "$build" ]; then
+          grep -qx 'grounded-body079-android-build-owned' "$proof/native-runtime/build-owner.txt"
+          rm -rf -- "$build"
+        fi
+        test ! -e "$build" && test ! -L "$build"
+        emulog="$RUNNER_TEMP/grounded-body079-android-emulator.log"
+        test ! -L "$emulog"
+        if [ -e "$emulog" ]; then
+          grep -qx 'grounded-body079-android-guest-scratch-owned' "$proof/native-runtime/guest-scratch-owner.txt"
+          grep -q '^PASS exact own emulator serial emulator-5554 process group .* exited and reaped (wait=0), disposable guest paths absent$' "$proof/native-runtime/cleanup.txt"
+          rm -- "$emulog"
+        fi
+        test ! -e "$emulog" && test ! -L "$emulog"
+        printf 'PASS exact grounded-body079-android disposable build and guest scratch paths absent; owned guest reaped wait=0 required for UI proof.\n' > "$proof/native-runtime/scratch-cleanup.txt"
+    - name: Bounded proof to logs only
+      if: always()
+      run: |-
+        python qa-work/emit_final071_proof.py result
+'on':
+  push:
+    branches:
+    - bob/qa-grounded-body079-android
+    paths:
+    - qa-work/pracus-grounded-body079-android-QA.txt

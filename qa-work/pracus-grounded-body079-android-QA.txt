@@ -1,0 +1,1 @@
+Bob 0.79 isolated android grounded body calculation QA only; exact reviewed stage2 + D3 and separate QA binding; no release or upload.
