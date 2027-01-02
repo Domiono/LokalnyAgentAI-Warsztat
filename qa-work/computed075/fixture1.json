@@ -1,0 +1,171 @@
+{
+  "goal": {
+    "computed": [
+      {
+        "formula": "litry * stawka",
+        "id": "koszt",
+        "label": "Koszt"
+      },
+      {
+        "formula": "koszt * 1.1",
+        "id": "koszt_dodatkowy",
+        "label": "Koszt z dodatkiem"
+      }
+    ],
+    "fields": [
+      {
+        "id": "sekcja",
+        "label": "Sekcja",
+        "type": "tekst"
+      },
+      {
+        "id": "litry",
+        "label": "Litry",
+        "type": "liczba"
+      },
+      {
+        "id": "stawka",
+        "label": "Cena litra",
+        "type": "liczba"
+      }
+    ],
+    "network": "none",
+    "nodes": [
+      {
+        "field": "koszt",
+        "id": "drogie",
+        "input": "records",
+        "op": "where",
+        "parameter": "minimum",
+        "relation": "gte"
+      },
+      {
+        "direction": "desc",
+        "field": "koszt_dodatkowy",
+        "id": "uporzadkowane",
+        "input": "drogie",
+        "op": "sort"
+      },
+      {
+        "fields": [
+          "sekcja",
+          "koszt",
+          "koszt_dodatkowy"
+        ],
+        "id": "widok",
+        "input": "uporzadkowane",
+        "op": "columns"
+      },
+      {
+        "field": "koszt_dodatkowy",
+        "id": "razem",
+        "input": "drogie",
+        "op": "sum"
+      }
+    ],
+    "outputs": [
+      {
+        "export": "csv",
+        "label": "Drogie sekcje",
+        "ref": "widok"
+      },
+      {
+        "export": "txt",
+        "label": "Razem z dodatkiem",
+        "ref": "razem"
+      }
+    ],
+    "parameters": [
+      {
+        "id": "minimum",
+        "label": "Minimum kosztu",
+        "type": "liczba"
+      }
+    ],
+    "platform": "android_records",
+    "title": "Zużycie w szklarni"
+  },
+  "runtime_fixture": {
+    "bad_runtime": [
+      {
+        "key": "names",
+        "value": [
+          "unknown"
+        ]
+      },
+      {
+        "key": "names",
+        "value": [
+          "sekcja"
+        ]
+      },
+      {
+        "key": "ops",
+        "value": [
+          [
+            "v",
+            "0"
+          ],
+          [
+            "o",
+            "+"
+          ]
+        ]
+      },
+      {
+        "key": "id",
+        "value": "records"
+      }
+    ],
+    "expected": [
+      {
+        "export": "﻿\"Sekcja\";\"Koszt\";\"Koszt z dodatkiem\"\r\n\"A\";\"25\";\"27.5\"\r\n\"C\";\"24\";\"26.4\"\r\n",
+        "label": "Drogie sekcje",
+        "preview": "Liczba pozycji: 2\nSekcja | Koszt | Koszt z dodatkiem\nA | 25 | 27.5\nC | 24 | 26.4"
+      },
+      {
+        "export": "53.9",
+        "label": "Razem z dodatkiem",
+        "preview": "53.9"
+      }
+    ],
+    "params": {
+      "minimum": "20"
+    },
+    "reject_rows": [
+      [
+        "A",
+        "1,2.3",
+        "2"
+      ],
+      [
+        "X",
+        "999999999999",
+        "999999999999"
+      ],
+      [
+        "A",
+        "1",
+        "2",
+        "forged"
+      ]
+    ],
+    "rows": [
+      [
+        "A",
+        "10",
+        "2.5"
+      ],
+      [
+        "B",
+        "3",
+        "2"
+      ],
+      [
+        "C",
+        "12",
+        "2"
+      ]
+    ]
+  }
+}

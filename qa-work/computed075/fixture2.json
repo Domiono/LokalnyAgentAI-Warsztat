@@ -1,0 +1,177 @@
+{
+  "goal": {
+    "computed": [
+      {
+        "formula": "hours*hourly_rate",
+        "id": "subtotal",
+        "label": "Suma przed rabatem"
+      },
+      {
+        "formula": "subtotal-(subtotal*discount_percent/100)",
+        "id": "total",
+        "label": "Suma po rabacie"
+      },
+      {
+        "formula": "total/hours",
+        "id": "per_hour",
+        "label": "Koszt na godzinę"
+      }
+    ],
+    "fields": [
+      {
+        "id": "label",
+        "label": "Nazwa",
+        "type": "tekst"
+      },
+      {
+        "id": "hours",
+        "label": "Godziny",
+        "type": "liczba"
+      },
+      {
+        "id": "hourly_rate",
+        "label": "Stawka godzinowa",
+        "type": "liczba"
+      },
+      {
+        "id": "discount_percent",
+        "label": "Rabat procent",
+        "type": "liczba"
+      }
+    ],
+    "network": "none",
+    "nodes": [
+      {
+        "field": "total",
+        "id": "selected",
+        "input": "records",
+        "op": "where",
+        "parameter": "min_total",
+        "relation": "gte"
+      },
+      {
+        "direction": "desc",
+        "field": "total",
+        "id": "ordered",
+        "input": "selected",
+        "op": "sort"
+      },
+      {
+        "fields": [
+          "label",
+          "subtotal",
+          "total",
+          "per_hour"
+        ],
+        "id": "view",
+        "input": "ordered",
+        "op": "columns"
+      },
+      {
+        "field": "total",
+        "id": "summary",
+        "input": "selected",
+        "op": "sum"
+      }
+    ],
+    "outputs": [
+      {
+        "export": "csv",
+        "label": "Wybrane wpisy",
+        "ref": "view"
+      },
+      {
+        "export": "txt",
+        "label": "Łączna suma",
+        "ref": "summary"
+      }
+    ],
+    "parameters": [
+      {
+        "id": "min_total",
+        "label": "Minimum sumy",
+        "type": "liczba"
+      }
+    ],
+    "platform": "android_records",
+    "title": "Czas użycia sprzętu"
+  },
+  "runtime_fixture": {
+    "bad_runtime": [
+      {
+        "key": "names",
+        "value": [
+          "subtotal"
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "export": "﻿\"Nazwa\";\"Suma przed rabatem\";\"Suma po rabacie\";\"Koszt na godzinę\"\r\n\"D\";\"135\";\"135\";\"45\"\r\n\"A\";\"120\";\"108\";\"27\"\r\n\"C\";\"125\";\"100\";\"20\"\r\n",
+        "label": "Wybrane wpisy",
+        "preview": "Liczba pozycji: 3\nNazwa | Suma przed rabatem | Suma po rabacie | Koszt na godzinę\nD | 135 | 135 | 45\nA | 120 | 108 | 27\nC | 125 | 100 | 20"
+      },
+      {
+        "export": "343",
+        "label": "Łączna suma",
+        "preview": "343"
+      }
+    ],
+    "params": {
+      "min_total": "100"
+    },
+    "reject_rows": [
+      [
+        "X",
+        "0",
+        "30",
+        "10"
+      ],
+      [
+        "X",
+        "4",
+        "",
+        "10"
+      ],
+      [
+        "X",
+        "4",
+        "10"
+      ],
+      [
+        "X",
+        "4",
+        "30",
+        "10",
+        "120"
+      ]
+    ],
+    "rows": [
+      [
+        "A",
+        "4",
+        "30",
+        "10"
+      ],
+      [
+        "B",
+        "2",
+        "40",
+        "0"
+      ],
+      [
+        "C",
+        "5",
+        "25",
+        "20"
+      ],
+      [
+        "D",
+        "3",
+        "45",
+        "0"
+      ]
+    ]
+  },
+  "self_cycle_formula": "subtotal+1"
+}
