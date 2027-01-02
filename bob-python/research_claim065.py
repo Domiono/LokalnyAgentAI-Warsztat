@@ -39,9 +39,17 @@ def _identity(row):
 def _related(a,b):
  x,y=_identity(a),_identity(b)
  return any(v is not None and v==y[i] for i,v in enumerate(x))
-def _enough(direct):
+def _claim_texts(row):
+ # Exact normalized body declarations, not snippets or site metadata.
+ # A repeated sentence across domains is not distinct corroboration.
+ return {fold(v).removesuffix(".").strip() for v in row.get("excerpts",[]) if isinstance(v,str)}
+def _old_enough(direct):
  polarity=set().union(*(r[2] for r in direct)) if direct else set()
  return len(polarity)>1 or any(a[0]!=b[0] and not _related(a[1],b[1]) for i,a in enumerate(direct) for b in direct[i+1:])
+def _enough(direct):
+ polarity=set().union(*(r[2] for r in direct)) if direct else set()
+ if len(polarity)>1:return True
+ return any(a[0]!=b[0] and not _related(a[1],b[1]) and _claim_texts(a[1]).isdisjoint(_claim_texts(b[1])) for i,a in enumerate(direct) for b in direct[i+1:])
 def _pick(direct):
  # Evaluate all bounded actual reads before choosing; never truncate away
  # an observed opposing declaration merely because two domains came first.
@@ -61,6 +69,12 @@ def run(spec,progress=None,preview=None):
  queries=[claim, " ".join(words[:idx]+words[idx+1:])]
  seen=[];direct_rows=[];weak067=[];out=["Sprawdzam publiczne stwierdzenie: "+claim+". Nie rozstrzygam na podstawie samych wyników wyszukiwarki."]
  keys=page_evidence.local_keys(claim)
+ first_general=False
+ def observe_first(result):
+  nonlocal first_general
+  # The general parser constructs this provider label itself; fallback
+  # returns a distinct scope/label. Unknown metadata cannot widen scope.
+  first_general=isinstance(result,dict) and result.get("scope") is None and result.get("provider")=="Publiczne wyniki DuckDuckGo (HTML, bez logowania)"
  for n,q in enumerate(queries):
   if _enough(direct_rows):break
   research_stop059.check()
@@ -68,7 +82,19 @@ def run(spec,progress=None,preview=None):
   if progress:progress("Szukam pełnych deklaracji." if n==0 else "Szukam po temacie i przedmiocie stwierdzenia.")
   def observed(e):
    if preview:preview({**e,"text":e.get("text","").replace("źródło [S","odczyt [R")})
-  answer,urls,read=research.run(claim,q,progress=progress,preview=observed,exclude=seen)
+  # Only the newly admitted copy-triggered complementary query differs
+  # from legacy behavior: same known general scope, one request, no fallback.
+  copy_extra=n==1 and _old_enough(direct_rows)
+  if copy_extra and not first_general:
+   out.append("Powtórzony tekst nie wystarcza do dodatkowego odczytu w potwierdzonym zakresie. Nie zmieniam źródła wyszukiwania.")
+   break
+  if copy_extra:
+   import web_search
+   answer,urls,read=research.run(claim,q,search=web_search.general_html,progress=progress,preview=observed,exclude=seen)
+  elif n==0:
+   answer,urls,read=research.run(claim,q,progress=progress,preview=observed,exclude=seen,search_observer=observe_first)
+  else:
+   answer,urls,read=research.run(claim,q,progress=progress,preview=observed,exclude=seen)
   for url,row in zip(urls,read):
    research_stop059.check()
    try:public_web.validate(url)
