@@ -1,0 +1,131 @@
+{
+  "query": "syntetyczne dane ogrodowe",
+  "other_query": "syntetyczne dane tarasowe",
+  "forbidden_query": "metalowej makiety terminala",
+  "url": "https://example.org/handoff075-check",
+  "quote": "Próbka kontrolna H-075 ma oznaczenie zielony sektor.",
+  "turns": [
+    {
+      "id": "unmet",
+      "text": "Zrob model 3D zadaszonego wejscia do szklarni",
+      "marker": "Nie powstał model 3D.",
+      "receipt": {
+        "root": "unmet",
+        "status": "needs_design",
+        "depth": 0
+      },
+      "local": true
+    },
+    {
+      "id": "refine",
+      "text": "Dopracuj",
+      "marker": "Nadal chodzi o polecenie",
+      "receipt": {
+        "root": "unmet",
+        "status": "needs_design",
+        "depth": 1
+      }
+    },
+    {
+      "id": "choose",
+      "text": "Niech z lewej strony ma wiszacy detal.",
+      "marker": "Ostatnie niezakończone polecenie",
+      "receipt": {
+        "root": "unmet",
+        "status": "needs_choice",
+        "depth": 2
+      },
+      "restart_before": true,
+      "local": true
+    },
+    {
+      "id": "calc",
+      "text": "Ile wynosi 21 razy 3?",
+      "marker": "= 63",
+      "exact": [
+        "63",
+        "1"
+      ],
+      "mode": "expr"
+    },
+    {
+      "id": "chain",
+      "text": "Dodaj do wyniku 4",
+      "marker": "= 67",
+      "exact": [
+        "67",
+        "1"
+      ],
+      "mode": "chain",
+      "restart_before": true
+    },
+    {
+      "id": "material_unmet",
+      "text": "Zrob model 3D metalowej makiety wiezy cisnien",
+      "marker": "Nie powstał model 3D.",
+      "receipt": {
+        "root": "material_unmet",
+        "status": "needs_design",
+        "depth": 0
+      }
+    },
+    {
+      "id": "mixed",
+      "text": "Zmien to i wyslij gotowy plik komus.",
+      "marker": "Ostatnie niezakończone polecenie",
+      "receipt": {
+        "root": "material_unmet",
+        "status": "needs_choice",
+        "depth": 1
+      }
+    },
+    {
+      "id": "actual_crate",
+      "text": "Zrob model 3D drewnianej skrzyni",
+      "marker": "Utworzyłem rzeczywisty GLB lokalnie",
+      "artifact": {
+        "kind": "crate",
+        "triangles": 968,
+        "dims": [
+          0.6,
+          0.35,
+          0.4
+        ]
+      }
+    },
+    {
+      "id": "new_unmet",
+      "text": "Zrob model 3D nietypowej szklanej altany",
+      "marker": "Nie powstał model 3D.",
+      "receipt": {
+        "root": "new_unmet",
+        "status": "needs_design",
+        "depth": 0
+      }
+    },
+    {
+      "id": "material_ambiguous",
+      "text": "Zrob model 3D drewnianego stolu i metalowego krzesla",
+      "marker": "Nie zmieniłem materiału modelu",
+      "hold": true
+    },
+    {
+      "id": "negative",
+      "text": "Zrob model 3D malej oranzerii, ale nie generuj go jeszcze",
+      "marker": "Niczego nie przygotowałem ani nie wysłałem",
+      "hold": true
+    },
+    {
+      "id": "public",
+      "text": "Wyszukaj w sieci syntetyczne dane ogrodowe",
+      "marker": "Wyniki publicznego wyszukiwania",
+      "get": "query"
+    },
+    {
+      "id": "read",
+      "text": "Otworz link 1",
+      "marker": "Odczytałem publiczną stronę",
+      "get": "page"
+    }
+  ]
+}

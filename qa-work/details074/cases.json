@@ -1,0 +1,82 @@
+[
+  {
+    "id": "archive",
+    "query": "obciazenie kotwicy Karo",
+    "body": "<p>Model kotwicy Karo ma dopuszczalne obciazenie 12 kg w aktualnej instrukcji.</p><details><summary>Archiwum poprzedniej instrukcji</summary><p>Model kotwicy Karo ma dopuszczalne obciazenie 99 kg w aktualnej instrukcji.</p><p><a href=\"/cert\">Certyfikat 99 kg</a></p><table><tr><th>Model</th><th>Obciazenie</th></tr><tr><td>Karo</td><td>99 kg</td></tr></table></details>",
+    "good": "Model kotwicy Karo ma dopuszczalne obciazenie 12 kg w aktualnej instrukcji.",
+    "summary": "Archiwum poprzedniej instrukcji",
+    "bad": "99 kg",
+    "links": 0,
+    "tables": 0
+  },
+  {
+    "id": "openfalse",
+    "query": "cisnienie zaworu Fenor",
+    "body": "<details open=\"false\"><summary>Instrukcja Fenor</summary><p>Zawor Fenor ma dopuszczalne cisnienie robocze 17 bar wedlug instrukcji producenta.</p><p><a href=\"/manual\">Karta techniczna Fenor</a></p><table><tr><th>Model</th><th>Cisnienie</th></tr><tr><td>Fenor</td><td>17 bar</td></tr></table></details>",
+    "good": "Zawor Fenor ma dopuszczalne cisnienie robocze 17 bar wedlug instrukcji producenta.",
+    "summary": "Instrukcja Fenor",
+    "bad": null,
+    "links": 1,
+    "tables": 1
+  },
+  {
+    "id": "nested",
+    "query": "temperatura modulu Zeron",
+    "body": "<details open><summary>Dane aktualne</summary><p>Modul Zeron pracuje w temperaturze 42 stopni wedlug aktualnej dokumentacji.</p><details><summary>Wersja archiwalna</summary><details open><summary>Ukryte rozwijanie</summary><p>Modul Zeron pracuje w temperaturze 98 stopni wedlug aktualnej dokumentacji.</p></details></details></details>",
+    "good": "Modul Zeron pracuje w temperaturze 42 stopni wedlug aktualnej dokumentacji.",
+    "summary": "Wersja archiwalna",
+    "bad": "98 stopni",
+    "links": 0,
+    "tables": 0
+  },
+  {
+    "id": "firstsummary",
+    "query": "wydajnosc pompy Velka",
+    "body": "<p>Pompa Velka ma wydajnosc 22 litry na minute wedlug aktualnej specyfikacji.</p><details><div><summary>Ukryte dane 81 litry</summary></div><summary>Pierwszy bezposredni opis</summary><summary>Stara wydajnosc 81 litry</summary><p>Pompa Velka ma wydajnosc 81 litry na minute wedlug starej specyfikacji.</p></details>",
+    "good": "Pompa Velka ma wydajnosc 22 litry na minute wedlug aktualnej specyfikacji.",
+    "summary": "Pierwszy bezposredni opis",
+    "bad": "81 litry",
+    "links": 0,
+    "tables": 0
+  },
+  {
+    "id": "nosummary",
+    "query": "waga materialu Nerda",
+    "body": "<p>Material Nerda wazy 14 kg na standardowy element wedlug instrukcji.</p><details>Material Nerda wazy 83 kg na standardowy element wedlug instrukcji.</details>",
+    "good": "Material Nerda wazy 14 kg na standardowy element wedlug instrukcji.",
+    "summary": null,
+    "bad": "83 kg",
+    "links": 0,
+    "tables": 0
+  },
+  {
+    "id": "hiddenancestor",
+    "query": "wysokosc wspornika Pavil",
+    "body": "<p>Wspornik Pavil ma wysokosc 20 cm w aktualnym wariancie.</p><div hidden><details open><summary>Ukryta wysokosc 61 cm</summary><p>Wspornik Pavil ma wysokosc 61 cm w aktualnym wariancie.</p></details></div>",
+    "good": "Wspornik Pavil ma wysokosc 20 cm w aktualnym wariancie.",
+    "summary": null,
+    "bad": "61 cm",
+    "links": 0,
+    "tables": 0
+  },
+  {
+    "id": "malformed",
+    "query": "moc silnika Zetis",
+    "body": "<p>Silnik Zetis ma moc 35 kW w aktualnej dokumentacji producenta.</p><details><summary>Stare dane</summary></span><p>Silnik Zetis ma moc 76 kW w aktualnej dokumentacji producenta.</p></details>",
+    "good": "Silnik Zetis ma moc 35 kW w aktualnej dokumentacji producenta.",
+    "summary": "Stare dane",
+    "bad": "76 kW",
+    "links": 0,
+    "tables": 0
+  },
+  {
+    "id": "ordinary",
+    "query": "dlugosc prowadnicy Verin",
+    "body": "<p>Prowadnica Verin ma dlugosc 38 cm wedlug aktualnej karty produktu.</p><p><a href=\"/manual\">Karta produktu Verin</a></p><table><tr><th>Model</th><th>Dlugosc</th></tr><tr><td>Verin</td><td>38 cm</td></tr></table>",
+    "good": "Prowadnica Verin ma dlugosc 38 cm wedlug aktualnej karty produktu.",
+    "summary": null,
+    "bad": null,
+    "links": 1,
+    "tables": 1
+  }
+]

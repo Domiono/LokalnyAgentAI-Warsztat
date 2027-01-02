@@ -1,0 +1,23 @@
+{
+  "query":"syntetyczny filtr ceramiczny",
+  "other_query":"syntetyczny przeplyw powietrza",
+  "forbidden_query":"Jak masz na imie?",
+  "url":"https://example.org/owner-check",
+  "quote":"Próbka testowa ma oznaczenie CER-425 i wartość 48 jednostek.",
+  "turns":[
+    {"id":"name1","text":"Jak masz na imie?","marker":"Mam na imię Bob."},
+    {"id":"table","text":"Dane do analizy: Towar;Sztuki | Agat;2 | Bursztyn;3","marker":"Potwierdziłem lokalną tabelę"},
+    {"id":"table_hold","text":"Wyszukaj w sieci","marker":"Podaj adres publicznej strony","restart_before":true},
+    {"id":"name2","text":"Jak masz na imie?","marker":"Mam na imię Bob."},
+    {"id":"memory","text":"Zapamietaj, ze lubie fioletowe lampy","marker":"Zapamiętałem"},
+    {"id":"memory_hold","text":"Poszukaj w internecie","marker":"Podaj adres publicznej strony"},
+    {"id":"name3","text":"Jak masz na imie?","marker":"Mam na imię Bob."},
+    {"id":"task","text":"Dodaj zadanie do listy: wyczyscic rower","marker":"Dodałem do lokalnej listy zadanie"},
+    {"id":"task_hold","text":"A teraz wyszukaj w sieci","marker":"Podaj adres publicznej strony"},
+    {"id":"fresh","text":"Wyszukaj w sieci syntetyczny filtr ceramiczny","marker":"Wyniki publicznego wyszukiwania","get":"query"},
+    {"id":"repeat","text":"Wyszukaj w sieci","marker":"Wyniki publicznego wyszukiwania","get":"query","restart_before":true},
+    {"id":"link","text":"Otworz link 1","marker":"Odczytałem publiczną stronę","get":"page"},
+    {"id":"verify","text":"Sprawdz w internecie","marker":"Odczytałem publiczną stronę","get":"page"},
+    {"id":"other","text":"Wyszukaj w sieci syntetyczny przeplyw powietrza","marker":"Wyniki publicznego wyszukiwania","get":"other_query"}
+  ]
+}
