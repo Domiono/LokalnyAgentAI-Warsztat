@@ -155,6 +155,13 @@ def run(a,previous,spec):
    _,_,report=synthesis.assess(a,q,cached=True)
    out.append(report)
   else:out.append(audit._review(sources))
+  # Carry only exact quotes already attributed to this immediate answer.
+  # A subsequent provenance question can inspect them without guessing an older context.
+  import research_basis069
+  shown=research_basis069.visible(a,previous)
+  if shown:
+   out.append("Dokładnie cytowane wcześniej fragmenty (nie nowe potwierdzenie):")
+   out.extend(_quote_line(i,v,row) for i,v,row in shown[:6])
   out.append("Nie pobierałem stron ponownie.")
   return "\n".join(out),_clear(a)
  if kind=="number":
