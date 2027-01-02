@@ -1,0 +1,1 @@
+Single QA-only casefold correction of observed native dialog buttons. Same stage1 and exact product payload. No model, worker, GLB or release.
