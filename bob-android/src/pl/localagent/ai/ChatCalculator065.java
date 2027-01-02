@@ -8,6 +8,18 @@ final class ChatCalculator065 {
  static final String CHAIN_MISSING="Nie mam bezpośrednio poprzedniego dokładnego wyniku. Najpierw wykonaj obliczenie.",CHAIN_BAD="Nie zmieniłem wyniku. Wskaż jedno działanie z liczbą, np. „Dodaj do wyniku 10”.";
  static class Cmd{String m,x,y,u; Cmd(String m,String x,String y,String u){this.m=m;this.x=x;this.y=y;this.u=u==null?"":u;}}
  static boolean percent(JSONObject a){return a!=null&&"calc065".equals(a.optString("kind"))&&"percent".equals(a.optString("mode"));}
+ static final String CLARIFY="Nie obliczyłem niepełnego działania. Podaj same liczby i działania, a jeśli potrzebujesz danych lub innej czynności, doprecyzuj ją osobno. Nie wyszukiwałem informacji ani niczego nie zapisywałem.";
+ static Cmd arithmeticTask(String text){
+  String raw=Everyday059.phrase(text),t=NaturalChat.fold(text).replaceAll("\\s+"," ").replaceFirst("[ .!?]+$",""),body;
+  Matcher m=Pattern.compile("(?:ile(?: to)?(?: jest| wynosi| bedzie)?|jaki (?:jest )?wynik(?: dzialania)?) (.+)").matcher(raw);
+  boolean question=m.matches();if(question)body=m.group(1);else{m=Pattern.compile("(?:oblicz|policz) (.+)").matcher(t);if(!m.matches())return null;body=m.group(1);}
+  m=Pattern.compile("("+NUM+")\\s*(?:%|procent)\\s+(?:z|od)\\s+("+NUM+")(?:\\s*(zl|pln))?").matcher(body);
+  if(m.matches())return new Cmd("percent",m.group(1),m.group(2),m.group(3));
+  String expr=CalculatorApp064.operators(body).trim().replaceAll("\\s+"," ");
+  if(expr.matches("[0-9.,+*/() x×÷−-]{1,100}")&&Pattern.compile("[0-9]").matcher(expr).find()&&Pattern.compile("[+*/x×÷−-]").matcher(expr).find())return new Cmd("expr",expr,null,"");
+  if(question&&Pattern.compile("^\\(*\\s*[+-]?\\s*[0-9]+(?:[.,][0-9]+)?\\s*(?:[+*/×÷−-]|x(?=\\s|[0-9(])|%|procent\\b)").matcher(expr).lookingAt())return new Cmd("expr_clarify",null,null,"");
+  return null;
+ }
  static Cmd request(String text,JSONObject a){
   if(text==null||text.length()>160)return null;String t=NaturalChat.fold(text).replaceAll("\\s+"," ").replaceFirst("[?!]+$","");
   Matcher m=Pattern.compile("(?:ile (?:to |wynosi )?|oblicz |policz )("+NUM+")\\s*(?:%|procent)\\s+(?:z|od)\\s+("+NUM+")(?:\\s*(zl|pln))?\\.?").matcher(t);
@@ -15,6 +27,7 @@ final class ChatCalculator065 {
   m=Pattern.compile("(?:a )?(?:przy|dla)\\s+("+NUM+")(?:\\s*(zl|pln))?\\.?").matcher(t);if(m.matches()&&percent(a))return new Cmd("base",m.group(1),null,m.group(2));
   m=Pattern.compile("(?:a )?(?:gdy|jesli|dla)\\s+("+NUM+")\\s*(?:%|procent)\\.?").matcher(t);if(m.matches()&&percent(a))return new Cmd("rate",m.group(1),null,"");
   m=Pattern.compile("(?:ile (?:to|wynosi)|oblicz|policz)\\s+([0-9.,+*/() x×÷−-]{1,100})").matcher(t);if(m.matches()&&Pattern.compile("[+*/x×÷−-]").matcher(m.group(1)).find())return new Cmd("expr",m.group(1),null,"");
+  Cmd task=arithmeticTask(text);if(task!=null)return task;
   String body=t.replaceFirst("^(?:(?:a teraz|a|teraz|i teraz|prosze) )","").replaceFirst("[ .]+$","");
   String[][] specs={{"add","dodaj (?:do (?:wyniku|tego|niego) )?"},{"sub","odejmij (?:od (?:wyniku|tego|niego) )?"},{"add","zwieksz (?:wynik|go|to) o "},{"sub","zmniejsz (?:wynik|go|to) o "},{"mul","pomnoz (?:wynik|go|to) (?:przez|razy) "},{"div","podziel (?:wynik|go|to) przez "}};
   boolean active=a!=null&&"calc065".equals(a.optString("kind"));
@@ -42,6 +55,7 @@ final class ChatCalculator065 {
   return new R(new BigInteger(n),new BigInteger(d));}
  static TextWorkshop065.Result run(Cmd c,JSONObject a)throws Exception{
   String x=c.x,y=c.y,u=c.u;
+  if(c.m.equals("expr_clarify"))return new TextWorkshop065.Result(CLARIFY,null);
   if(c.m.equals("expr")){R v=new Parser(x).run();return new TextWorkshop065.Result("Obliczenie lokalne: "+x+" = "+v.fmt(),resultAnchor("expr",v,""));}
   if(c.m.startsWith("chain_")){
    R prior=priorExact(a);if(prior==null)return new TextWorkshop065.Result(CHAIN_MISSING,null);

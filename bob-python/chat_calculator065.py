@@ -8,6 +8,32 @@ BAD="Nie obliczyłem wyniku: nieprawidłowe działanie, dzielenie przez zero lub
 MISSING="Nie mam bezpośrednio poprzedniego obliczenia procentu. Podaj procent i kwotę."
 CHAIN_MISSING="Nie mam bezpośrednio poprzedniego dokładnego wyniku. Najpierw wykonaj obliczenie."
 CHAIN_BAD="Nie zmieniłem wyniku. Wskaż jedno działanie z liczbą, np. „Dodaj do wyniku 10”."
+CLARIFY="Nie obliczyłem niepełnego działania. Podaj same liczby i działania, a jeśli potrzebujesz danych lub innej czynności, doprecyzuj ją osobno. Nie wyszukiwałem informacji ani niczego nie zapisywałem."
+def arithmetic_task(text):
+    # Recognize the grammatical quantity/result slot, then classify by full
+    # expression token coverage, not by a set of example utterances. A numeric
+    # prefix alone grants neither calculation nor external fact retrieval.
+    from everyday059 import phrase
+    from calculator_app064 import operators
+    raw=phrase(text)
+    t=" ".join(fold(text).split()).rstrip(" .!?")
+    m=re.fullmatch(r"(?:ile(?: to)?(?: jest| wynosi| bedzie)?|jaki (?:jest )?wynik(?: dzialania)?) (.+)",raw)
+    question=m is not None
+    if m:body=m[1]
+    else:
+        m=re.fullmatch(r"(?:oblicz|policz) (.+)",t)
+        if not m:return None
+        body=m[1]
+    # Unlike a source question, the operands must all be literal quantities.
+    m=re.fullmatch(rf"({NUM})\s*(?:%|procent)\s+(?:z|od)\s+({NUM})(?:\s*(zl|pln))?",body)
+    if m:return ("percent",m[1],m[2],m[3] or "")
+    expr=" ".join(operators(body).split())
+    if re.fullmatch(r"[0-9.,+*/() x×÷−-]{1,100}",expr) and re.search(r"[0-9]",expr) and re.search(r"[+*/x×÷−-]",expr):return ("expr",expr,None,"")
+    # A literal leading operand + explicit operation with missing/nonliteral
+    # remainder is an incomplete/mixed mathematical task, not a public topic.
+    if question and re.match(r"^\(*\s*[+-]?\s*[0-9]+(?:[.,][0-9]+)?\s*(?:[+*/×÷−-]|x(?=\s|[0-9(])|%|procent\b)",expr):
+        return ("expr_clarify",None,None,"")
+    return None
 def request(text,a):
     if not isinstance(text,str) or len(text)>160:return None
     t=" ".join(fold(text).split()).rstrip("?!")
@@ -20,6 +46,8 @@ def request(text,a):
     if m and isinstance(a,dict) and a.get("kind")=="calc065" and a.get("mode")=="percent":return ("rate",m[1],None,"")
     m=re.fullmatch(r"(?:ile (?:to|wynosi)|oblicz|policz)\s+([0-9.,+*/() x×÷−-]{1,100})",t)
     if m and re.search(r"[+*/x×÷−-]",m[1]):return ("expr",m[1],None,"")
+    task=arithmetic_task(text)
+    if task is not None:return task
     body=re.sub(r"^(?:(?:a teraz|a|teraz|i teraz|prosze) )", "", t).rstrip(" .")
     specs=[
         ("add",r"dodaj (?:do (?:wyniku|tego|niego) )?"),
@@ -87,6 +115,7 @@ def prior_exact(a):
     return check(Fraction(int(n),int(d)))
 def run(cmd,a):
     mode,x,y,unit=cmd
+    if mode=="expr_clarify":return CLARIFY,None
     if mode=="expr":
         v=expression(x);return "Obliczenie lokalne: "+x+" = "+fmt(v),result_anchor("expr",v)
     if mode.startswith("chain_"):
@@ -123,7 +152,12 @@ def run(cmd,a):
     v=check(rate*base/100)
     return f"{fmt(rate)}% z {fmt(base)}{label} = {fmt(v)}{label}. Obliczenie matematyczne, bez innych opłat.",result_anchor("percent",v,unit,rate=x,base=y)
 def handle(chat,text,cmd,a):
-    chat.add("user",text)
+    if cmd[0]=="expr_clarify":
+        import personal_memory,project_read
+        if personal_memory.sensitive(text) or project_read.scrub(text)!=text:
+            chat.add("user","[Pominięto prywatny zakres]")
+        else:chat.add("user",text)
+    else:chat.add("user",text)
     try:result,anchor=run(cmd,a)
     except (ValueError,TypeError,ArithmeticError):result,anchor=BAD,a if cmd[0].startswith("chain_") and isinstance(a,dict) and a.get("kind")=="calc065" else None
     return chat.result(result,anchor=anchor)

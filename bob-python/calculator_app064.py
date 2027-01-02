@@ -7,10 +7,13 @@ PAT=re.compile(r"(?iu)(?:zrób|zrob|utwórz|utworz|stwórz|stworz)\s+(?:mi\s+)?k
 def request(t):
  m=PAT.fullmatch(t.strip())
  return m.groups() if m else None
-def parse(formula):
- s=" ".join(fold(formula).split())
+def operators(s):
+ # Lexical grammar shared with the exact chat calculator (not a task rule).
  s=re.sub(r"\bpodzielone przez\b"," / ",s)
  for key,val in (("plus","+"),("minus","-"),("razy","*"),("przez","/")):s=re.sub(r"\b"+key+r"\b"," "+val+" ",s)
+ return s
+def parse(formula):
+ s=operators(" ".join(fold(formula).split()))
  tokens=re.findall(r"[a-z][a-z0-9_]{0,23}|[0-9]{1,8}(?:[.,][0-9]{1,6})?|[()+*/-]",s)
  if len(tokens)>31 or "".join(tokens)!=re.sub(r"\s","",s):raise ValueError(BAD)
  out=[];ops=[];names=[];want=True;preced={"+":1,"-":1,"*":2,"/":2}
