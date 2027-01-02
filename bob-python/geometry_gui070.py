@@ -3,8 +3,8 @@ import base64,hashlib,hmac,os,subprocess
 from pathlib import Path
 import goal_contract068 as c
 from geometry_desktop_review070 import LocalRuntime,need
-from assembly_review071 import AssemblyReview as Review
-ACTIONS=("pilot070_geometry_status","pilot070_geometry_enable","pilot070_geometry_disable","pilot070_geometry_prepare","pilot070_geometry_select","pilot070_geometry_discard","pilot070_geometry_export","pilot070_geometry_revise")
+from spatial_review075 import WorkshopSpatialReview075 as Review
+ACTIONS=("pilot070_geometry_status","pilot070_geometry_enable","pilot070_geometry_disable","pilot070_geometry_prepare","pilot070_geometry_select","pilot070_geometry_discard","pilot070_geometry_export","pilot070_geometry_revise","pilot070_geometry_spatial_context","pilot070_geometry_spatial_prepare")
 def scope(state):
  rows=state.chat.db.execute("SELECT id,role,content,context_reset FROM chat_messages ORDER BY id").fetchall()
  # HTTP browser epoch advances on ambiguous frame offer before any accepted history.
@@ -61,8 +61,14 @@ def idle(state):
  release_owned(model)
  return model.proc is None and model.active is None and type(free:=model.ram()) is int and free>=768*1024*1024
 def cancel(state):
+ import saved_spatial_gui076 as saved
+ saved.cancel(state)
  p=getattr(state,"_geometry070_review",None)
  if p is not None:p.cancel()
+def spatial_context(state):
+ from unfulfilled_goal073 import verified_goal,NEEDS,rows
+ bound=verified_goal(rows(state.chat),state.chat.project_key())
+ return {"scope":scope(state),"goal":bound[0] if bound is not None and bound[3]==NEEDS else "Ręcznie zdefiniowany zestaw części","manual":True}
 def action(state,name,data):
  if name=="pilot070_geometry_status":need(data=={})
  if name=="pilot070_geometry_enable":need(data=={"confirmation":True})
@@ -75,7 +81,16 @@ def action(state,name,data):
  if name=="pilot070_geometry_disable":
   need(data=={"confirmation":True});cancel(state);state._geometry070_review=None;return {"enabled":False}
  need(p is not None and rt is not None)
+ import saved_spatial_gui076 as saved
+ saved.retire_stale(state)
+ if name in saved.ACTIONS:return saved.action(state,name,data,rt,p)
+ q=saved.get(state);need(q is None or q.pending is None and q.preview is None)
  s=scope(state)
+ if name=="pilot070_geometry_spatial_context":
+  need(data=={});return spatial_context(state)
+ if name=="pilot070_geometry_spatial_prepare":
+  need(set(data)=={"scope","spec","confirmation"} and data["confirmation"] is True and data["scope"]==s)
+  bound=spatial_context(state);need(bound["scope"]==s);t,summary=p.offer_spatial(bound["goal"],s,data["spec"],explicit=True,current=lambda:scope(state)==s and spatial_context(state)==bound and getattr(state,"_geometry070_review",None) is p);return {"token":t,"summary":summary,"saved":False}
  if name=="pilot070_geometry_prepare":
   need(set(data)=={"form"});t,summary=p.offer(data["form"],s,True);return {"token":t,"summary":summary,"saved":False}
  if name=="pilot070_geometry_revise":
