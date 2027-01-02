@@ -1,0 +1,26 @@
+--- a/bob-python/read_pilot_gui070.py
++++ b/bob-python/read_pilot_gui070.py
+@@ -46,6 +46,16 @@
+    state.chat.db.execute("DELETE FROM chat_options WHERE name=? OR name GLOB 'local_goal_pilot070_*'",(ACTIVE,))
+    state.chat.db.execute("INSERT OR REPLACE INTO chat_options(name,value) VALUES(?,?)",(FLAG,'disabled'))
+   return {'enabled':False}
++ if name=='pilot074_health_prepare':
++  if set(data)!={'goal'} or not isinstance(data['goal'],str):raise Hold('Podaj dokładny lokalny cel.')
++  result=pilot(state).prepare_health(data['goal'],explicit_event=True)
++  preview=['Odczyt: '+x['args']['path'] for x in result['plan']['contract']['steps']]
++  return {'status':result['status'],'token':result['token'],'preview':'\n'.join(preview),'history':state.chat.history(),'source_read':False}
++ if name=='pilot074_health_review':
++  if set(data)!={'action','step_id','receipt_sha'} or data['action'] not in ('retry','accept_partial','discard') or not isinstance(data['receipt_sha'],str):raise Hold('Nieprawidłowy wybór.')
++  p=pilot(state);current=p.status(explicit_event=True)
++  if current.get('status')!='pending_partial' or current.get('receipt_sha')!=data['receipt_sha']:raise Hold('Podgląd nie jest aktualny. Sprawdź plan ponownie.')
++  return p.prepare_health_operation(data['action'],data['step_id'],explicit_event=True)
+  if name in ('pilot070_read_prepare','pilot070_read_prepare_current'):
+   if name.endswith('_current'):
+    if set(data)!={'criteria_body'}:raise Hold('Podaj tylko aktualne warunki.')
+@@ -73,5 +83,6 @@
+  p=pilot(state)
+  if data.get('op')=='select' and set(data)=={'op','token','confirmation'} and data['confirmation'] is True:
+   return p.select(data['token'],explicit_selection=True,progress=progress,cancelled=cancelled)
++ if data.get('op')=='health_operation' and set(data)=={'op','token','confirmation'} and data['confirmation'] is True:return p.select_health_operation(data['token'],explicit_selection=True,progress=progress,cancelled=cancelled)
+  if data=={'op':'resume','confirmation':True}:return p.resume(explicit_resume=True,progress=progress,cancelled=cancelled)
+  raise Hold('Wybierz dokładny plan albo świadomie wznów zapisany odczyt.')
