@@ -1,0 +1,62 @@
+--- a/bob-android/src/pl/localagent/ai/GeometryReviewState070.java
++++ b/bob-android/src/pl/localagent/ai/GeometryReviewState070.java
+@@ -11,7 +11,7 @@
+  static final String HOLD="Model niezatwierdzony lub nieaktualny. Niczego nie zapisano.";
+  private final boolean enabled;private final byte[] key;private final Clock clock;
+  private long epoch;private String scope,offer,review,export,glbSha;private long until;
+- private GeometryTypedPlan070 plan;private Work active;private byte[] glb;private GeometryAssemblyTyped071 assemblyPlan;private GeometryAssemblyWork071 assemblyActive;private GeometryAssemblyWork071.Saved assemblyPrior,assemblyCurrent;private GeometryAssemblyTyped071 assemblyReviewedPlan;
++ private GeometryTypedPlan070 plan;private Work active;private byte[] glb;private GeometryAssemblyTyped071 assemblyPlan;private GeometryAssemblyWork071 assemblyActive;private GeometryAssemblyWork071.Saved assemblyPrior,assemblyCurrent;private GeometryAssemblyTyped071 assemblyReviewedPlan;private SpatialAssembly075.Proposal spatialDraft,spatialCurrent;
+  static void need(boolean b)throws IOException{if(!b)throw new IOException(HOLD);}
+  static String hex(byte[] b){StringBuilder s=new StringBuilder();for(byte q:b)s.append(String.format(Locale.ROOT,"%02x",q&255));return s.toString();}
+  static String sha(byte[] b)throws Exception{return hex(MessageDigest.getInstance("SHA-256").digest(b));}
+@@ -40,6 +40,34 @@
+   need(enabled&&explicit&&p!=null&&currentScope!=null&&currentScope.matches("[a-f0-9]{64}"));p.sources();
+   String digest=sha(p.plan())+":"+sha(p.human.getBytes(StandardCharsets.UTF_8));long owner=epoch,newUntil=deadline(owner,30000);cancel();scope=currentScope;assemblyPlan=p;assemblyPrior=prior;until=newUntil;offer=seal("assembly-draft",digest);return new Draft(offer,p.human);
+  }
++ synchronized Draft offerSpatial(SpatialAssembly075.Proposal source,String goal,String currentScope,boolean explicit)throws Exception{
++  need(source!=null&&explicit);GeometryAssemblyTyped071 p=source.reviewed(goal,currentScope,true);
++  Draft d=offerAssembly(p,currentScope,true);spatialDraft=source;return d;
++ }
++ synchronized SpatialAssembly075.Proposal spatialEdit(Review selected,String currentScope)throws Exception{
++  need(selected!=null&&same(review,selected.token)&&spatialCurrent!=null&&assemblyCurrent!=null&&assemblyReviewedPlan!=null);long owner=epoch;
++  need(current(currentScope)&&owns(owner)&&same(review,selected.token)&&same(glbSha,selected.sha)&&glb!=null&&same(glbSha,sha(glb)));
++  SpatialAssembly075.Proposal source=spatialCurrent;
++  need(Arrays.equals(source.reviewed(source.goal(),currentScope,true).plan(),assemblyReviewedPlan.plan()));return source;
++ }
++ synchronized GeometryAssemblyTyped071 validateSpatialRevision(Review selected,String currentScope,SpatialAssembly075.Proposal next,boolean explicit)throws Exception{
++  SpatialAssembly075.Proposal source=spatialEdit(selected,currentScope);long owner=epoch;
++  GeometryAssemblyTyped071 result=source.revise(next,currentScope,explicit);result.sources();
++  need(owns(owner)&&source==spatialCurrent&&same(review,selected.token)&&current(currentScope));return result;
++ }
++ static final class SpatialStart {
++  final GeometryReviewState070 candidate;final Draft draft;
++  private SpatialStart(GeometryReviewState070 s,Draft d){candidate=s;draft=d;}
++ }
++ /** Fork only after explicit run consent. The caller retains the old exact
++  * review and its original deadline until the new preview is verified. */
++ synchronized SpatialStart forkSpatialRevision(Review selected,String currentScope,SpatialAssembly075.Proposal next,boolean explicit)throws Exception{
++  GeometryAssemblyTyped071 p=validateSpatialRevision(selected,currentScope,next,explicit);GeometryAssemblyWork071.Saved prior=assemblyCurrent;long owner=epoch;
++  need(prior!=null&&same(review,selected.token)&&current(currentScope));
++  byte[] fresh=new byte[32];new SecureRandom().nextBytes(fresh);GeometryReviewState070 candidate=new GeometryReviewState070(enabled,fresh,clock);
++  Draft d=candidate.offerAssembly(p,currentScope,true,prior);candidate.spatialDraft=next;
++  need(owns(owner)&&prior==assemblyCurrent&&same(review,selected.token)&&current(currentScope));return new SpatialStart(candidate,d);
++ }
+  synchronized Draft reviseAssembly(String token,String currentScope,String name,double[] materialPercent,double[] pivotCm,boolean explicit)throws Exception{
+   need(same(review,token)&&assemblyCurrent!=null&&assemblyReviewedPlan!=null);long owner=epoch;GeometryAssemblyWork071.Saved prior=assemblyCurrent;
+   need(current(currentScope)&&owns(owner)&&same(review,token)&&prior==assemblyCurrent&&explicit);
+@@ -59,7 +87,7 @@
+  synchronized Review finishAssembly(GeometryAssemblyWork071 task,GeometryAssemblyWork071.Verified result,String currentScope)throws Exception{
+   need(task!=null&&task==assemblyActive&&task.epoch==epoch);long owner=epoch;
+   try{need(current(currentScope)&&owns(owner)&&task==assemblyActive);byte[] b=result.bytes(task);need(b.length>=20&&b.length<=6*1024*1024&&owns(owner));long newUntil=deadline(owner,60000);
+-   assemblyCurrent=task.saved(result);assemblyReviewedPlan=assemblyPlan;task.cancel();assemblyActive=null;assemblyPlan=null;assemblyPrior=null;glb=b.clone();glbSha=sha(glb);until=newUntil;review=seal("review",glbSha);return new Review(review,glbSha,glb);
++   assemblyCurrent=task.saved(result);assemblyReviewedPlan=assemblyPlan;spatialCurrent=spatialDraft;spatialDraft=null;task.cancel();assemblyActive=null;assemblyPlan=null;assemblyPrior=null;glb=b.clone();glbSha=sha(glb);until=newUntil;review=seal("review",glbSha);return new Review(review,glbSha,glb);
+   }catch(Exception e){cancelOwned(owner);throw e;}
+  }
+  synchronized Work select(String token,String currentScope,boolean explicit,boolean confirmedIdle)throws Exception{
+@@ -92,5 +120,5 @@
+   finally{cancelOwned(owner);}
+  }
+  synchronized boolean pending(String currentScope){return current(currentScope)&&(offer!=null||review!=null||export!=null||active!=null||assemblyActive!=null);}
+- synchronized void cancel(){epoch++;if(active!=null)active.cancel();if(assemblyActive!=null)assemblyActive.cancel();assemblyActive=null;assemblyPlan=null;assemblyPrior=null;assemblyCurrent=null;assemblyReviewedPlan=null;scope=offer=review=export=glbSha=null;plan=null;active=null;glb=null;until=0;}
++ synchronized void cancel(){epoch++;if(active!=null)active.cancel();if(assemblyActive!=null)assemblyActive.cancel();assemblyActive=null;assemblyPlan=null;assemblyPrior=null;assemblyCurrent=null;assemblyReviewedPlan=null;spatialDraft=null;spatialCurrent=null;scope=offer=review=export=glbSha=null;plan=null;active=null;glb=null;until=0;}
+ }
