@@ -1,0 +1,427 @@
+name: Bob 0.74 certainty source provenance exact synthetic Android and Windows QA
+on:
+  push:
+    branches: [bob/qa-certainty-074]
+    paths: ['qa-work/pracus-certainty074-QA.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  android:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-certainty-074' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      BOB_DISPOSABLE_HISTORY: "1"
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Exact source and ephemeral Android QA APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          git rev-parse HEAD^ | tee result/source-parent.txt
+          parent='f8aee3413a18fb3bbdd12e4da118ba8af3963ce4'
+          tree='3cc336525442c7bf4588c7fbb42bf0064d50a4e1'
+          python3 - "$PWD" "$PWD" "$GITHUB_EVENT_PATH" "$GITHUB_SHA" "$parent" "$tree" <<'PYEXACT' | tee result/source-proof.txt
+          import hashlib,json,pathlib,re,subprocess,sys
+          repo,source,event,head,expected_parent,expected_tree=sys.argv[1:]
+          def git(*a):return subprocess.check_output(['git','-C',repo,*a],timeout=90)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def need(x,msg):
+           if not x:raise RuntimeError(msg)
+          need(re.fullmatch('[a-f0-9]{40}',expected_parent) and re.fullmatch('[a-f0-9]{40}',expected_tree),'unbound reviewed source-only parent')
+          need(json.loads(pathlib.Path(event).read_text(encoding='utf-8-sig'))['before']==expected_parent,'event parent mismatch')
+          need(git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()==expected_parent and git('rev-parse',expected_parent+'^{tree}').decode().strip()==expected_tree,'activation source-only parent/tree mismatch')
+          need(git('rev-parse','HEAD^^').decode().strip()=='bb9a813e7617f70026051bad1a55baf434d5a2d0' and git('rev-parse','bb9a813e7617f70026051bad1a55baf434d5a2d0^{tree}').decode().strip()=='5301889ce5331c47d252d31ec7c0ce3e9627e6c3','exact released stage6 source mismatch')
+          def delta(before,after,expected):
+           b=git('diff','--no-renames','--name-status','-z',before,after)
+           need(sha(b)==expected,'exact status/path delta mismatch')
+           x=b.split(b'\0');need(x[-1]==b'' and len(x)%2==1,'malformed delta')
+           rows={x[i+1].decode('utf-8','strict'):x[i].decode('ascii','strict') for i in range(0,len(x)-1,2)}
+           need(len(rows)==(len(x)-1)//2,'duplicate delta path')
+           return rows
+          a=delta('HEAD^','HEAD','71ddb869b8c43c2b4caf11a33ef40a7dfe1cb70137c81ad17538e50835ea0bde')
+          need(a=={'.github/workflows/bob-certainty074-QA.yml': 'A', 'qa-work/pracus-certainty074-QA.txt': 'A'},'two activation A only')
+          s=delta('HEAD^^','HEAD^','0d6856fc68d9ca791f4b1ece2221e25de8ff570f32b6971981d862688ef9862b')
+          expected_modified={'bob-android/src/pl/localagent/ai/ResearchTrace068.java': ('aded7c906fd5e2652b025eb0eaa51a83dd135d70f2aae678fcb6e321e9afdaaf', 'b94e81ca3a22d1041548287bd9c5b8c6250016044cbf8e3941ea07b33138aae7'), 'bob-python/research_trace068.py': ('842dce470b3dae2d2f093c6ea75ff18d9d8fc646daa2046c264dc6db989db4e2', '9d8e985eeabafba6e7eb2758c1356ffd2b07b739b8e8b9122027daeef57782fe')}
+          expected_added=['qa-work/certainty074/CertaintyNativeProbe074.java', 'qa-work/certainty074/android074.py', 'qa-work/certainty074/cases.json', 'qa-work/certainty074/fixture074.py', 'qa-work/certainty074/host074.py', 'qa-work/certainty074/inject074.py', 'qa-work/certainty074/windows074.py']
+          need(s=={**{k:'M' for k in expected_modified},**{k:'A' for k in expected_added}},'exact source-only 2M+7A')
+          base=pathlib.Path(source).resolve(strict=True);hashes={}
+          for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+           if not row:continue
+           info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+           need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+           f=base.joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and name not in hashes,'exact regular source file needed')
+           b=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(b)).encode('ascii')+b'\0'+b).hexdigest()==oid,'source blob mismatch: '+name);hashes[name]=sha(b)
+          def manifest(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+          need(len(hashes)==5419 and set(a).issubset(hashes) and set(s).issubset(hashes),'full source count')
+          parent={k:v for k,v in hashes.items() if k not in a}
+          need(len(parent)==5417 and manifest(parent)=='1b6473ee4470e9d48cfbac8b768b77ff63dafb4c45a3e0eeeed8db07528e5ca6','exact source-only parent projection')
+          projected={k:v for k,v in parent.items() if k not in s}
+          for k,(before,after) in expected_modified.items():
+           need(parent[k]==after,'reviewed modified-after SHA mismatch: '+k)
+           original=git('cat-file','blob','HEAD^^:'+k);need(sha(original)==before,'reviewed modified-before SHA mismatch: '+k);projected[k]=before
+          need(len(projected)==5410 and manifest(projected)=='e6a9a164e102ab89b9240a482740230324daab0e3262e1bbd40d9a8d468d6393','restored exact released stage6 projection')
+          print(json.dumps({'status':'PASS_EXACT_SOURCE_PROJECTION','head':head,'parent':expected_parent,'parent_tree':expected_tree,'stage6_count':len(projected),'stage6_map_sha256':manifest(projected),'source_only_count':len(parent),'source_only_map_sha256':manifest(parent),'full_count':len(hashes),'full_map_sha256':manifest(hashes),'source_delta_sha256':'0d6856fc68d9ca791f4b1ece2221e25de8ff570f32b6971981d862688ef9862b','activation_delta_sha256':'71ddb869b8c43c2b4caf11a33ef40a7dfe1cb70137c81ad17538e50835ea0bde','restored_modified_count':2,'excluded_source_added_count':7,'excluded_activation_added_count':2},sort_keys=True))
+          PYEXACT
+          echo 'b94e81ca3a22d1041548287bd9c5b8c6250016044cbf8e3941ea07b33138aae7  bob-android/src/pl/localagent/ai/ResearchTrace068.java' | sha256sum -c - | tee -a result/source-proof.txt
+          echo '9d8e985eeabafba6e7eb2758c1356ffd2b07b739b8e8b9122027daeef57782fe  bob-python/research_trace068.py' | sha256sum -c - | tee -a result/source-proof.txt
+          echo '5f52c223d9ac17f23138a586438cc94b2c7baf8efc9499feaa2509efb6076bd1  qa-work/certainty074/CertaintyNativeProbe074.java' | sha256sum -c - | tee -a result/source-proof.txt
+          echo '4680848c8fe4533347059affc0608dd269557d2e25c697028dc70c1d1c6da407  qa-work/certainty074/android074.py' | sha256sum -c - | tee -a result/source-proof.txt
+          echo 'b7e960c8d0091ae700da7b320c8081ee620377f67d6b77762034cba293c18fe2  qa-work/certainty074/cases.json' | sha256sum -c - | tee -a result/source-proof.txt
+          echo 'ca6106745f1f1b17d4aa75c769fc14e83e36eda343c3ccd62912f0aba859d2cc  qa-work/certainty074/fixture074.py' | sha256sum -c - | tee -a result/source-proof.txt
+          echo 'a9a9c117c4c66f5f5bab1475cf0eb01aca18be3bd562607a1e6bf0e4d249998e  qa-work/certainty074/host074.py' | sha256sum -c - | tee -a result/source-proof.txt
+          echo '5346a8e4c9ed87dbdf0cceabdb53758406afea6a9bcaca23f392a4ce66ed52a4  qa-work/certainty074/inject074.py' | sha256sum -c - | tee -a result/source-proof.txt
+          echo '77cc23f97b05f75f1a2aced89f84d0934acfe440e65a20ce3c0b69433fe83911  qa-work/certainty074/windows074.py' | sha256sum -c - | tee -a result/source-proof.txt
+          echo 'a4399cdc8220f872d4fe27d9c44e13901164e77e7d0276a637439fa2fa1abe94  qa-work/pracus-certainty074-QA.txt' | sha256sum -c - | tee -a result/source-proof.txt
+          test -n "${RUNNER_TEMP:-}" && test "$RUNNER_TEMP" != / && test -d "$RUNNER_TEMP"
+          build="$RUNNER_TEMP/certainty074-build"
+          test ! -e "$build" && test ! -L "$build"
+          mkdir "$build"
+          mkdir -p result/native-runtime
+          printf 'certainty074-build-owned\n' > result/native-runtime/build-owner.txt
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$build/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$build/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$build/cmdline-tools.zip" -d "$build/bob-tools"
+            tool="$build/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          archive="$build/manifold-3d-4.0.0.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$build/final-geometry-assets" "$PWD" | tee result/geometry-assets.log
+          printf 'Synthetic localhost lower injection only\n' | tee result/qa-injections.txt
+          sha256sum bob-android/src/pl/localagent/ai/{PublicWeb,PublicSearchTransport071,ResearchTrace068}.java | tee -a result/qa-injections.txt
+          BOB_DISPOSABLE_HISTORY=1 python3 qa-work/certainty074/inject074.py --test-only
+          sha256sum bob-android/src/pl/localagent/ai/{PublicWeb,PublicSearchTransport071,ResearchTrace068}.java | tee -a result/qa-injections.txt
+          cd bob-android
+          # Update version metadata only in disposable emulator build.
+          test "$(grep -o 'versionCode="50"' AndroidManifest.xml | wc -l)" = 1
+          test "$(grep -o 'versionName="0.50"' AndroidManifest.xml | wc -l)" = 1
+          sed -i 's/versionCode="50"/versionCode="74"/;s/versionName="0.50"/versionName="0.74"/' AndroidManifest.xml
+          grep -q 'versionCode="74"' AndroidManifest.xml
+          grep -q 'versionName="0.74"' AndroidManifest.xml
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' AndroidManifest.xml
+          mkdir -p result ../result
+          git diff --stat | tee -a ../result/qa-injections.txt
+          sha256sum AndroidManifest.xml src/pl/localagent/ai/MainActivity.java | tee -a ../result/qa-injections.txt
+          bash build-unsigned.sh > "$build/bob-build.log" 2>&1 || { cp "$build/bob-build.log" ../result/; tail -100 "$build/bob-build.log"; exit 1; }
+          ephemeral=$(openssl rand -hex 18)
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$build/ephemeral-qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$build/ephemeral-qa.p12" --ks-pass pass:"$ephemeral" --ks-key-alias qa --out "$build/QA-ONLY.apk" Bob-AI-unsigned.apk
+          rm -f "$build/ephemeral-qa.p12"
+          cd ..
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$build/QA-ONLY.apk"
+          sha256sum "$build/QA-ONLY.apk" > result/qa-apk-proof.txt
+          python3 - "$build/QA-ONLY.apk" <<'PYGEOMETRY' | tee result/geometry-apk-assets.txt
+          import hashlib,json,zipfile,sys
+          from pathlib import Path
+          m=json.loads(Path('qa-work/geometry070/asset-manifest.json').read_text())['android']
+          with zipfile.ZipFile(sys.argv[1]) as z:
+           for n,h in m.items():
+            if n.startswith('geometry070/'):
+             b=z.read('assets/'+n);assert hashlib.sha256(b).hexdigest()==h,n
+             print(n,h,len(b))
+          PYGEOMETRY
+      - name: Actual API35 certainty and current source provenance UI
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          proof="$PWD/result"
+          build="$RUNNER_TEMP/certainty074-build"
+          test -d "$build" && test ! -L "$build"
+          cp "$build/bob-build.log" "$proof/"
+          mkdir -p "$proof/native-runtime"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/certainty074-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/certainty074-android-avd"
+          test ! -e "$ANDROID_USER_HOME" && test ! -L "$ANDROID_USER_HOME" && test ! -e "$ANDROID_AVD_HOME" && test ! -L "$ANDROID_AVD_HOME"
+          test ! -e "$RUNNER_TEMP/certainty074-emulator.log" && test ! -L "$RUNNER_TEMP/certainty074-emulator.log"
+          serial=emulator-5554
+          devices="$(timeout 20 adb devices)"
+          test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          printf 'certainty074-guest-scratch-owned\n' > "$proof/native-runtime/guest-scratch-owner.txt"
+          echo 'no' | avdmanager create avd --force -n bobcertaintyqa -p "$ANDROID_AVD_HOME/bobcertaintyqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          test -f "$ANDROID_AVD_HOME/bobcertaintyqa.ini"
+          emulator -list-avds | grep -Fx bobcertaintyqa
+          # Recheck sole-device boundary immediately before launch as well.
+          devices="$(timeout 20 adb devices)"
+          test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"
+          export ANDROID_SERIAL="$serial"
+          setsid emulator -avd bobcertaintyqa -port 5554 -memory 4096 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/certainty074-emulator.log" 2>&1 &
+          ep=$!
+          owned=0
+          guest_identity() {
+            local name
+            name="$(timeout 20 adb -s "$serial" emu avd name | tr -d '\r')" || return 1
+            test "$name" = "$(printf 'bobcertaintyqa\nOK')"
+          }
+          guest_stopped() {
+            local devices processes
+            devices="$(timeout 10 adb devices)" || return 2
+            processes="$(ps -eo pgid=,stat=)" || return 2
+            if printf '%s\n' "$devices" | awk -v target="$serial" 'NR>1 && $1==target{found=1} END{exit !found}'; then return 1; fi
+            if printf '%s\n' "$processes" | awk -v target="$ep" '$1==target && $2 !~ /^Z/{found=1} END{exit !found}'; then return 1; fi
+            if kill -0 "$ep" 2>/dev/null; then return 1; fi
+            return 0
+          }
+          cleanup_guest() {
+            local prior=$? code=0 requested=0 stopped=0 wait_status=0 test_status=0
+            trap - EXIT
+            if [ "$owned" != 1 ] || [ "$serial" != emulator-5554 ] || [ "${ANDROID_SERIAL:-}" != "$serial" ] || [ "$ANDROID_USER_HOME" != "$RUNNER_TEMP/certainty074-android-user" ] || [ "$ANDROID_AVD_HOME" != "$RUNNER_TEMP/certainty074-android-avd" ]; then
+              echo 'HOLD: no confirmed owned emulator process group' >&2
+              code=1
+            elif guest_stopped; then
+              stopped=1
+            elif guest_identity && ps -eo pgid=,stat= | awk -v target="$ep" '$1==target && $2 !~ /^Z/{found=1} END{exit !found}'; then
+              # This is the exact launched serial and AVD, never bare adb emu kill.
+              if timeout 20 adb -s "$serial" emu kill; then requested=1; else code=1; fi
+            else
+              echo 'HOLD: own emulator identity unavailable; no unscoped kill' >&2
+              code=1
+            fi
+            if [ "$code" = 0 ] && [ "$stopped" = 0 ]; then
+              for i in $(seq 1 60); do
+                if guest_stopped; then stopped=1; break; else test_status=$?; fi
+                if [ "$test_status" != 1 ]; then code=1; break; fi
+                sleep 1
+              done
+            fi
+            if [ "$stopped" != 1 ]; then code=1; fi
+            if [ "$code" = 0 ]; then
+              # Reap exactly the launched child; require clean wait=0 for this gate.
+              if wait "$ep"; then wait_status=0; else wait_status=$?; fi
+              if [ "$wait_status" != 0 ]; then code=1; fi
+            fi
+            if ! tail -100 "$RUNNER_TEMP/certainty074-emulator.log" > "$proof/emulator.log"; then code=1; fi
+            if [ "$code" = 0 ]; then
+              if [ "$ANDROID_USER_HOME" != "$RUNNER_TEMP/certainty074-android-user" ] || [ "$ANDROID_AVD_HOME" != "$RUNNER_TEMP/certainty074-android-avd" ]; then code=1
+              elif ! guest_stopped; then code=1
+              elif ! rm -rf -- "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"; then code=1
+              elif [ -e "$ANDROID_USER_HOME" ] || [ -L "$ANDROID_USER_HOME" ] || [ -e "$ANDROID_AVD_HOME" ] || [ -L "$ANDROID_AVD_HOME" ]; then code=1
+              fi
+            fi
+            if [ "$code" = 0 ]; then
+              printf 'PASS exact own emulator serial %s process group %s exited and reaped (wait=%s), disposable guest paths absent\n' "$serial" "$ep" "$wait_status" > "$proof/native-runtime/cleanup.txt"
+              cat "$proof/native-runtime/cleanup.txt"
+            else
+              echo 'HOLD: scoped emulator cleanup not confirmed' >&2
+            fi
+            if [ "$prior" != 0 ]; then exit "$prior"; fi
+            exit "$code"
+          }
+          trap cleanup_guest EXIT
+          for i in $(seq 1 40); do
+            pg="$(ps -o pgid= -p "$ep" | tr -d ' ')" || pg=''
+            if [ "$pg" = "$ep" ]; then owned=1; break; fi
+            sleep .1
+          done
+          test "$owned" = 1
+          timeout 150 adb -s "$serial" wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial"
+          devices="$(timeout 20 adb devices)"
+          test "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')" = "$serial"
+          guest_identity
+          adb -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r' | tee "$proof/native-runtime/api.txt"
+          adb -s "$serial" shell getprop ro.product.cpu.abi | tr -d '\r' | tee "$proof/native-runtime/abi.txt"
+          grep -qx 35 "$proof/native-runtime/api.txt"; grep -qx x86_64 "$proof/native-runtime/abi.txt"
+          adb -s "$serial" shell input keyevent 82
+          sleep 12
+          adb -s "$serial" shell settings put global window_animation_scale 0
+          adb -s "$serial" shell settings put global transition_animation_scale 0
+          adb -s "$serial" shell settings put global animator_duration_scale 0
+          if adb -s "$serial" shell pm path pl.localagent.ai.bob | grep -q '^package:'; then echo 'HOLD unexpected preexisting app'; exit 1; fi
+          adb -s "$serial" install "$build/QA-ONLY.apk"
+          export BOB_DISPOSABLE_HISTORY=1
+          test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial"
+          adb -s "$serial" shell pm clear pl.localagent.ai.bob | grep -q Success
+          adb -s "$serial" logcat -c
+          export PYTHONPATH="$PWD/qa-work:$PWD/qa-work/certainty074"
+          set +e
+          python3 qa-work/certainty074/android074.py 2>&1 | tee result/ui.txt
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [[ "$rc" = 0 ]]; then
+            grep -q '^PASS actual Android UI certainty source continuity five exact bindings, metadata-only hold, unrelated task/history reset, 10 synthetic GET and local zero.' result/ui.txt || rc=1
+            if [[ -f result/certainty074-evidence.txt && -f result/certainty074-trace.txt ]]; then
+              cp result/certainty074-evidence.txt result/native-runtime/certainty074-evidence.txt
+              cp result/certainty074-trace.txt result/native-runtime/certainty074-trace.txt
+            else rc=1; fi
+          fi
+          adb -s "$serial" logcat -d -s AndroidRuntime:E > result/android-runtime.log || true
+          echo "certainty074 ui=$rc" | tee result/status.txt
+          test "$rc" = 0
+          adb -s "$serial" uninstall pl.localagent.ai.bob | grep -q '^Success'
+      - name: Confirm scoped Android guest and scratch cleanup
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          proof="$PWD/result"
+          mkdir -p "$proof/native-runtime"
+          test -n "${RUNNER_TEMP:-}" && test "$RUNNER_TEMP" != / && test -d "$RUNNER_TEMP"
+          for name in certainty074-android-user certainty074-android-avd; do
+            test ! -e "$RUNNER_TEMP/$name" && test ! -L "$RUNNER_TEMP/$name"
+          done
+          if [ -f "$proof/status.txt" ]; then
+            grep -q '^PASS exact own emulator serial emulator-5554 process group .* exited and reaped (wait=0), disposable guest paths absent$' "$proof/native-runtime/cleanup.txt"
+          fi
+          build="$RUNNER_TEMP/certainty074-build"
+          test ! -L "$build"
+          if [ -e "$build" ]; then
+            grep -qx 'certainty074-build-owned' "$proof/native-runtime/build-owner.txt"
+            rm -rf -- "$build"
+          fi
+          test ! -e "$build" && test ! -L "$build"
+          emulog="$RUNNER_TEMP/certainty074-emulator.log"
+          test ! -L "$emulog"
+          if [ -e "$emulog" ]; then
+            grep -qx 'certainty074-guest-scratch-owned' "$proof/native-runtime/guest-scratch-owner.txt"
+            grep -q '^PASS exact own emulator serial emulator-5554 process group .* exited and reaped (wait=0), disposable guest paths absent$' "$proof/native-runtime/cleanup.txt"
+            rm -- "$emulog"
+          fi
+          test ! -e "$emulog" && test ! -L "$emulog"
+          printf 'PASS exact certainty074 disposable build and guest scratch paths absent; owned guest reaped wait=0 required for UI proof.\n' > "$proof/native-runtime/scratch-cleanup.txt"
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result
+  windows:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-certainty-074' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Exact source, actual host retrieval and actual Windows Chromium chat continuity
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Force result | Out-Null
+          $proof=(Resolve-Path result).Path
+          $parent='f8aee3413a18fb3bbdd12e4da118ba8af3963ce4'
+          $tree='3cc336525442c7bf4588c7fbb42bf0064d50a4e1'
+          git rev-parse HEAD | Tee-Object "$proof/source.txt"
+          git rev-parse 'HEAD^' | Tee-Object "$proof/source-parent.txt"
+          $exactRoot="$env:RUNNER_TEMP/bob-certainty074-exact"
+          $browserRoot="$env:RUNNER_TEMP/bob-certainty074-browser"
+          if ((Get-Item -LiteralPath $exactRoot -Force -ErrorAction SilentlyContinue) -or (Get-Item -LiteralPath $browserRoot -Force -ErrorAction SilentlyContinue)) { throw 'reviewed disposable paths must be absent' }
+          New-Item -ItemType Directory -Force "$proof/cleanup" | Out-Null
+          'certainty074-Windows-scratch-owned' | Set-Content -Encoding utf8 "$proof/cleanup/owned-scratch.txt"
+          python -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          @'
+          import hashlib,json,pathlib,re,subprocess,sys
+          repo,source,event,head,expected_parent,expected_tree=sys.argv[1:]
+          def git(*a):return subprocess.check_output(['git','-C',repo,*a],timeout=90)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def need(x,msg):
+           if not x:raise RuntimeError(msg)
+          need(re.fullmatch('[a-f0-9]{40}',expected_parent) and re.fullmatch('[a-f0-9]{40}',expected_tree),'unbound reviewed source-only parent')
+          need(json.loads(pathlib.Path(event).read_text(encoding='utf-8-sig'))['before']==expected_parent,'event parent mismatch')
+          need(git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()==expected_parent and git('rev-parse',expected_parent+'^{tree}').decode().strip()==expected_tree,'activation source-only parent/tree mismatch')
+          need(git('rev-parse','HEAD^^').decode().strip()=='bb9a813e7617f70026051bad1a55baf434d5a2d0' and git('rev-parse','bb9a813e7617f70026051bad1a55baf434d5a2d0^{tree}').decode().strip()=='5301889ce5331c47d252d31ec7c0ce3e9627e6c3','exact released stage6 source mismatch')
+          def delta(before,after,expected):
+           b=git('diff','--no-renames','--name-status','-z',before,after)
+           need(sha(b)==expected,'exact status/path delta mismatch')
+           x=b.split(b'\0');need(x[-1]==b'' and len(x)%2==1,'malformed delta')
+           rows={x[i+1].decode('utf-8','strict'):x[i].decode('ascii','strict') for i in range(0,len(x)-1,2)}
+           need(len(rows)==(len(x)-1)//2,'duplicate delta path')
+           return rows
+          a=delta('HEAD^','HEAD','71ddb869b8c43c2b4caf11a33ef40a7dfe1cb70137c81ad17538e50835ea0bde')
+          need(a=={'.github/workflows/bob-certainty074-QA.yml': 'A', 'qa-work/pracus-certainty074-QA.txt': 'A'},'two activation A only')
+          s=delta('HEAD^^','HEAD^','0d6856fc68d9ca791f4b1ece2221e25de8ff570f32b6971981d862688ef9862b')
+          expected_modified={'bob-android/src/pl/localagent/ai/ResearchTrace068.java': ('aded7c906fd5e2652b025eb0eaa51a83dd135d70f2aae678fcb6e321e9afdaaf', 'b94e81ca3a22d1041548287bd9c5b8c6250016044cbf8e3941ea07b33138aae7'), 'bob-python/research_trace068.py': ('842dce470b3dae2d2f093c6ea75ff18d9d8fc646daa2046c264dc6db989db4e2', '9d8e985eeabafba6e7eb2758c1356ffd2b07b739b8e8b9122027daeef57782fe')}
+          expected_added=['qa-work/certainty074/CertaintyNativeProbe074.java', 'qa-work/certainty074/android074.py', 'qa-work/certainty074/cases.json', 'qa-work/certainty074/fixture074.py', 'qa-work/certainty074/host074.py', 'qa-work/certainty074/inject074.py', 'qa-work/certainty074/windows074.py']
+          need(s=={**{k:'M' for k in expected_modified},**{k:'A' for k in expected_added}},'exact source-only 2M+7A')
+          base=pathlib.Path(source).resolve(strict=True);hashes={}
+          for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+           if not row:continue
+           info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+           need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+           f=base.joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and name not in hashes,'exact regular source file needed')
+           b=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(b)).encode('ascii')+b'\0'+b).hexdigest()==oid,'source blob mismatch: '+name);hashes[name]=sha(b)
+          def manifest(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+          need(len(hashes)==5419 and set(a).issubset(hashes) and set(s).issubset(hashes),'full source count')
+          parent={k:v for k,v in hashes.items() if k not in a}
+          need(len(parent)==5417 and manifest(parent)=='1b6473ee4470e9d48cfbac8b768b77ff63dafb4c45a3e0eeeed8db07528e5ca6','exact source-only parent projection')
+          projected={k:v for k,v in parent.items() if k not in s}
+          for k,(before,after) in expected_modified.items():
+           need(parent[k]==after,'reviewed modified-after SHA mismatch: '+k)
+           original=git('cat-file','blob','HEAD^^:'+k);need(sha(original)==before,'reviewed modified-before SHA mismatch: '+k);projected[k]=before
+          need(len(projected)==5410 and manifest(projected)=='e6a9a164e102ab89b9240a482740230324daab0e3262e1bbd40d9a8d468d6393','restored exact released stage6 projection')
+          print(json.dumps({'status':'PASS_EXACT_SOURCE_PROJECTION','head':head,'parent':expected_parent,'parent_tree':expected_tree,'stage6_count':len(projected),'stage6_map_sha256':manifest(projected),'source_only_count':len(parent),'source_only_map_sha256':manifest(parent),'full_count':len(hashes),'full_map_sha256':manifest(hashes),'source_delta_sha256':'0d6856fc68d9ca791f4b1ece2221e25de8ff570f32b6971981d862688ef9862b','activation_delta_sha256':'71ddb869b8c43c2b4caf11a33ef40a7dfe1cb70137c81ad17538e50835ea0bde','restored_modified_count':2,'excluded_source_added_count':7,'excluded_activation_added_count':2},sort_keys=True))
+          '@ | python - "$PWD" $exactRoot $env:GITHUB_EVENT_PATH $env:GITHUB_SHA $parent $tree | Tee-Object "$proof/source-proof.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/ResearchTrace068.java").Hash.ToLowerInvariant() -ne 'b94e81ca3a22d1041548287bd9c5b8c6250016044cbf8e3941ea07b33138aae7') { throw 'source pin mismatch bob-android/src/pl/localagent/ai/ResearchTrace068.java' }
+          if ((Get-FileHash "$exactRoot/bob-python/research_trace068.py").Hash.ToLowerInvariant() -ne '9d8e985eeabafba6e7eb2758c1356ffd2b07b739b8e8b9122027daeef57782fe') { throw 'source pin mismatch bob-python/research_trace068.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/certainty074/CertaintyNativeProbe074.java").Hash.ToLowerInvariant() -ne '5f52c223d9ac17f23138a586438cc94b2c7baf8efc9499feaa2509efb6076bd1') { throw 'source pin mismatch qa-work/certainty074/CertaintyNativeProbe074.java' }
+          if ((Get-FileHash "$exactRoot/qa-work/certainty074/android074.py").Hash.ToLowerInvariant() -ne '4680848c8fe4533347059affc0608dd269557d2e25c697028dc70c1d1c6da407') { throw 'source pin mismatch qa-work/certainty074/android074.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/certainty074/cases.json").Hash.ToLowerInvariant() -ne 'b7e960c8d0091ae700da7b320c8081ee620377f67d6b77762034cba293c18fe2') { throw 'source pin mismatch qa-work/certainty074/cases.json' }
+          if ((Get-FileHash "$exactRoot/qa-work/certainty074/fixture074.py").Hash.ToLowerInvariant() -ne 'ca6106745f1f1b17d4aa75c769fc14e83e36eda343c3ccd62912f0aba859d2cc') { throw 'source pin mismatch qa-work/certainty074/fixture074.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/certainty074/host074.py").Hash.ToLowerInvariant() -ne 'a9a9c117c4c66f5f5bab1475cf0eb01aca18be3bd562607a1e6bf0e4d249998e') { throw 'source pin mismatch qa-work/certainty074/host074.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/certainty074/inject074.py").Hash.ToLowerInvariant() -ne '5346a8e4c9ed87dbdf0cceabdb53758406afea6a9bcaca23f392a4ce66ed52a4') { throw 'source pin mismatch qa-work/certainty074/inject074.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/certainty074/windows074.py").Hash.ToLowerInvariant() -ne '77cc23f97b05f75f1a2aced89f84d0934acfe440e65a20ce3c0b69433fe83911') { throw 'source pin mismatch qa-work/certainty074/windows074.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/pracus-certainty074-QA.txt").Hash.ToLowerInvariant() -ne 'a4399cdc8220f872d4fe27d9c44e13901164e77e7d0276a637439fa2fa1abe94') { throw 'source pin mismatch qa-work/pracus-certainty074-QA.txt' }
+          Set-Location $exactRoot
+          $env:PYTHONPATH="$exactRoot/bob-python;$exactRoot/qa-work/certainty074"
+          New-Item -ItemType Directory -Force "$proof/host","$proof/browser" | Out-Null
+          python -B qa-work/certainty074/host074.py | Tee-Object "$proof/host/ui.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:PLAYWRIGHT_BROWSERS_PATH="$env:RUNNER_TEMP/bob-certainty074-browser"
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B qa-work/certainty074/windows074.py --proof-dir "$proof/browser" | Tee-Object "$proof/browser/ui.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path "$proof/browser/ui.txt" -SimpleMatch 'PASS actual Windows Chromium UI certainty source continuity five exact bindings, metadata-only hold, unrelated task/history reset, 10 synthetic GET and local zero.')) { throw 'actual browser proof absent' }
+          "certainty074 host=0 chromium=0" | Tee-Object "$proof/status.txt"
+      - name: Confirm exact Windows disposable source and browser scratch cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $proof=Join-Path $PWD 'result/cleanup'
+          New-Item -ItemType Directory -Force $proof | Out-Null
+          if (-not $env:RUNNER_TEMP -or -not (Test-Path -LiteralPath $env:RUNNER_TEMP -PathType Container)) { throw 'runner temp unavailable' }
+          $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+          if ($runner -eq [System.IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+          foreach ($name in @('bob-certainty074-exact','bob-certainty074-browser')) {
+            $path=Join-Path $runner $name
+            $item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+            if ($item) {
+              if (-not (Test-Path -LiteralPath "$proof/owned-scratch.txt" -PathType Leaf) -or (Get-Content -LiteralPath "$proof/owned-scratch.txt" -Raw).Trim() -cne 'certainty074-Windows-scratch-owned') { throw 'no prior fresh path ownership proof; leave path unchanged' }
+              if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'unexpected reparse point' }
+              if (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1) { throw 'unexpected nested reparse point' }
+              Remove-Item -LiteralPath $path -Recurse -Force
+            }
+            if (Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+          }
+          'PASS exact certainty074 Windows materialized source and browser scratch absent.' | Set-Content -Encoding utf8 "$proof/ui-result.log"
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result
