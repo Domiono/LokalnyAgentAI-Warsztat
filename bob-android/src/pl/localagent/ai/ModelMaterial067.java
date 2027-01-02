@@ -46,6 +46,13 @@ final class ModelMaterial067 {
   if(materials.size()!=1||kinds.size()>1||colors.size()>1||kinds.isEmpty()&&!pronoun)return bad();
   c.surface=materials.iterator().next();if(c.surface.equals(c.alt))return bad();c.kind=kinds.isEmpty()?null:kinds.iterator().next();return c;
  }
+ static boolean ownsFailedCreation(String text,Cmd c){
+  if(c==null||!c.bad||!"model3d".equals(CreativeIntent.explicit(text)))return true;
+  String body=CreativeIntent.creationTail(TemplatePreset.normalized(text));if(body==null)return true;
+  Matcher words=Pattern.compile("\\b\\w+\\b").matcher(body);
+  while(words.find()){String w=words.group();if(TemplatePreset.nounKind(w)!=null||Arrays.asList("je","go","ja").contains(w))return true;}
+  return false;
+ }
  static boolean starts(String name,String... prefixes){for(String p:prefixes)if(name.startsWith(p))return true;return false;}
  static boolean roleMatch(String kind,String name,String role){
   switch(role){

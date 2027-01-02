@@ -7,8 +7,10 @@ from natural_chat import fold,writing_followup
 KEY="unmet_goal073"
 KIND="interrupted_generation"
 NEEDS="needs_design"
+CHOICE="needs_choice"
 NOTICE='Nie powstał model 3D. Ten profil używa gotowych szablonów; ten model wymaga dalszego dopracowania. Możesz ręcznie ułożyć bryły i wymiary w lokalnym Warsztacie 3D (test); nie uruchamiam go bez nowego wyboru.'
 MISSING="Nie mam potwierdzonego wykonania tego zadania. Podaj wprost, co mam kontynuować; niczego nie uruchomiłem."
+ADVISORY_KIND="Czy chodzi Ci o przygotowanie modelu 3D? Doprecyzuj oczekiwany efekt. Nie uruchomiłem generatora."
 
 # Generic continuation speech act with no new subject, not a task classifier.
 _BARE=re.compile(r"^(?:(?:a|no|to|teraz|prosze|jeszcze|dobrze)[ ,]+){0,4}(?:dopracuj|kontynuuj|rozwin|popraw|sprobuj(?: ponownie| jeszcze raz)?|wznow|co dalej)(?: to)?$")
@@ -20,9 +22,9 @@ def continuation(text):
 
 def sha(s):return hashlib.sha256(s.encode("utf-8")).hexdigest()
 def safe(s):return type(s) is str and 0<len(s)<=300 and not sensitive(s) and scrub(s)==s and all(ord(c)>=32 and not 0xd800<=ord(c)<=0xdfff for c in s)
-def mark(project,text,root=None,depth=0):
+def mark(project,text,root=None,depth=0,status=NEEDS):
     if not safe(text):return {"kind":KIND}
-    return {"kind":KIND,KEY:{"project":project,"goal_sha":root or sha(text),"turn_sha":sha(text),"status":NEEDS,"depth":depth}}
+    return {"kind":KIND,KEY:{"project":project,"goal_sha":root or sha(text),"turn_sha":sha(text),"status":status,"depth":depth}}
 def rows(chat):
     result=[]
     for role,content,reset,detail in chat.db.execute("SELECT m.role,m.content,m.context_reset,a.detail FROM chat_messages m LEFT JOIN chat_anchors a ON a.message_id=m.id ORDER BY m.id DESC LIMIT 12").fetchall()[::-1]:
@@ -53,6 +55,43 @@ def quoted_antecedent(anchor,text):
     if EXTERNAL.search(t):return False
     from conversation_failure070 import unresolved_reference
     return not unresolved_reference(m[1]+" "+tail)
+def review_response(goal):
+    return "Ostatnie niezakończone polecenie: „"+goal+"”. Nie powstał model 3D. Czy nowa wiadomość dotyczy tego zadania, czy rozpoczynamy inne? Niczego nie uruchomiłem."
+
+def verified_goal(history,project):
+    """Only exact adjacent host-produced no-output receipts, never model inference."""
+    if len(history)<2 or history[-1].get("context_reset"):return None
+    latest=history[-1].get("anchor")
+    if type(latest) is not dict or KEY not in latest:return None
+    prior=latest[KEY]
+    if type(prior) is not dict or set(prior)!={"project","goal_sha","turn_sha","status","depth"} or prior["status"] not in (NEEDS,CHOICE) or prior["project"]!=project or type(prior["depth"]) is not int or not 0<=prior["depth"]<=4:return None
+    depth=prior["depth"];root=prior["goal_sha"];chain=[]
+    for i in range(depth+1):
+        j=len(history)-2*(depth-i+1)
+        if j<0:return None
+        u,a=history[j:j+2]
+        if u.get("role")!="user" or a.get("role")!="assistant" or u.get("context_reset") or a.get("context_reset") or not safe(u.get("content")):return None
+        marker=a.get("anchor")
+        status=marker.get(KEY,{}).get("status") if isinstance(marker,dict) and isinstance(marker.get(KEY),dict) else None
+        if status not in (NEEDS,CHOICE) or marker!=mark(project,u["content"],root,i,status):return None
+        if i==0:
+            goal=u["content"]
+            if status!=NEEDS or sha(goal)!=root or a.get("content")!=NOTICE:return None
+        else:
+            if status==NEEDS:
+                if chain[-1]==CHOICE or not reference(u["content"]) or a.get("content")!=response(goal,u["content"]):return None
+            elif a.get("content")!=review_response(goal):return None
+        chain.append(status)
+    return goal,root,depth,chain[-1]
+
+def review(history,project,text):
+    """Host adjudicated ambiguity only. Does not accept the correction or authorize execution."""
+    if not safe(text):return None
+    bound=verified_goal(history,project)
+    if bound is None:return None
+    goal,root,depth,status=bound
+    return review_response(goal),mark(project,text,root,depth+1,CHOICE) if depth<4 else {"kind":KIND}
+
 def resolve(history,project,text):
     if not reference(text):return None
     if not history or history[-1].get("context_reset"):
@@ -60,22 +99,8 @@ def resolve(history,project,text):
     if len(history)<2:return None
     latest=history[-1].get("anchor")
     if type(latest) is not dict or KEY not in latest:return None
-    prior=latest[KEY]
-    if type(prior) is not dict or set(prior)!={"project","goal_sha","turn_sha","status","depth"} or prior["status"]!=NEEDS or prior["project"]!=project or type(prior["depth"]) is not int or not 0<=prior["depth"]<=4:return (MISSING,{"kind":KIND})
-    depth=prior["depth"];root=prior["goal_sha"];replies=[]
-    for i in range(depth,-1,-1):
-        j=len(history)-2*(depth-i+1)
-        if j<0:return (MISSING,{"kind":KIND})
-        u,a=history[j:j+2]
-        if u.get("role")!="user" or a.get("role")!="assistant" or u.get("context_reset") or a.get("context_reset") or not safe(u.get("content")):return (MISSING,{"kind":KIND})
-        expected=mark(project,u["content"],root,i)
-        if a.get("anchor")!=expected:return (MISSING,{"kind":KIND})
-        if i and not reference(u["content"]):return (MISSING,{"kind":KIND})
-        if i:replies.append((u["content"],a.get("content")))
-        if i==0:
-            if sha(u["content"])!=root or a.get("content")!=NOTICE:return (MISSING,{"kind":KIND})
-            answer=response(u["content"],text)
-            if any(old!=response(u["content"],q) for q,old in replies):return (MISSING,{"kind":KIND})
-            if depth>=4:return (answer,{"kind":KIND})
-            return (answer,mark(project,text,root,depth+1))
-    return (MISSING,{"kind":KIND})
+    bound=verified_goal(history,project)
+    if bound is None:return (MISSING,{"kind":KIND})
+    goal,root,depth,status=bound
+    if status==CHOICE:return review(history,project,text) or (MISSING,{"kind":KIND})
+    return response(goal,text),mark(project,text,root,depth+1) if depth<4 else {"kind":KIND}
