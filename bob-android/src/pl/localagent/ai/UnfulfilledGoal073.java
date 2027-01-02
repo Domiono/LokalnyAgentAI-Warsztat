@@ -5,7 +5,7 @@ import java.util.regex.Pattern;
 import org.json.*;
 /** Exact adjacent unfulfilled-goal continuity. No model/tool/replay authority. */
 final class UnfulfilledGoal073{
- static final String KEY="unmet_goal073", KIND="interrupted_generation", NEEDS="needs_design", CHOICE="needs_choice";
+ static final String KEY="unmet_goal073", KIND="interrupted_generation", NEEDS="needs_design", CHOICE="needs_choice", STATUS="idle_status077";
  static final String DECISION="unmet_choice075",DISCARDED="discarded";
  static final String SELECTED_NOTICE="Wybrano dalszy ciąg tego niezrealizowanego celu. Nie powstał model ani nie uruchomiono narzędzia.";
  static final String DISCARDED_NOTICE="Zakończono niezrealizowany cel. Historia pozostała; niczego nie uruchomiono ani nie usunięto.";
@@ -49,6 +49,7 @@ final class UnfulfilledGoal073{
   for(String k:new String[]{"project","goal_sha","turn_sha","status"})if(!(x.opt(k) instanceof String)||!x.optString(k).equals(y.optString(k)))return false;
   return x.opt("depth") instanceof Integer&&x.optInt("depth")==y.optInt("depth");
  }
+ static String statusResponse(String goal){return TaskStatus067.IDLE+"\nOstatnie niezakończone polecenie: „"+goal+"”. Nie powstał model 3D. Niczego nie uruchomiłem.";}
  static String reviewResponse(String goal){return "Ostatnie niezakończone polecenie: „"+goal+"”. Nie powstał model 3D. Czy nowa wiadomość dotyczy tego zadania, czy rozpoczynamy inne? Niczego nie uruchomiłem.";}
  static JSONObject decidedMarker(JSONObject base,String action)throws Exception{
   if(base==null||base.length()!=2||!KIND.equals(base.optString("kind"))||base.optJSONObject(KEY)==null||!CHOICE.equals(base.optJSONObject(KEY).optString("status"))||(!"continue".equals(action)&&!"discard".equals(action)))return null;
@@ -65,7 +66,7 @@ final class UnfulfilledGoal073{
   JSONObject latest=latestRow.optJSONObject("anchor"),prior=latest==null?null:latest.optJSONObject(KEY);
   if(prior==null||prior.length()!=5||!(prior.opt("depth") instanceof Integer)||!project.equals(prior.optString("project")))return null;
   String state=prior.optString("status");
-  if(!NEEDS.equals(state)&&!CHOICE.equals(state))return null;
+  if(!NEEDS.equals(state)&&!CHOICE.equals(state)&&!STATUS.equals(state))return null;
   int depth=prior.optInt("depth",-1);if(depth<0||depth>4)return null;
   String root=prior.optString("goal_sha"),goal=null,lastState=null,lastAction=null,current=null;
   java.util.List<String> confirmed=new java.util.ArrayList<>();
@@ -76,7 +77,7 @@ final class UnfulfilledGoal073{
    String turn=u.optString("content");current=turn;
    JSONObject marker=a.optJSONObject("anchor"),meta=marker==null?null:marker.optJSONObject(KEY);
    String rowState=meta==null?"":meta.optString("status");
-   if(!NEEDS.equals(rowState)&&!CHOICE.equals(rowState))return null;
+   if(!NEEDS.equals(rowState)&&!CHOICE.equals(rowState)&&!STATUS.equals(rowState))return null;
    JSONObject base=mark(project,turn,root,i,rowState);String action=null;
    if(!exact(marker,base)){
     JSONObject side=marker==null?null:marker.optJSONObject(DECISION);
@@ -89,10 +90,12 @@ final class UnfulfilledGoal073{
    if(i==0){goal=turn;if(!NEEDS.equals(rowState)||!sha(goal).equals(root)||!NOTICE.equals(a.optString("content")))return null;}
    else if(NEEDS.equals(rowState)){
     if(CHOICE.equals(lastState)||!reference(turn)||!response(goal,turn).equals(a.optString("content")))return null;
+   }else if(STATUS.equals(rowState)){
+    if(!NEEDS.equals(lastState)||!TaskStatus067.request(turn)||!statusResponse(goal).equals(a.optString("content")))return null;
    }else if(!reviewResponse(goal).equals(a.optString("content")))return null;
    if("continue".equals(action)){confirmed.add(turn);lastState=NEEDS;}
    else if("discard".equals(action))lastState=DISCARDED;
-   else lastState=rowState;
+   else lastState=STATUS.equals(rowState)?NEEDS:rowState;
    lastAction=action;
   }
   return new Bound(goal,root,depth,lastState,confirmed,lastAction,current);

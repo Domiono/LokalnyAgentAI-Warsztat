@@ -8,6 +8,7 @@ KEY="unmet_goal073"
 KIND="interrupted_generation"
 NEEDS="needs_design"
 CHOICE="needs_choice"
+STATUS="idle_status077"
 DECISION="unmet_choice075"
 DISCARDED="discarded"
 CHOICES=("continue","discard")
@@ -60,6 +61,10 @@ def quoted_antecedent(anchor,text):
     if EXTERNAL.search(t):return False
     from conversation_failure070 import unresolved_reference
     return not unresolved_reference(m[1]+" "+tail)
+def status_response(goal):
+    from task_status067 import IDLE
+    return IDLE+"\nOstatnie niezakończone polecenie: „"+goal+"”. Nie powstał model 3D. Niczego nie uruchomiłem."
+
 def review_response(goal):
     return "Ostatnie niezakończone polecenie: „"+goal+"”. Nie powstał model 3D. Czy nowa wiadomość dotyczy tego zadania, czy rozpoczynamy inne? Niczego nie uruchomiłem."
 
@@ -76,7 +81,7 @@ def verified_context(history,project):
     latest=history[-1].get("anchor")
     if type(latest) is not dict or KEY not in latest:return None
     prior=latest[KEY]
-    if type(prior) is not dict or set(prior)!={"project","goal_sha","turn_sha","status","depth"} or prior["status"] not in (NEEDS,CHOICE) or prior["project"]!=project or type(prior["depth"]) is not int or not 0<=prior["depth"]<=4:return None
+    if type(prior) is not dict or set(prior)!={"project","goal_sha","turn_sha","status","depth"} or prior["status"] not in (NEEDS,CHOICE,STATUS) or prior["project"]!=project or type(prior["depth"]) is not int or not 0<=prior["depth"]<=4:return None
     depth=prior["depth"];root=prior["goal_sha"];chain=[];confirmed=[];last_action=None
     for i in range(depth+1):
         j=len(history)-2*(depth-i+1)
@@ -85,7 +90,7 @@ def verified_context(history,project):
         if u.get("role")!="user" or a.get("role")!="assistant" or u.get("context_reset") or a.get("context_reset") or not safe(u.get("content")):return None
         marker=a.get("anchor")
         status=marker.get(KEY,{}).get("status") if isinstance(marker,dict) and isinstance(marker.get(KEY),dict) else None
-        if status not in (NEEDS,CHOICE) or type(marker[KEY].get("depth")) is not int:return None
+        if status not in (NEEDS,CHOICE,STATUS) or type(marker[KEY].get("depth")) is not int:return None
         base=mark(project,u["content"],root,i,status)
         action=None
         if marker!=base:
@@ -100,12 +105,15 @@ def verified_context(history,project):
         else:
             if status==NEEDS:
                 if chain[-1]==CHOICE or not reference(u["content"]) or a.get("content")!=response(goal,u["content"]):return None
+            elif status==STATUS:
+                from task_status067 import request
+                if chain[-1]!=NEEDS or not request(u["content"]) or a.get("content")!=status_response(goal):return None
             elif a.get("content")!=review_response(goal):return None
         if action=="continue":
             confirmed.append(u["content"])
             chain.append(NEEDS)
         elif action=="discard":chain.append(DISCARDED)
-        else:chain.append(status)
+        else:chain.append(NEEDS if status==STATUS else status)
         last_action=action
     return {"goal":goal,"root":root,"depth":depth,"state":chain[-1],"confirmed":confirmed,"last_action":last_action,"current":history[-2]["content"]}
 

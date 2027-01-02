@@ -3842,6 +3842,22 @@ public class MainActivity extends Activity {
         try{commitUnmet075(text,UnfulfilledGoal073.NOTICE,UnfulfilledGoal073.mark(unmetProject075(),text,null,0));}
         catch(Exception e){showChatStatus(UnfulfilledGoal073.MISSING);}
     }
+    private boolean unmetIdleStatus077(String text){
+        if(!TaskStatus067.request(text)||!unmetPeerClear075()||prefs.contains(NativeTurnFrame070.KEY)
+            ||(browserPage!=null&&browserPage.currentReview071()!=null))return false;
+        final UnfulfilledGoal073.Resolved answer;final String owner,project,before;
+        try{
+            owner=unmetOwner075();project=unmetProject075();before=chatHistory.toString();
+            answer=TaskStatus067.preserveUnmetIdle(chatHistory,project,text,pendingSnapshot066(),!owner.isEmpty());
+            if(answer==null)return false;
+        }catch(Exception e){return false;}
+        try{
+            if(owner.isEmpty()||!owner.equals(unmetOwner075())||!project.equals(unmetProject075())||!before.equals(chatHistory.toString())
+                ||!before.equals(prefs.getString("chat_history","[]")))throw new IOException(UnfulfilledGoal073.MISSING);
+            commitUnmet075(text,answer.text,answer.anchor);
+        }catch(Exception e){showChatStatus(UnfulfilledGoal073.MISSING);}
+        return true;
+    }
     private boolean unmetReview075(String text){
         final UnfulfilledGoal073.Resolved r;
         try{r=UnfulfilledGoal073.review(chatHistory,unmetProject075(),text);}
@@ -4436,6 +4452,7 @@ public class MainActivity extends Activity {
     }
     private void chatSend(){try(TurnCeiling071.Scope ignored=TurnCeiling071.enter(nextCeiling071)){chatSendScoped071();}}
     private void chatSendScoped071(){if(busy){if(pilotStop070!=null){String next=chatInput.getText().toString().trim();try{ChatProtocol.validateText(next);if(nativeFrameEnabled070()&&GoalFlow068.validText(next)&&ConversationFailure070.unresolvedReference(next)){showChatStatus("Trwa odczyt. Pytanie czeka w polu rozmowy; poczekaj lub użyj przycisku Przerwij odczyt.");return;}if(!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");pilotNext070=next;pilotNextCeiling071=TurnCeiling071.current();pilotStop070.set(true);showChatStatus("Wstrzymuję plan i przejdę do nowej wiadomości.");}catch(Exception e){showChatStatus(e.getMessage());}return;}showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}
+        if(unmetIdleStatus077(text))return;
         String recoveryBoundary070=ConversationFailure070.boundary(chatHistory);
         final boolean frameEnabled070=nativeFrameEnabled070();
         if(frameEnabled070&&"orphan".equals(recoveryBoundary070)&&runOrphanRecovery070(text))return;

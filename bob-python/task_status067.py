@@ -57,6 +57,33 @@ def context(chat,a):
         return scope.evaluate(chat,a,None)
     return NO_EVIDENCE,None
 
+def preserve_unmet_idle(chat,text):
+    """Known status-only request, current exact no-output root; no peer effects."""
+    if not request(text):return None
+    import unfulfilled_goal073 as unmet
+    if not unmet.safe(text):return None
+    from unmet_choice075 import _peer_clear
+    try:
+        prior=unmet.verified_goal(unmet.rows(chat),chat.project_key())
+        if prior is None or prior[3]!=unmet.NEEDS or prior[2]>=4 or not _peer_clear(chat):return None
+        # Reject all current process-owned review/draft contexts, even those
+        # not represented by the ordinary pending patch snapshot.
+        from browser_review_gui071 import ReviewSession
+        browser=chat.s.browser066
+        if isinstance(browser,ReviewSession) and any(x is not None for x in (browser.pending,browser.held_offer,browser.held_follow,browser.held_typed)):return None
+        geo=getattr(chat.s,'_geometry070_review',None)
+        if geo is not None and any(x is not None for x in (geo.draft,geo.review,geo.ticket)):return None
+        import saved_spatial_gui076
+        saved=saved_spatial_gui076.get(chat.s)
+        if saved is not None and any(x is not None for x in (saved.pending,saved.preview,getattr(saved,'erase_choice',None))):return None
+        if getattr(getattr(chat.s,'_docx076_review',None),'active',None) is not None or getattr(getattr(chat.s,'_pending_revision076',None),'active',None) is not None:return None
+        state=active_snapshot(chat)
+        if state is None or any(state):return None
+    except (ValueError,TypeError,KeyError,OSError,AttributeError):return None
+    goal,root,depth,_=prior
+    chat.add("user",text)
+    return chat.result(unmet.status_response(goal),anchor=unmet.mark(chat.project_key(),text,root,depth+1,unmet.STATUS))
+
 def handle(chat,text,a):
     state=active_snapshot(chat)
     if state is None:

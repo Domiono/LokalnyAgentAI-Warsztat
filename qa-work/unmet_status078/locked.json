@@ -1,0 +1,10 @@
+[
+{"id":"P01","goal":"Zrób model 3D drewnianej kładki nad potokiem","turn":"Na jakim etapie jesteś?","follow":"Dopracuj to","expected":"retain"},
+{"id":"P02","goal":"Przygotuj model 3D lokomotywy parowej","turn":"Jak idzie zadanie?","follow":"Kontynuuj","expected":"retain"},
+{"id":"P03","goal":"Stwórz model 3D zegara wieżowego","turn":"Co do tej pory zrobiłeś?","follow":"Rozwiń to","expected":"retain"},
+{"id":"P04","goal":"Wygeneruj model 3D drewnianej bramy z wieżyczkami","turn":"Czy jeszcze pracujesz?","follow":"Spróbuj ponownie","expected":"retain"},
+{"id":"N01","goal":"Zrób model 3D kamiennego akweduktu","turn":"Nowy temat","follow":"Dopracuj to","expected":"reset_hold"},
+{"id":"N02","goal":"Przygotuj model 3D żurawia portowego","turn":"Oblicz 11 razy 7","follow":"Jaki status?","expected":"new_goal"},
+{"id":"N03","goal":"Stwórz model 3D szklanej oranżerii","turn":"Jak postępy?","follow":"Popraw to","expected":"foreign"},
+{"id":"N04","goal":"Zrób model 3D pojazdu zabytkowego","turn":"Pracujesz?","follow":"Dopracuj","expected":"peer"}
+]

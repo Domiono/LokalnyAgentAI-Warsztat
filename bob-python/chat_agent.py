@@ -682,6 +682,9 @@ class ChatAgent:
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
         import conversation_failure070,turn_frame_gui070,unfulfilled_goal073
+        import task_status067
+        idle_status=task_status067.preserve_unmet_idle(self,public_demo_text(text.strip()))
+        if idle_status is not None:return idle_status
         frame_enabled=turn_frame_gui070.enabled(self.s)
         if frame_enabled:
             draft=public_demo_text(text.strip())
