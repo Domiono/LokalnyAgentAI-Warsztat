@@ -1,0 +1,165 @@
+name: Bob 0.76 DOCX selected snapshot Windows native QA only
+on:
+  push:
+    branches: [bob/qa-docx-picker076-windows-R2]
+    paths: ['qa-work/pracus-docx-picker076-windows-R2-QA.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  windows:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-docx-picker076-windows-R2' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == '7a80d45a1fd9ecb1f02aab7d6c49ee00b054a00d'
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 4
+      - name: Exact source and isolated actual Windows system Chromium file chooser
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Force result | Out-Null
+          $proof=(Resolve-Path result).Path
+          $parent='7a80d45a1fd9ecb1f02aab7d6c49ee00b054a00d'
+          $tree='e4c13b3e1a47ed0de0fea15031902908b787e5ae'
+          git rev-parse HEAD | Tee-Object "$proof/source.txt"
+          git rev-parse 'HEAD^' | Tee-Object "$proof/source-parent.txt"
+          $exactRoot="$env:RUNNER_TEMP/bob-docx076-R2-exact"
+          $browserRoot="$env:RUNNER_TEMP/bob-docx076-R2-browser"
+          $fixtureRoot="$env:RUNNER_TEMP/bob-docx076-R2-fixtures"
+          if ((Get-Item -LiteralPath $exactRoot -Force -ErrorAction SilentlyContinue) -or (Get-Item -LiteralPath $browserRoot -Force -ErrorAction SilentlyContinue) -or (Get-Item -LiteralPath $fixtureRoot -Force -ErrorAction SilentlyContinue)) { throw 'reviewed disposable paths must be absent' }
+          New-Item -ItemType Directory -Force "$proof/cleanup" | Out-Null
+          'docx076-R2-Windows-scratch-owned' | Set-Content -Encoding utf8 "$proof/cleanup/owned-scratch.txt"
+          New-Item -ItemType Directory -Path $fixtureRoot | Out-Null
+          $env:BOB_DOCX076_FIXTURE_ROOT=$fixtureRoot
+          python -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          @'
+          import hashlib,json,pathlib,re,subprocess,sys
+          repo,source,event,head,expected_parent,expected_tree=sys.argv[1:]
+          def git(*a):return subprocess.check_output(['git','-C',repo,*a],timeout=90)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def need(x,msg):
+           if not x:raise RuntimeError(msg)
+          need(re.fullmatch('[a-f0-9]{40}',expected_parent) and re.fullmatch('[a-f0-9]{40}',expected_tree),'unbound reviewed source-only parent')
+          need(json.loads(pathlib.Path(event).read_text(encoding='utf-8-sig'))['before']==expected_parent,'event parent mismatch')
+          need(git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()==expected_parent and git('rev-parse',expected_parent+'^{tree}').decode().strip()==expected_tree,'activation source-only parent/tree mismatch')
+          need(git('rev-parse','HEAD~3').decode().strip()=='f9a699006826c47f6c76c8bd77eea2028909dc33' and git('rev-parse','HEAD~3^{tree}').decode().strip()=='8da48f583ffea7b3896d11a876b8b4e31b29644c','exact stage3 product base')
+          need(git('rev-parse','HEAD~2').decode().strip()=='787d184e7b0daf17c76f3760bf9d02d1b620a1cb' and git('rev-parse','HEAD~2^{tree}').decode().strip()=='d98f0719cf9cd776d7d7b61b639831551e67c75b','exact prior source-only parent')
+          def delta(before,after,expected):
+           b=git('diff','--no-renames','--name-status','-z',before,after)
+           need(sha(b)==expected,'exact status/path delta mismatch')
+           x=b.split(b'\0');need(x[-1]==b'' and len(x)%2==1,'malformed delta')
+           rows={x[i+1].decode('utf-8','strict'):x[i].decode('ascii','strict') for i in range(0,len(x)-1,2)}
+           need(len(rows)==(len(x)-1)//2,'duplicate delta path')
+           return rows
+          a=delta('HEAD^','HEAD','6117c2461481bb8c3aff3af9912955880f2740c40104c7e247eff179d579ff57');need(a=={'.github/workflows/bob-docx-picker076-windows-R2-QA.yml': 'A', 'qa-work/pracus-docx-picker076-windows-R2-QA.txt': 'A'},'two activation paths only')
+          s=delta('HEAD~3','HEAD^','4b82c0bbf23fe6334de44de8f21362cfc7c141e78f1ab28e3a614ea8bdcbd0d7');need(s=={'bob-python/docx_review076.py': 'A', 'bob-python/gui.py': 'M', 'bob-python/local_docx076.py': 'A', 'qa-work/docx-picker076/browser076.py': 'A', 'qa-work/docx-picker076/cases.json': 'A', 'qa-work/docx-picker076/fixture-a.docx': 'A', 'qa-work/docx-picker076/fixture-b.docx': 'A', 'qa-work/docx-picker076/fixture-external.docx': 'A', 'qa-work/docx-picker076/host076.py': 'A'},'exact reviewed source-only delta')
+          cor=delta('HEAD~2','HEAD^','74960c8bfdc6456310c6551c0d2e37d5911d8d75df8b6214060c37e5e00b618b');need(cor=={'qa-work/docx-picker076/browser076.py':'M'},'one QA-only correction')
+          reviewed={'bob-python/docx_review076.py': (None, '21f7842ed5cd9631f857ddb42cb04123251b6848b224b40f16f7ca24670d35c0'), 'bob-python/gui.py': ('d69b6c4dd24bdf7c1e8aea9e16d4325bf32d6e1565b95eb17bbfb6e8bb8f9b7e', '4dff13b80f6bdd7089bf2c1417757b54cb3bfeeec24749ca2c08633444ce3e43'), 'bob-python/local_docx076.py': (None, 'e703256391ae7752839116dbe1161772ee1f903e6fdc60cb4fdebc10042d034a'), 'qa-work/docx-picker076/browser076.py': (None, 'b09b1b99e484bc9adcc1627d0a55e1e40eb461ed671abec796ce241b7d36cc40'), 'qa-work/docx-picker076/cases.json': (None, 'e537b9e16678dbbb0678cae10666045b17eb51b477496bb75bec3873111c0265'), 'qa-work/docx-picker076/fixture-a.docx': (None, '87048484f69eae97ee534de63939dd24aaab5c0e876a31bd05989480562cd849'), 'qa-work/docx-picker076/fixture-b.docx': (None, 'b783fb167c50f0632a7292ab5f37f5884614905a6a30f1304fd417fabc76ab3e'), 'qa-work/docx-picker076/fixture-external.docx': (None, '6d13e6cfc25f4c50b0568e27bcc78d8225794b8000a4f445b55f5a8b9c51ea2e'), 'qa-work/docx-picker076/host076.py': (None, '1cb660f0c681ae11367f85582f2b876d3baff57cd4b3285cfd7bf56f1a53545d')}
+          base=pathlib.Path(source).resolve(strict=True);hashes={}
+          for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+           if not row:continue
+           info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+           need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+           f=base.joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and name not in hashes,'exact regular source file needed')
+           b=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(b)).encode('ascii')+b'\0'+b).hexdigest()==oid,'source blob mismatch: '+name);hashes[name]=sha(b)
+          def manifest(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+          need(len(hashes)==5443 and set(a).issubset(hashes) and set(s).issubset(hashes),'full source count')
+          parent={k:v for k,v in hashes.items() if k not in a}
+          need(len(parent)==5441 and manifest(parent)=='5b4e053500e091f4e01905fa6321b29201999b1c71022d324b410cf1d57c951c','exact source-only parent projection')
+          former=dict(parent);need(parent['qa-work/docx-picker076/browser076.py']=='b09b1b99e484bc9adcc1627d0a55e1e40eb461ed671abec796ce241b7d36cc40' and sha(git('cat-file','blob','HEAD~2:'+'qa-work/docx-picker076/browser076.py'))=='644767c8b9d78193b55a188934c6fe2ad9d08f2027bfebd63969204c2b9c7c52','exact original/corrected QA fixture');former['qa-work/docx-picker076/browser076.py']='644767c8b9d78193b55a188934c6fe2ad9d08f2027bfebd63969204c2b9c7c52'
+          need(manifest(former)=='2066beeec00316cd9091f8e916ec60d5252208e55828438d9b69d2b921420050','exact prior source-only map restored')
+          projected={k:v for k,v in parent.items() if k not in s}
+          for k,(before,after) in reviewed.items():
+           need(parent[k]==after,'reviewed changed SHA mismatch: '+k)
+           if before is not None:
+            original=git('cat-file','blob','HEAD~3:'+k);need(sha(original)==before,'reviewed original SHA mismatch: '+k);projected[k]=before
+          need(len(projected)==5433 and manifest(projected)=='c486db93378e70a1a1152db3e89cba83ad01d7656aef8dec5bd2259263595a50','restored exact stage3 product baseline')
+          need(not any(k.lower().endswith(('.gguf','.safetensors','.litertlm','.onnx','.pt','.pth','.bin')) for k in hashes),'unexpected model weight asset')
+          print(json.dumps({'status':'PASS_EXACT_SOURCE_PROJECTION','head':head,'parent':expected_parent,'parent_tree':expected_tree,'product_count':len(projected),'product_map_sha256':manifest(projected),'source_only_count':len(parent),'source_only_map_sha256':manifest(parent),'full_count':len(hashes),'full_map_sha256':manifest(hashes),'source_delta_sha256':'4b82c0bbf23fe6334de44de8f21362cfc7c141e78f1ab28e3a614ea8bdcbd0d7','activation_delta_sha256':'6117c2461481bb8c3aff3af9912955880f2740c40104c7e247eff179d579ff57','correction_delta_sha256':'74960c8bfdc6456310c6551c0d2e37d5911d8d75df8b6214060c37e5e00b618b','prior_source_only_map_sha256':manifest(former),'no_weight_files':True},sort_keys=True))
+          '@ | python - "$PWD" $exactRoot $env:GITHUB_EVENT_PATH $env:GITHUB_SHA $parent $tree | Tee-Object "$proof/source-proof.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash "$exactRoot/bob-python/docx_review076.py").Hash.ToLowerInvariant() -ne '21f7842ed5cd9631f857ddb42cb04123251b6848b224b40f16f7ca24670d35c0') { throw 'source pin mismatch bob-python/docx_review076.py' }
+          if ((Get-FileHash "$exactRoot/bob-python/gui.py").Hash.ToLowerInvariant() -ne '4dff13b80f6bdd7089bf2c1417757b54cb3bfeeec24749ca2c08633444ce3e43') { throw 'source pin mismatch bob-python/gui.py' }
+          if ((Get-FileHash "$exactRoot/bob-python/local_docx076.py").Hash.ToLowerInvariant() -ne 'e703256391ae7752839116dbe1161772ee1f903e6fdc60cb4fdebc10042d034a') { throw 'source pin mismatch bob-python/local_docx076.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/docx-picker076/browser076.py").Hash.ToLowerInvariant() -ne 'b09b1b99e484bc9adcc1627d0a55e1e40eb461ed671abec796ce241b7d36cc40') { throw 'source pin mismatch qa-work/docx-picker076/browser076.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/docx-picker076/cases.json").Hash.ToLowerInvariant() -ne 'e537b9e16678dbbb0678cae10666045b17eb51b477496bb75bec3873111c0265') { throw 'source pin mismatch qa-work/docx-picker076/cases.json' }
+          if ((Get-FileHash "$exactRoot/qa-work/docx-picker076/fixture-a.docx").Hash.ToLowerInvariant() -ne '87048484f69eae97ee534de63939dd24aaab5c0e876a31bd05989480562cd849') { throw 'source pin mismatch qa-work/docx-picker076/fixture-a.docx' }
+          if ((Get-FileHash "$exactRoot/qa-work/docx-picker076/fixture-b.docx").Hash.ToLowerInvariant() -ne 'b783fb167c50f0632a7292ab5f37f5884614905a6a30f1304fd417fabc76ab3e') { throw 'source pin mismatch qa-work/docx-picker076/fixture-b.docx' }
+          if ((Get-FileHash "$exactRoot/qa-work/docx-picker076/fixture-external.docx").Hash.ToLowerInvariant() -ne '6d13e6cfc25f4c50b0568e27bcc78d8225794b8000a4f445b55f5a8b9c51ea2e') { throw 'source pin mismatch qa-work/docx-picker076/fixture-external.docx' }
+          if ((Get-FileHash "$exactRoot/qa-work/docx-picker076/host076.py").Hash.ToLowerInvariant() -ne '1cb660f0c681ae11367f85582f2b876d3baff57cd4b3285cfd7bf56f1a53545d') { throw 'source pin mismatch qa-work/docx-picker076/host076.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/emit_final071_proof.py").Hash.ToLowerInvariant() -ne 'c6bae3b8fb4046894e515c219aa01be5a46df24288b8d809d099acd66be47f84') { throw 'source pin mismatch qa-work/emit_final071_proof.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/geometry070/materialize_git_tree070.py").Hash.ToLowerInvariant() -ne '5e2d0303c56c3e80448e76e25361909f332bc3ca4e43e87ca81e62de1e9cf9d4') { throw 'source pin mismatch qa-work/geometry070/materialize_git_tree070.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/pracus-docx-picker076-windows-R2-QA.txt").Hash.ToLowerInvariant() -ne 'f2779064868deb6ef5751c119dbc1e19e5530011857f3a8cf759db9ea2e17732') { throw 'source pin mismatch qa-work/pracus-docx-picker076-windows-R2-QA.txt' }
+          Set-Location $exactRoot
+          $env:PYTHONPATH="$exactRoot/bob-python;$exactRoot/qa-work;$exactRoot/qa-work/docx-picker076"
+          $env:ANDROID_HOME=''
+          $env:ANDROID_SDK_ROOT=''
+          New-Item -ItemType Directory -Force "$proof/browser" | Out-Null
+          # Installed Chrome only: GitHub's official Windows image build
+          # resolves Chrome through this HKLM App Paths registration.
+          $registered=(Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe' -ErrorAction Stop).'(default)'
+          if (-not $registered -or -not [System.IO.Path]::IsPathRooted($registered)) { throw 'HOLD installed system Chrome registry path missing' }
+          $allowed=@($env:ProgramFiles,[Environment]::GetEnvironmentVariable('ProgramFiles(x86)'),$env:ProgramW6432) | Where-Object { $_ } | ForEach-Object { [System.IO.Path]::GetFullPath((Join-Path $_ 'Google/Chrome/Application/chrome.exe')) }
+          $browserExe=(Resolve-Path -LiteralPath $registered -ErrorAction Stop).Path
+          if ($browserExe -notin $allowed -or -not (Test-Path -LiteralPath $browserExe -PathType Leaf)) { throw 'HOLD installed browser outside standard machine application paths' }
+          $browserItem=Get-Item -LiteralPath $browserExe -Force
+          if (($browserItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -or $browserItem.PSIsContainer) { throw 'HOLD system browser must be a regular file' }
+          $dir=$browserItem.Directory
+          while ($dir) { if ($dir.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'HOLD unexpected browser path reparse point' }; $dir=$dir.Parent }
+          $browserSha=(Get-FileHash -LiteralPath $browserExe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $browserVersion=$browserItem.VersionInfo.ProductVersion
+          if ($browserSha -notmatch '^[a-f0-9]{64}$' -or $browserVersion -notmatch '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$') { throw 'HOLD installed system Chrome identity unavailable' }
+          @{distribution='installed_system_Google_Chrome'; executable_sha256=$browserSha; product_version=$browserVersion; preexisting=$true; browser_download=$false} | ConvertTo-Json -Compress | Set-Content -Encoding utf8 "$proof/system-browser.txt"
+          $env:BOB_DOCX076_BROWSER_EXE=$browserExe
+          $env:BOB_DOCX076_BROWSER_SHA256=$browserSha
+          $env:BOB_DOCX076_BROWSER_VERSION=$browserVersion
+          $env:PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD='1'
+          $env:PLAYWRIGHT_BROWSERS_PATH=$browserRoot
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (Get-Item -LiteralPath $browserRoot -Force -ErrorAction SilentlyContinue) { throw 'HOLD unexpected browser cache acquisition' }
+          python -c "import importlib.metadata as m,playwright,pathlib,hashlib,json; p=pathlib.Path(playwright.__file__).resolve().parent; assert m.version('playwright')=='1.62.0'; paths=['__init__.py','driver/node.exe','driver/package/cli.js']; assert all((p/x).is_file() for x in paths); print(json.dumps({'version':m.version('playwright'),'installed_files_sha256':{x:hashlib.sha256((p/x).read_bytes()).hexdigest() for x in paths}},sort_keys=True))" | Tee-Object "$proof/playwright.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B qa-work/docx-picker076/browser076.py --native-dpapi | Tee-Object "$proof/browser/ui.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (Get-Item -LiteralPath $browserRoot -Force -ErrorAction SilentlyContinue) { throw 'HOLD browser acquisition/cache unexpectedly created' }
+          if ((Get-FileHash -LiteralPath $browserExe -Algorithm SHA256).Hash.ToLowerInvariant() -ne $browserSha) { throw 'HOLD system browser changed during QA' }
+          if (-not (Select-String -Path "$proof/browser/ui.txt" -SimpleMatch 'PASS actual installed Windows Chromium DOCX file chooser, exact bounded local bytes, historical receipt and owner isolation; no inference or persistence.')) { throw 'actual browser proof absent' }
+          $stages=@(Get-Content "$proof/browser/ui.txt" | Where-Object { $_.StartsWith('QA_DOCX_STAGE ') } | ForEach-Object { $_.Substring(14) })
+          $expectedStages=@('chooser_cancel_discard_no_bytes','large_attachment_questions','same_name_reselect_external_hold','native_ntfs_path','peer_ordinary_stale_held','native_dpapi_peer_held','reset_visible_and_stale','restart_exact')
+          if (($stages -join '|') -cne ($expectedStages -join '|')) { throw 'actual progressive checkpoint proof absent' }
+          $browserProof=(Get-Content "$proof/browser/ui.txt" | Where-Object { $_.StartsWith('{') } | Select-Object -Last 1) | ConvertFrom-Json
+          if (-not $browserProof.fixture_temp_absent -or -not $browserProof.owned_child_reaped -or -not $browserProof.native_dpapi_peer -or -not $browserProof.actual_filechooser_event -or $browserProof.physical_os_dialog_human -or $browserProof.model_calls -ne 0 -or $browserProof.external_page_requests -ne 0 -or $browserProof.page_errors -ne 0 -or -not $browserProof.no_docx_persistence -or $browserProof.binary_transfers.Count -ne 8 -or -not $browserProof.stale_peer_reset_restart_held) { throw 'actual browser cleanup and receipt proof absent' }
+          if (Get-ChildItem -LiteralPath $fixtureRoot -Force | Select-Object -First 1) { throw 'HOLD browser fixture root not empty after exact cleanup' }
+          'docx076 windows=0' | Tee-Object "$proof/status.txt"
+      - name: Confirm exact Windows disposable source and browser scratch cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $proof=Join-Path $PWD 'result/cleanup'
+          New-Item -ItemType Directory -Force $proof | Out-Null
+          if (-not $env:RUNNER_TEMP -or -not (Test-Path -LiteralPath $env:RUNNER_TEMP -PathType Container)) { throw 'runner temp unavailable' }
+          $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+          if ($runner -eq [System.IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+          foreach ($name in @('bob-docx076-R2-exact','bob-docx076-R2-browser','bob-docx076-R2-fixtures')) {
+            $path=Join-Path $runner $name
+            $item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+            if ($item) {
+              if (-not (Test-Path -LiteralPath "$proof/owned-scratch.txt" -PathType Leaf) -or (Get-Content -LiteralPath "$proof/owned-scratch.txt" -Raw).Trim() -cne 'docx076-R2-Windows-scratch-owned') { throw 'no prior fresh path ownership proof; leave path unchanged' }
+              if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'unexpected reparse point' }
+              if (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1) { throw 'unexpected nested reparse point' }
+              Remove-Item -LiteralPath $path -Recurse -Force
+            }
+            if (Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+          }
+          'PASS exact docx076 R2 Windows materialized source, browser and fixture scratch absent.' | Set-Content -Encoding utf8 "$proof/ui-result.log"
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result
