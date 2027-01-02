@@ -1,0 +1,127 @@
+name: Bob 0.79 reviewed generated report actual Android PDF SAF
+on:
+  push:
+    branches: [bob/qa-generated-report079-android-portable]
+    paths: ['qa-work/pracus-generated-report079-android.txt']
+permissions:
+  contents: read
+concurrency:
+  group: bob-generated-report079-android-once
+  cancel-in-progress: false
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  android:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-generated-report079-android-portable' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == '3190df8b4458878f563604404bd3c8ff23cedb1d'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [equipment, measurements, greenhouse]
+    env:
+      BOB_DISPOSABLE_HISTORY: '1'
+      BOB_QA_REPORT079: '1'
+      QA_CASE: ${{ matrix.case }}
+    steps:
+    - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      with:
+        persist-credentials: false
+        fetch-depth: 3
+    - name: Exact source projection and fixture preflight
+      shell: bash
+      run: |
+        set -euo pipefail
+        test ! -e result && test ! -L result
+        mkdir result
+        scratch="$RUNNER_TEMP/bob-report079-android";exact="$scratch/exact";proof="$PWD/result"
+        python3 -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/report079-native/owner.py']); assert hashlib.sha256(b).hexdigest()=='1ce8ac23bd8c4ece9b40692bf59dba99e6cd608e4bb3df336e227c6f42f954d8';exec(compile(b,'owner','exec'))" create
+        python3 -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/report079-native/guard079.py']); assert hashlib.sha256(b).hexdigest()=='f7579cae9bfcc36d66b8c94aacce7b1058ae01de3e10e2c1ff04c9dc8e91cbfc';exec(compile(b,'guard','exec'),{'__name__':'__main__'})" --parent 3190df8b4458878f563604404bd3c8ff23cedb1d --tree 61b7a1d8eb00e48332d2ba72e7ff7ab610b545c4 --branch bob/qa-generated-report079-android-portable --workflow .github/workflows/bob-generated-report079-android.yml --marker qa-work/pracus-generated-report079-android.txt --marker-sha b65bf514ae4485f50ce46face85bd2bee4e99e40df635af5f2b7c6219a911707 --activation-delta 68ea9dfd562b84a25d3c450cc9ea5a620107aecc07625ed75d7359b5ba09c69b --source-delta c27105536605abf5fe5c4c74df76493190bc671b4433ff85c2f3626f029de745 --source-map 38b75a64c4e4eb51822319eb6f40329a81f59bc6e6fbb4e16ae043e575f96c0f --count 5455 --product-map c0de7f6a68a93553299f0a420eb28dde7fe949930ff06f925b0f50c40e54423a --product-count 5445 --exact "$exact" --proof "$proof"
+        test "$(sha256sum "$exact/qa-work/report079-native/locked-native079.json" | cut -d' ' -f1)" = 9525443e0aebcd1bb930c363333684845118238060aff503727580d94f3af23f
+        test "$(sha256sum "$exact/qa-work/report079-native/legacy-members079.json" | cut -d' ' -f1)" = a6b9801dc03a5d32fdb06924fec3bd7de645fc3b2cbde6d91c0418636512c1d0
+        test "$(sha256sum "$exact/qa-work/report079-native/portable-members079.json" | cut -d' ' -f1)" = 4357242ee8bfa6f8cc99dcdebf36d6dedffc6162e2fa0ac36a3a58f6da9ceb10
+        python3 "$exact/qa-work/report079-native/test_picker079.py" | tee "$proof/picker-policy.txt"
+    - name: Pinned official SDK synthetic one generated APK, ephemeral signer only
+      shell: bash
+      run: |
+        set -euo pipefail
+        scratch="$RUNNER_TEMP/bob-report079-android";exact="$scratch/exact";proof="$PWD/result"
+        python3 "$exact/qa-work/report079-native/owner.py" check
+        test -c /dev/kvm; sudo chmod a+rw /dev/kvm
+        command -v pdfinfo; command -v pdftotext
+        pdfinfo -v 2> "$proof/pdfinfo-version.txt"; pdftotext -v 2> "$proof/pdftotext-version.txt"
+        tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)";test -x "$tool";echo "$(dirname "$tool")" >> "$GITHUB_PATH";export PATH="$(dirname "$tool"):$PATH"
+        test -n "${JAVA_HOME_21_X64:-}";export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+        sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+        {
+          echo '4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b  '"$ANDROID_HOME/platforms/android-35/android.jar" | sha256sum -c
+          echo '4097ff9c46c185c6e7214da7fe9b1befb5adeea5cc9ca349270e0249904f9240  '"$ANDROID_HOME/build-tools/36.0.0/lib/d8.jar" | sha256sum -c
+          echo '1a6a396b9cd071f7040071fdd108718cb98c3c9f4960044f373b288993d19eb7  '"$ANDROID_HOME/build-tools/36.0.0/aapt2" | sha256sum -c
+          echo 'c076aeeee8bd3ce58395a093747202265ab80c6c12e59358f598a30a81fde13b  '"$ANDROID_HOME/build-tools/36.0.0/aapt" | sha256sum -c
+          echo 'c5f559e946de5a9e7d58792181db20383b228877812136bc469d97ae00a43b0a  '"$ANDROID_HOME/build-tools/36.0.0/zipalign" | sha256sum -c
+          echo '3716d9311e55d2b0918a2fd9d54ba9e406c5f6abeea700b287f11259bc163dec  '"$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" | sha256sum -c
+        } | tee "$proof/sdk-pins.txt"
+        export PYTHONPATH="$exact/bob-python:$exact/qa-work/report079-native"
+        python3 "$exact/qa-work/report079-native/build079.py" "$QA_CASE" | tee "$proof/generated-build.txt"
+        cp "$scratch/generated-build.json" "$proof/generated-build-proof.txt"
+    - name: Actual owned emulator native PDF renderer, new-empty SAF and restart
+      shell: bash
+      timeout-minutes: 65
+      run: |
+        set -euo pipefail
+        scratch="$RUNNER_TEMP/bob-report079-android";exact="$scratch/exact";proof="$PWD/result"
+        python3 "$exact/qa-work/report079-native/owner.py" check
+        export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH";export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+        adb="$ANDROID_HOME/platform-tools/adb";test -x "$adb" && test "$(command -v adb)" = "$adb";serial=emulator-5554;export ANDROID_SERIAL="$serial"
+        export ANDROID_USER_HOME="$scratch/android-user" ANDROID_AVD_HOME="$scratch/android-avd"
+        test ! -e "$ANDROID_USER_HOME" && test ! -e "$ANDROID_AVD_HOME" && test ! -e "$scratch/emulator.log";test -z "$(timeout 20 "$adb" devices | awk 'NR>1 && NF{print $1}')";mkdir "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+        echo 'no' | avdmanager create avd --force -n bobprintreportqa -p "$ANDROID_AVD_HOME/bobprintreportqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+        emulator -list-avds | grep -Fx bobprintreportqa;test -z "$(timeout 20 "$adb" devices | awk 'NR>1 && NF{print $1}')"
+        printf 'own guest launch\n' > "$scratch/guest-started"
+        setsid emulator -avd bobprintreportqa -port 5554 -memory 4096 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$scratch/emulator.log" 2>&1 &
+        ep=$!;owned=0;source "$exact/qa-work/report079-native/cleanup.sh";trap cleanup_guest EXIT
+        for i in $(seq 1 40);do pg="$(ps -o pgid= -p "$ep" | tr -d ' ')" || pg='';if [ "$pg" = "$ep" ];then owned=1;break;fi;sleep .1;done
+        test "$owned" = 1;timeout 150 "$adb" -s "$serial" wait-for-device
+        for i in $(seq 1 90);do if [ "$("$adb" -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1 ];then break;fi;sleep 4;done
+        test "$("$adb" -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1;guest_identity;test "$("$adb" -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r')" = 35;test "$("$adb" -s "$serial" shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+        "$adb" -s "$serial" shell input keyevent 82;sleep 12
+        "$adb" -s "$serial" shell settings put global window_animation_scale 0;"$adb" -s "$serial" shell settings put global transition_animation_scale 0;"$adb" -s "$serial" shell settings put global animator_duration_scale 0
+        "$adb" -s "$serial" shell cmd connectivity airplane-mode enable
+        "$adb" -s "$serial" shell svc wifi disable
+        "$adb" -s "$serial" shell svc data disable
+        for i in $(seq 1 15);do air="$("$adb" -s "$serial" shell settings get global airplane_mode_on | tr -d '\r')";wi="$("$adb" -s "$serial" shell settings get global wifi_on | tr -d '\r')";mob="$("$adb" -s "$serial" shell settings get global mobile_data | tr -d '\r')";if [ "$air/$wi/$mob" = 1/0/0 ];then break;fi;sleep 1;done
+        printf 'airplane_mode_on=%s\nwifi_on=%s\nmobile_data=%s\n' "$air" "$wi" "$mob" | tee "$proof/network-state.txt"
+        test "$air/$wi/$mob" = 1/0/0
+        pkg="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["package"])' "$scratch/generated-build.json")"; [[ "$pkg" =~ ^pl\.bob\.report\.f[a-f0-9]{12}$ ]]
+        test -z "$("$adb" -s "$serial" shell pm list packages "$pkg" | tr -d '\r')"
+        "$adb" -s "$serial" install "$scratch/generated-qa.apk"
+        actual="$("$adb" -s "$serial" shell pm path "$pkg" | tr -d '\r')"; [[ "$actual" =~ ^package:/data/app/[^[:space:]]+/base\.apk$ ]]
+        path="${actual#package:}"
+        wanted="$(sha256sum "$scratch/generated-qa.apk" | cut -d' ' -f1)"
+        measured="$("$adb" -s "$serial" shell sha256sum "$path" | cut -d' ' -f1)"
+        test "$wanted" = "$measured";printf 'PASS exact installed synthetic APK SHA %s\n' "$measured" > "$proof/installed-proof.txt"
+        "$adb" -s "$serial" logcat -c
+        export PYTHONPATH="$exact/bob-python:$exact/qa-work/report079-native"
+        timeout 3300 python3 "$exact/qa-work/report079-native/native079.py" "$QA_CASE" "$proof" 2>&1 | tee "$proof/ui-result.log"
+        test -f "$proof/native-report-summary.txt"
+        python3 - "$proof/native-report-summary.txt" "$QA_CASE" <<'PYVERIFY'
+        import json,sys
+        x=json.load(open(sys.argv[1]));assert x['status']=='PASS_GENERATED_REPORT079_NATIVE_PDF_SAF' and x['case']==sys.argv[2] and len(x['receipts'])==2 and all(r['actual_exact_text'] for r in x['receipts']) and x['cancel_no_public_file'] and x['restart_no_replay'] and x['prior_files_unchanged'] and x['actual_pdf_text_and_pages'] and not x['printing_invoked'] and not x['phone_compiler'] and not x['bob_android_host_ui'] and x['network']=={'airplane_mode_on':'1','wifi_on':'0','mobile_data':'0'}
+        if x['case']=='greenhouse':assert x['parameter_edit_stale_save_absent']
+        PYVERIFY
+        "$adb" -s "$serial" logcat -d -b crash > "$proof/crash.log";test ! -s "$proof/crash.log"
+        printf 'PASS full crash buffer empty; bytes=0\n' > "$proof/crash-proof.txt";sha256sum "$proof/crash.log" | sed 's@  .*@  crash.log@' >> "$proof/crash-proof.txt"
+        "$adb" -s "$serial" uninstall "$pkg";test -z "$("$adb" -s "$serial" shell pm list packages "$pkg" | tr -d '\r')"
+        printf 'generated-report079-%s android=0\n' "$QA_CASE" > "$proof/status.txt"
+    - name: Exact owned scratch cleanup
+      if: always()
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/report079-native/owner.py']); assert hashlib.sha256(b).hexdigest()=='1ce8ac23bd8c4ece9b40692bf59dba99e6cd608e4bb3df336e227c6f42f954d8';exec(compile(b,'owner','exec'))" cleanup | tee result/scratch-cleanup.txt
+        git diff --exit-code HEAD -- bob-android bob-python
+    - name: Bounded proof to logs only
+      if: always()
+      shell: bash
+      run: python3 qa-work/emit_final071_proof.py result
