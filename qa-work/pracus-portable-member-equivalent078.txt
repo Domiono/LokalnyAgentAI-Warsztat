@@ -1,0 +1,1 @@
+Bob 0.78 exact-member Windows portable smoke, synthetic QA only.
