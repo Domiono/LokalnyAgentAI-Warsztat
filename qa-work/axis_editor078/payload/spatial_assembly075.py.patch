@@ -1,0 +1,130 @@
+--- a/bob-python/spatial_assembly075.py
++++ b/bob-python/spatial_assembly075.py
+@@ -10,11 +10,31 @@
+ def safe_name(s):return type(s)==str and bool(re.fullmatch('[a-z][a-z0-9_]{0,23}',s))
+ def m(v):return [float(Decimal(str(round(x,10)))/100) for x in v]
+ def half(r):return [x/2 for x in r['dimensions']]
++def hole_axis(a):
++ return 2 if 'axis' not in a else ('x','y').index(a['axis'])
++def hole_uv(a):return a['xy'] if 'axis' not in a else a['uv']
++def hole_tangents(axis):return tuple(i for i in range(3) if i!=axis)
++def hole_aabb(r,a):
++ axis=hole_axis(a);uv=hole_tangents(axis);lo=[-x for x in half(r)];hi=half(r)
++ for i,p,w in zip(uv,hole_uv(a),a['size']):lo[i]=p-w/2;hi[i]=p+w/2
++ return lo,hi
++def clear_face_holes(r,q,axis,margin=.05):
++ # Only holes normal to the inspected face can open on that face; all other
++ # holes are strictly interior to its normal-coordinate boundary.
++ uv=hole_tangents(axis)
++ for a in r['holes']:
++  if hole_axis(a)!=axis:continue
++  dx,dy=[q[i]-r['center'][i]-p for i,p in zip(uv,hole_uv(a))];w,d=[z/2 for z in a['size']]
++  if a['shape']=='circle':ok=math.hypot(dx,dy)>w+margin
++  else:ok=abs(dx)>w+margin or abs(dy)>d+margin
++  if not ok:return False
++ return True
+ def xyreal(r,x,y,margin=.05):
+  h=half(r);x-=r['center'][0];y-=r['center'][1]
+  if r['shape']=='box':ok=abs(x)<h[0]-margin and abs(y)<h[1]-margin
+  else:ok=math.hypot(x,y)<h[0]*math.cos(math.pi/64)-margin
+  for a in r['holes']:
++  if hole_axis(a)!=2:continue
+   dx,dy=x-a['xy'][0],y-a['xy'][1];w,d=[z/2 for z in a['size']]
+   if a['shape']=='circle':ok=ok and math.hypot(dx,dy)>w+margin
+   else:ok=ok and (abs(dx)>w+margin or abs(dy)>d+margin)
+@@ -37,9 +57,9 @@
+ 
+ def face_inside(r,q,axis):
+  if axis==2:return xyreal(r,q[0],q[1])
+- # Side face of a box. Through-holes are strictly internal to XY,
+- # so the boundary face is solid; physical mesh is independently ray checked.
+- lo,hi=bounds(r);return r['shape']=='box' and all(lo[i]+.05<q[i]<hi[i]-.05 for i in contact_axes(axis))
++ # Side face of a box; exclude every opening normal to this face.
++ # Physical mesh is independently ray checked after the worker.
++ lo,hi=bounds(r);return r['shape']=='box' and all(lo[i]+.05<q[i]<hi[i]-.05 for i in contact_axes(axis)) and clear_face_holes(r,q,axis)
+ 
+ def world_point(pair,axis,coord):
+  q=[0.,0.,0.];q[axis]=coord
+@@ -54,10 +74,15 @@
+   w,d,h=r['dimensions'];need(r['shape']=='box' or w==d);need(all(vector(b,3) for b in bounds(r)))
+   holes=[]
+   for a in r['holes']:
+-   need(keys(a,'shape size xy') and a['shape'] in ('box','circle') and vector(a['size'],2,.5,490) and vector(a['xy'],2));u,v=a['size'];x,y=a['xy'];need(a['shape']=='box' or u==v)
+-   # Conservative rectangle entirely inside body, with .1cm margin; no tangent/shared holes.
+-   extent=[abs(x)+u/2,abs(y)+v/2];need((max(extent[0]/(w/2-.1),extent[1]/(d/2-.1))<1) if r['shape']=='box' else math.hypot(*extent)<w/2*math.cos(math.pi/64)-.1)
+-   for old in holes:need(any(abs(p-q)>s/2+t/2+.1 for p,q,s,t in zip(a['xy'],old['xy'],a['size'],old['size'])))
++   need(keys(a,'shape size xy') or keys(a,'shape size axis uv'))
++   if 'axis' in a:need(type(a['axis']) is str and a['axis'] in ('x','y') and r['shape']=='box')
++   need(a['shape'] in ('box','circle') and vector(a['size'],2,.5,490) and vector(hole_uv(a),2));u,v=a['size'];x,y=hole_uv(a);axis=hole_axis(a);uv=hole_tangents(axis);need(a['shape']=='box' or u==v)
++   # Conservative rectangle entirely inside the face, with .1cm margin.
++   extent=[abs(x)+u/2,abs(y)+v/2];need((max(extent[0]/(r['dimensions'][uv[0]]/2-.1),extent[1]/(r['dimensions'][uv[1]]/2-.1))<1) if r['shape']=='box' else math.hypot(*extent)<w/2*math.cos(math.pi/64)-.1)
++   for old in holes:
++    if hole_axis(old)==axis:need(any(abs(p-q)>s/2+t/2+.1 for p,q,s,t in zip(hole_uv(a),hole_uv(old),a['size'],old['size'])))
++    else:
++     aa,bb=hole_aabb(r,a),hole_aabb(r,old);need(any(min(aa[1][i],bb[1][i])-max(aa[0][i],bb[0][i])<-.1 for i in range(3)))
+    holes.append(a)
+   rows[r['id']]=r
+  seen=set()
+@@ -66,6 +91,21 @@
+   l,u=(bounds(rows[n]) for n in (a,b));need(abs(l[1][axis]-u[0][axis])<1e-8)
+  for a,b in itertools.combinations(rows,2):
+   aa,bb=bounds(rows[a]),bounds(rows[b]);need(not all(min(aa[1][i],bb[1][i])-max(aa[0][i],bb[0][i])>1e-8 for i in range(3)))
++ # A new side opening may not be capped by an immediately adjacent part,
++ # even if other valid contact witnesses exist on the remaining solid face.
++ # Conservative aperture AABB: aligned/composite bores are not inferred.
++ # Old vertical-hole behavior remains byte-compatible.
++ for n,r in rows.items():
++  lo,hi=bounds(r)
++  for hole in r['holes']:
++   axis=hole_axis(hole)
++   if axis==2:continue
++   uv=hole_tangents(axis);a,b=hole_aabb(r,hole);a=[x+y for x,y in zip(a,r['center'])];b=[x+y for x,y in zip(b,r['center'])]
++   for name,other in rows.items():
++    if n==name:continue
++    l,u=bounds(other)
++    if abs(hi[axis]-l[axis])<1e-8 or abs(lo[axis]-u[axis])<1e-8:
++     need(not all(min(b[i],u[i])-max(a[i],l[i])>-.05 for i in uv))
+  # connected assembly; no unspecified attachment; no noncontacting island.
+  reach={next(iter(rows))}
+  for _ in rows:
+@@ -76,10 +116,19 @@
+ def objective(text,spec):
+  rows=validate(spec);g={'schema':'bob.geometry.objective.1','request_sha':sha(text.encode()),'parts':{},'contacts':[]}
+  for n,r in rows.items():
+-  lo,hi=bounds(r);w,d,h=r['dimensions'];center=r['center'];vol=(area(r['shape'],w,d)-sum(area(a['shape'],*a['size']) for a in r['holes']))*h/1e6;need(vol>1e-10)
++  lo,hi=bounds(r);w,d,h=r['dimensions'];center=r['center']
++  # Retain exact old arithmetic for legacy Z-only plans.
++  sideways=sorted({hole_axis(a) for a in r['holes'] if hole_axis(a)!=2})
++  vol=((area(r['shape'],w,d)-sum(area(a['shape'],*a['size']) for a in r['holes']))*h/1e6 if not sideways else (area(r['shape'],w,d)*h-sum(area(a['shape'],*a['size'])*r['dimensions'][hole_axis(a)] for a in r['holes']))/1e6);need(vol>1e-10)
+   xy=next((p for p in grid(lo,hi) if xyreal(r,*p)),None);need(xy is not None)
+   z=hi[2]+1;need(z<=500);rays=[{'origin':m([*xy,z]),'axis':2,'direction':-1,'distance':.01}]
+-  for a in r['holes']:rays.append({'origin':m([center[0]+a['xy'][0],center[1]+a['xy'][1],z]),'axis':2,'direction':-1,'distance':None})
++  for a in r['holes']:
++   axis=hole_axis(a);uv=hole_tangents(axis);coord=hi[axis]+1;need(coord<=500);pair=[center[i]+v for i,v in zip(uv,hole_uv(a))]
++   rays.append({'origin':m(world_point(pair,axis,coord)),'axis':axis,'direction':-1,'distance':None})
++  for axis in sideways:
++   uv=hole_tangents(axis);pair=next((p for p in grid([lo[i] for i in uv],[hi[i] for i in uv]) if face_inside(r,world_point(p,axis,hi[axis]),axis)),None);need(pair is not None and hi[axis]+1<=500)
++   rays.append({'origin':m(world_point(pair,axis,hi[axis]+1)),'axis':axis,'direction':-1,'distance':.01})
++  need(len(rays)<=8)
+   g['parts'][n]={'world_bounds':[m(lo),m(hi)],'pivot':m([a+b for a,b in zip(center,r['pivot'])]),'material':m(r['material']),'genus':len(r['holes']),'volume_range':[vol*(1-1e-5),vol*(1+1e-5)],'rays':rays}
+  for link in spec['contacts']:
+   a,b,axis=contact_spec(link,rows);uv=contact_axes(axis);l,u=bounds(rows[a]),bounds(rows[b])
+@@ -99,10 +148,16 @@
+  for n,r in rows.items():
+   w,d,h=r['dimensions'];hsize=half(r);pr=[{'form':'box' if r['shape']=='box' else 'cylinder','op':'base','dimensions_cm':[w,d,h] if r['shape']=='box' else [h,w/2,w/2],'center_cm':[0,0,0]}]
+   for o in r['holes']:
+-   x,y=o['xy'];u,v=o['size'];need(h+2<=500);pr.append({'form':'box' if o['shape']=='box' else 'cylinder','op':'difference','dimensions_cm':[u,v,h+2] if o['shape']=='box' else [h+2,u/2,u/2],'center_cm':[x,y,0]})
++   axis=hole_axis(o);uv=hole_tangents(axis);u,v=o['size'];length=r['dimensions'][axis]+2;need(length<=500);center=[0,0,0];dims=[0,0,0];dims[axis]=length
++   for i,x,y in zip(uv,hole_uv(o),o['size']):center[i]=x;dims[i]=y
++   cut={'form':'box' if o['shape']=='box' else 'cylinder','op':'difference','dimensions_cm':dims if o['shape']=='box' else [length,u/2,u/2],'center_cm':center}
++   if axis!=2 and o['shape']=='circle':cut['axis']=axis
++   pr.append(cut)
+   checks=[]
+   for q in g['parts'][n]['rays']:
+-   local=[round(100*x-y,10) for x,y in zip(q['origin'],r['center'])];checks.append({'origin_cm':local,'clear':q['distance'] is None,'distance_cm':0 if q['distance'] is None else q['distance']*100})
++   local=[round(100*x-y,10) for x,y in zip(q['origin'],r['center'])];check={'origin_cm':local,'clear':q['distance'] is None,'distance_cm':0 if q['distance'] is None else q['distance']*100}
++   if q['axis']!=2:check['axis']=q['axis']
++   checks.append(check)
+   a.append({'name':n,'origin_cm':r['center'],'pivot_cm':r['pivot'],'form':{'parts':pr,'material':r['material'],'min_cm':[-x for x in hsize],'max_cm':hsize,'holes':len(r['holes']),'checks':checks}})
+  return {'assembly':a,'contacts':[{**{'lower':e['lower'],'upper':e['upper'],'samples_cm':[[round(100*z,10) for z in p] for p in e['samples']]},**({'axis':e['axis']} if 'axis' in e else {})} for e in g['contacts']]}
+ 
