@@ -1,0 +1,1 @@
+Bob visual handoff 0.77: disposable Android API35 synthetic loopback, actual WebView lifecycle and URI-only scope.
