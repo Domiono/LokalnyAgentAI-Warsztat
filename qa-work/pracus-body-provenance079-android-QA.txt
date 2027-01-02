@@ -1,0 +1,1 @@
+Bob 0.79 isolated android body provenance QA only; exact reviewed 0.78 product + D6 and seven synthetic fixtures; no release or upload.
