@@ -1,0 +1,1 @@
+Bob 0.76 QA-only same-dialog hidden-title viewport correction; exact native legacy and computed source-only checks.
