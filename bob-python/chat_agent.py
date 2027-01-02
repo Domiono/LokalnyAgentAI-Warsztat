@@ -69,7 +69,7 @@ class ChatAgent:
         self.drafts=DraftStore(self.db);self.db.commit()
         a=self.last_anchor()
         if isinstance(a,dict) and a.get("kind")=="patch":self.drafts.restore(a,self.s.w,self.project_key())
-    def history(self,context_only=False):
+    def history(self,context_only=False,_with_ids=False):
         rows=self.db.execute("SELECT id,role,content,context_reset FROM chat_messages ORDER BY id DESC LIMIT 40").fetchall()[::-1]
         # Resolve media, aliases and context with bounded indexed queries.
         # Do not load either binary column when only the history is needed.
@@ -100,6 +100,7 @@ class ChatAgent:
             import chat_table065
             skip_table_reply=False
             for row,raw in zip(entries,[x for x in rows if x[1] in ("user","assistant")]):
+                if _with_ids:row={**row,"_context_id":raw[0]}
                 if row["role"]=="user":
                     skip_table_reply=chat_table065.request(row["content"]) is not None or row["content"]==chat_table065.INVALID
                     if skip_table_reply:
@@ -530,6 +531,16 @@ class ChatAgent:
                 self.flow=None
                 return self.result("Nie potwierdzono operacji GitHub: "+str(exc)[:280]+". Nie ponawiam jej automatycznie.")
         return self.result(assumption+"Zadanie przygotowane. "+warning+" Kliknij zatwierdzenie pod wiadomością.",plan=self.s.repo.describe(plan),recipe=recipe)
+    def immediate_context_user(self,projection):
+        # A projected history can omit a later complete private/local task.
+        # Only the actual immediately adjacent completed pair may own an
+        # implicit public follow-up. Never scan backwards across that gap.
+        raw=self.db.execute("SELECT id,role,content,context_reset FROM chat_messages ORDER BY id DESC LIMIT 2").fetchall()[::-1]
+        if len(raw)!=2 or len(projection)<2 or [r[1] for r in raw]!=["user","assistant"] or any(r[3] for r in raw):return ""
+        if [r[0] for r in raw]!=[r.get("_context_id") for r in projection[-2:]] or [r.get("role") for r in projection[-2:]]!=["user","assistant"]:return ""
+        prior=raw[0][2]
+        if prior!=projection[-2].get("content") or personal_memory.sensitive(prior) or project_read.scrub(prior)!=prior:return ""
+        return prior
     def last_anchor(self):
         row=self.db.execute("SELECT a.detail FROM chat_messages m JOIN chat_anchors a ON a.message_id=m.id WHERE m.id=(SELECT MAX(id) FROM chat_messages) AND m.role='assistant'").fetchone()
         try:return json.loads(row[0]) if row else None
@@ -715,7 +726,9 @@ class ChatAgent:
             # raw credentials/private references into the interruption history.
             self.add("user","[Pominięto prywatny zakres]" if personal_memory.sensitive(text) or project_read.scrub(text)!=text else text)
             return self.result(conversation_failure070.UNBOUND,anchor={"kind":"interrupted_generation"})
-        previous=self.history(context_only=True);a=self.last_anchor()
+        projected=self.history(context_only=True,_with_ids=True)
+        immediate_prior=self.immediate_context_user(projected)
+        previous=[{k:v for k,v in row.items() if k!="_context_id"} for row in projected];a=self.last_anchor()
         import docx_transfer069
         transfer_result=docx_transfer069.route(self,text,a)
         if transfer_result is not None:return transfer_result
@@ -2787,10 +2800,9 @@ class ChatAgent:
             return self.result(answer,anchor=research_refine061.carry(a,research_more054.anchor(q,links,sources) if links else a))
         import verify_context061
         if verify_context061.requested(text):
-            prior=next((x["content"] for x in reversed(previous) if x["role"]=="user"),"")
-            mode,value=verify_context061.plan(a,prior)
+            mode,value=verify_context061.plan(a if immediate_prior else None,immediate_prior)
             if mode=="hold":
-                return self.result("Podaj konkretny publiczny temat lub adres do sprawdzenia. Nie wysyłam prywatnego kontekstu ani nie zmieniam zakresu wcześniejszych źródeł.",anchor=a)
+                return self.result("Podaj konkretny publiczny temat lub adres do sprawdzenia. Nie wysyłam prywatnego kontekstu ani nie zmieniam zakresu wcześniejszych źródeł.",anchor=a if immediate_prior else None)
             if mode=="saved":
                 q,found=value
                 answer,links,sources=research.run(q,q,search=lambda _:found,progress=progress,preview=preview)
@@ -3021,19 +3033,22 @@ class ChatAgent:
             host=public_web.domain(text)
             q=web_search.query_from_text(text)
             if host is None and q is not None:
-                if not q and isinstance(a,dict) and a.get("kind")=="search":q=a.get("query","")
+                if not q and immediate_prior and isinstance(a,dict) and a.get("kind")=="search":
+                    import source_switch058
+                    candidate=source_switch058.query(a)
+                    q=candidate if candidate and research.explicit_read_query("Przeszukaj internet "+candidate) else ""
                 if not q and (not isinstance(a,dict) or a.get("kind") not in ("web","search")):
-                    prior=next((x["content"] for x in reversed(previous) if x["role"]=="user"),"")
-                    if prior and not public_web.domain(prior) and not natural_chat.writing(prior) and not symptom(prior) and web_search.query_from_text(prior) is None and intent(prior)=="chat":q=prior
+                    prior=immediate_prior
+                    if prior and not public_web.domain(prior) and not natural_chat.writing(prior) and not symptom(prior) and web_search.query_from_text(prior) is None and intent(prior)=="chat" and research.explicit_read_query("Przeszukaj internet "+prior):q=prior
                 if q:
                     try:
                         result=web_search.search(q)
                         return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"]})
                     except (ValueError,OSError,TimeoutError,http.client.HTTPException) as e:return self.result("Nie udało się wyszukać informacji: "+str(e)[:250]+". Nie będę zgadywać. Możesz spróbować jawnie „wyszukaj w Wikipedii ...” lub „wyszukaj w GitHubie ...”.")
-            if host is None and isinstance(a,dict) and a.get("kind")=="web":host=a.get("host")
+            if host is None and immediate_prior and isinstance(a,dict) and a.get("kind")=="web":host=a.get("host")
             if host is None:
                 # A follow-up may refer only to the user's immediately previous question, never assistant output.
-                prior=next((x["content"] for x in reversed(previous) if x["role"]=="user"),"")
+                prior=immediate_prior
                 if public_web.wants_web(prior)=="read":host=public_web.domain(prior)
             if not host:return self.result("Podaj adres publicznej strony do odczytu albo hasło do wyszukania, np. „znajdź w internecie dokumentację Python”.")
             if not public_web.DOMAIN.fullmatch(host):return self.result("Nieprawidłowy adres strony.")

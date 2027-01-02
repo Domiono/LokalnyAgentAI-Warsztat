@@ -8798,12 +8798,11 @@ public class MainActivity extends Activity {
             });return;
         }
         if(VerifyContext061.requested(text)){
-            String prior=null;JSONArray previous=PersonalMemory.modelHistory(chatHistory);
-            for(int i=previous.length()-1;i>=0;i--){JSONObject row=previous.optJSONObject(i);if(row!=null&&"user".equals(row.optString("role"))){prior=row.optString("content");break;}}
-            final VerifyContext061.Plan verify=VerifyContext061.plan(anchor,prior);
+            String prior=PersonalMemory.immediateContextUser(chatHistory);
+            final VerifyContext061.Plan verify=VerifyContext061.plan(prior.isEmpty()?null:anchor,prior);
             if(!"page".equals(verify.mode)){
                 hideKeyboard();chatInput.setText("");chatAppend("user",text);
-                if("hold".equals(verify.mode)){chatAppendAnchor("Podaj konkretny publiczny temat lub adres do sprawdzenia. Nie wysyłam prywatnego kontekstu ani nie zmieniam zakresu wcześniejszych źródeł.",null,anchor);return;}
+                if("hold".equals(verify.mode)){chatAppendAnchor("Podaj konkretny publiczny temat lub adres do sprawdzenia. Nie wysyłam prywatnego kontekstu ani nie zmieniam zakresu wcześniejszych źródeł.",null,prior.isEmpty()?null:anchor);return;}
                 researchJob("Sprawdzam poprzedni publiczny temat…",()->{
                     PublicResearch.Result r="saved".equals(verify.mode)?PublicResearch.readSaved(verify.saved,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body))):PublicResearch.runQuestion(verify.query,verify.query,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
                     JSONObject evidence=ResearchRefine061.carry(anchor,r.links.length()==0?anchor:ResearchMore054.anchor(verify.query,r,Collections.emptySet(),1));
@@ -9110,18 +9109,19 @@ public class MainActivity extends Activity {
             if(PublicWeb.domains(text).size()>1){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Podaj jeden adres strony do odczytu.");return;}
             String host=PublicWeb.domain(text);
             String query=VerifyContext061.requested(text)?"":PublicSearchPolicy.queryFromText(text);
+            String immediatePrior=PersonalMemory.immediateContextUser(chatHistory);
             if(host==null&&query!=null){
-                if(query.isEmpty()&&anchor!=null&&"search".equals(anchor.optString("kind")))query=anchor.optString("query");
+                if(query.isEmpty()&&!immediatePrior.isEmpty()&&anchor!=null&&"search".equals(anchor.optString("kind"))){String candidate=SourceSwitch058.query(anchor);String safe=candidate==null?null:ResearchPolicy.explicitReadQuery("Przeszukaj internet "+candidate);if(safe!=null&&!safe.isEmpty())query=candidate;}
                 if(query.isEmpty()&&(anchor==null||!Arrays.asList("web","search").contains(anchor.optString("kind")))){
-                    JSONArray history=PersonalMemory.modelHistory(chatHistory);for(int i=history.length()-1;i>=0;i--){JSONObject row=history.optJSONObject(i);if(row!=null&&"user".equals(row.optString("role"))){String prior=row.optString("content");if(PublicWeb.domain(prior)==null&&!NaturalChat.writing(prior)&&!DiagnosisProtocol.symptom(prior)&&PublicSearchPolicy.queryFromText(prior)==null&&"chat".equals(ChatProtocol.intent(prior)))query=prior;break;}}
+                    String prior=immediatePrior;String safe=ResearchPolicy.explicitReadQuery("Przeszukaj internet "+prior);if(!prior.isEmpty()&&safe!=null&&!safe.isEmpty()&&PublicWeb.domain(prior)==null&&!NaturalChat.writing(prior)&&!DiagnosisProtocol.symptom(prior)&&PublicSearchPolicy.queryFromText(prior)==null&&"chat".equals(ChatProtocol.intent(prior)))query=prior;
                 }
                 if(!query.isEmpty()){
                     final String q=query;chatInput.setText("");chatAppend("user",text);
                     job("Wyszukuję publiczne informacje…",()->{String answer;JSONObject searchAnchor=null;try{JSONObject found=PublicSearch.search(q);answer=PublicSearch.format(found);searchAnchor=new JSONObject().put("kind","search").put("query",found.getString("query")).put("links",found.getJSONArray("links"));}catch(Exception e){answer="Nie udało się wyszukać informacji: "+e.getMessage()+". Nie będę zgadywać. Możesz spróbować jawnie „wyszukaj w Wikipedii ...” lub „wyszukaj w GitHubie ...”.";}final String result=answer;final JSONObject evidence=searchAnchor;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Wyszukiwanie zakończone.");});});return;
                 }
             }
-            if(host==null&&anchor!=null&&"web".equals(anchor.optString("kind")))host=anchor.optString("host",null);
-            if(host==null){JSONArray modelHistory=PersonalMemory.modelHistory(chatHistory);for(int i=modelHistory.length()-1;i>=0;i--){JSONObject row=modelHistory.optJSONObject(i);if(row!=null&&"user".equals(row.optString("role"))){String prior=row.optString("content");if("read".equals(PublicWeb.intent(prior)))host=PublicWeb.domain(prior);break;}}}
+            if(host==null&&!immediatePrior.isEmpty()&&anchor!=null&&"web".equals(anchor.optString("kind")))host=anchor.optString("host",null);
+            if(host==null&&"read".equals(PublicWeb.intent(immediatePrior)))host=PublicWeb.domain(immediatePrior);
             chatInput.setText("");chatAppend("user",text);
             if(!PublicWeb.validHost(host)){chatAppend("assistant","Podaj adres publicznej strony do odczytu albo hasło do wyszukania, np. „znajdź w internecie dokumentację Python”.");return;}
             try{
