@@ -49,8 +49,11 @@ final class ResearchChecks059 {
     }
 
     private static Measure measure(String line, int index) {
+
         Matcher match = MEASURE.matcher(line);
-        if (!match.find() || modified(line.substring(0, match.start()))) return null;
+        if (!match.find()) return explicitMeasure076(line,index);
+        String prefix = line.substring(0, match.start());
+        if (modified(prefix) || QUALIFIED076.matcher(prefix.toLowerCase(java.util.Locale.ROOT)).find()) return null;
         String suffix = line.substring(match.end()).trim();
         if (!suffix.isEmpty() && "/⁄∕".indexOf(suffix.charAt(0)) >= 0) return null;
         for (int i = 0; i < line.length(); ++i) {
@@ -59,6 +62,23 @@ final class ResearchChecks059 {
             }
         }
         return new Measure(line, match, index);
+    }
+
+    private static final Pattern EXPLICIT_TOKEN076=Pattern.compile("(?<!\\S)([0-9][0-9.,]*) ([\\p{L}\\p{N}_%]+)(?=$|[ .,!?;:])");
+    private static final Pattern QUALIFIED076=Pattern.compile("(?:\\b(?:około|ok\\.|approx\\.?|approximately|roughly|minimum|maximum|min\\.|max\\.|at least|at most|co najmniej|co najwyżej|od|do)\\s*)$");
+    private static Measure explicitMeasure076(String line,int index){
+        Matcher match=EXPLICIT_TOKEN076.matcher(line);if(!match.find())return null;
+        int start=match.start(),end=match.end();String raw=match.group(),before=line.substring(0,start),after=line.substring(end);
+        if(match.find()||modified(before)||QUALIFIED076.matcher(before.toLowerCase(java.util.Locale.ROOT)).find())return null;
+        String suffix=after.trim();if(!suffix.isEmpty()&&"/⁄∕".indexOf(suffix.charAt(0))>=0)return null;
+        for(int i=0;i<line.length();i++)if((i<start||i>=end)&&Character.isDigit(line.charAt(i)))return null;
+        // In prose no inferred grouping or locale for three decimal digits.
+        if(!raw.substring(0,raw.indexOf(' ')).matches("[0-9]+(?:[.,][0-9]{1,2})?"))return null;
+        TableSchema075.V v=TableSchema075.value(raw,null);
+        if(v==null)return null;
+        // Recreate exact first match only after complete scalar admission.
+        Matcher exact=EXPLICIT_TOKEN076.matcher(line);if(!exact.find())return null;
+        return new Measure(line,exact,index);
     }
 
     private static String repeat(int first, int second) {

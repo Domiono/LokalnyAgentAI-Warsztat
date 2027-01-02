@@ -45,7 +45,7 @@ def read(url):
     amount = {"a":4, "b":8, "c":6, "d":12, "e":16}[key]
     if key == "d" and calls.count("d") == 4:
         amount = 14
-    html = "<p>Program wymaga co najmniej %d GB wolnej pamięci RAM.</p>" % amount
+    html = "<p>Program wymaga %d GB wolnej pamięci RAM.</p>" % amount
     return public_web.extract(html.encode(), url)
 
 gui.public_status = lambda: True

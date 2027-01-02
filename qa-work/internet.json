@@ -1,7 +1,7 @@
 [
   {
     "input": "Porownaj strony https://example.org/bob-a i https://example.org/bob-b na temat program RAM",
-    "expect": "[S1] 4 GB, [S2] 8 GB"
+    "expect": "Program wymaga co najmniej 4 GB wolnej pamięci RAM."
   },
   {
     "input": "Porownaj strony https://example.org/bob-a i https://example.org/bob-c na temat program RAM",

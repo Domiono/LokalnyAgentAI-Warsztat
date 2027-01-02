@@ -5790,6 +5790,19 @@ public class MainActivity extends Activity {
         if(SourceIdentity065.request(text)){JSONObject prior=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(SourceIdentity065.answer(prior),null,prior!=null&&"research".equals(prior.optString("kind"))?prior:null);return;}
         int dates065=SourceDates065.request(text);
         if(dates065>=0){JSONObject prior=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(SourceDates065.answer(prior,dates065),null,prior!=null&&(prior.optString("kind").equals("web")||prior.optString("kind").equals("research"))?prior:null);return;}
+        final int[] refreshBatch076=ResearchRefresh054.batchRequest(text);
+        if(refreshBatch076!=null){
+            final JSONObject prior=lastChatAnchor();hideKeyboard();chatInput.setText("");
+            chatAppend("user",refreshBatch076.length==0?"Wybór źródeł do ponownego odczytu (nieprawidłowy zakres)":text);
+            if(!TurnCeiling071.permits(TurnCeiling071.Effect.PUBLIC_READ)){
+                ResearchRefresh054.Result held=ResearchRefresh054.runBatch(prior,refreshBatch076,PublicWeb::readPage,null,null);
+                chatAppendAnchor(held.text,null,held.evidence);return;
+            }
+            researchJob("Odczytuję ponownie wskazane źródła…",()->{
+                ResearchRefresh054.Result result=ResearchRefresh054.runBatch(prior,refreshBatch076,PublicWeb::readPage,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
+                return ()->{chatAppendAnchor(result.text,null,result.evidence);status.setText("Odczyt zakończony.");};
+            });return;
+        }
         ResearchAudit059.Request sourceAudit=ResearchAudit059.request(text);
         if(sourceAudit!=null){
             ResearchAudit059.Result report=ResearchAudit059.result(lastChatAnchor(),sourceAudit);

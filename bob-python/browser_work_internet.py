@@ -61,6 +61,11 @@ def verify(url, cases, audit):
                 expect(chat.last).to_contain_text(case["expect"])
                 expect(page.locator("#chat-send")).to_be_enabled()
                 expect(chat.last).not_to_contain_text("99 GB")
+                if i == 0 or (audit and case["input"] in ("Czy zrodla S2 i S1 sie zgadzaja?", "Porownaj wiarygodnosc S1 i S2")):
+                    expect(chat.last).to_contain_text("Program wymaga co najmniej 4 GB")
+                    expect(chat.last).to_contain_text("Program wymaga co najmniej 8 GB")
+                    expect(chat.last).not_to_contain_text("Źródła różnią się podaną wartością.")
+                    expect(chat.last).not_to_contain_text("Ta sama wartość w różnym zapisie.")
                 if audit and i:
                     expect(chat.last).not_to_contain_text("91 GB")
                     expect(page.locator("#work-preview")).to_be_hidden()

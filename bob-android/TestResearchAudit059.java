@@ -143,8 +143,10 @@ public final class TestResearchAudit059 {
         String original = a.toString();
         String review = answer(a, REVIEW).answer;
         ensure(original.equals(a.toString()) && review.contains("jednej witryny")
-               && review.contains("[S1] 4 GB, [S2] 8 GB") && review.contains("UTC")
+               && !review.contains("Źródła różnią się podaną wartością.") && !review.contains("Ta sama wartość w różnym zapisie.") && review.contains("UTC")
                && !review.contains("99 GB"), "scope, timestamp, count");
+        String pairReview = answer(a, "Porównaj źródła S1 i S2").answer;
+        ensure(pairReview.contains(FOUR) && pairReview.contains(EIGHT) && pairReview.contains("Nie mogę rozstrzygnąć"), "qualified citations");
         ensure(answer(sample(A, "https://example.net/a"), REVIEW).answer.contains("wspólnego wydawcę"),
                "different hosts not necessarily independent");
         JSONObject row = a.getJSONArray("read_sources").getJSONObject(0);
@@ -292,7 +294,7 @@ public final class TestResearchAudit059 {
             ensure(urls.equals(Arrays.asList("[S" + i + "] " + names[i-1],
                                              "[S" + j + "] " + names[j-1])), "url sequence");
             ensure(!text.contains(TITLE) && text.split("UTC", -1).length == 3, "metadata");
-            ensure(i == 2 || j == 2 ? text.contains("[S2] 8 GB") && text.contains("różnią się")
+            ensure(i == 2 || j == 2 ? text.contains(FOUR) && text.contains(EIGHT) && text.contains("Nie mogę rozstrzygnąć") && !text.contains("Źródła różnią się podaną wartością.") && !text.contains("Ta sama wartość w różnym zapisie.")
                                      : text.contains("ten sam fragment"), "wrong comparison");
         }
         ensure(saved.toString().equals(snapshot), "mutated capture");
@@ -309,12 +311,16 @@ public final class TestResearchAudit059 {
         }
         String prompt = "Porównaj wiarygodność S2 i S1";
         String text = answer(saved, prompt).answer;
-        for (String part : Arrays.asList("wspólnego wydawcę", "[S2] 8 GB, [S1] 4 GB", "ten sam fragment", EIGHT, FOUR))
+        ensure(text.contains(FOUR) && text.contains(EIGHT) && text.contains("ten sam fragment") && !text.contains("Źródła różnią się podaną wartością."), "qualified second citation");
+        String exact4=FOUR.replace("co najmniej ", ""),exact8=EIGHT.replace("co najmniej ", "");
+        a.getJSONArray("excerpts").put(2,exact4);b.getJSONArray("excerpts").put(2,exact8);
+        text=answer(saved,prompt).answer;
+        for (String part : Arrays.asList("wspólnego wydawcę", "[S2] 8 GB, [S1] 4 GB", "ten sam fragment", exact8, exact4))
             ensure(text.contains(part), "second citation or ordinal");
-        b.getJSONArray("excerpts").put(2, FOUR.replace("4 GB", "4,00 GB"));
+        b.getJSONArray("excerpts").put(2, exact4.replace("4 GB", "4,00 GB"));
         text = answer(saved, prompt).answer;
         ensure(text.contains("Ta sama wartość w różnym zapisie") && !text.contains("różnią się"), "format");
-        b.getJSONArray("excerpts").put(2, EIGHT).put(1, FOUR);
+        b.getJSONArray("excerpts").put(2, exact8).put(1, exact4);
         text = answer(saved, prompt).answer;
         ensure(text.contains("kilka wartości") && !text.contains("różnią się"), "ambiguous amount");
         a.put("citation_indexes", new JSONArray().put(1));
@@ -323,7 +329,7 @@ public final class TestResearchAudit059 {
         b.remove("citation_indexes");
         text = answer(saved, prompt).answer;
         ensure(text.contains("Brakuje oznaczeń") && !text.contains(EIGHT) && !text.contains(FOUR)
-            && !text.contains(TITLE), "unmarked or metadata");
+            && !text.contains(exact4) && !text.contains(exact8) && !text.contains(TITLE), "unmarked or metadata");
         b.put("url", "https://example.net/another");
         ensure(!answer(saved, prompt).answer.contains("https:"), "mismatched URL");
     }

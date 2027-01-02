@@ -5,6 +5,72 @@ from natural_chat import fold
 def request(text):
  m=re.fullmatch(r"(?:odswiez|odczytaj ponownie|sprawdz ponownie) zrodlo\s+s?(\d{1,2})[.!?]*",fold(text))
  return int(m[1]) if m else None
+def batch_request(text):
+    """Same explicit refresh verbs, exact bounded numbered source selection.
+    Empty tuple owns malformed plural commands: never pass mixed scope to a model.
+    """
+    if not isinstance(text,str):return None
+    t=fold(text).strip().rstrip(" .!?")
+    if not re.match(r"^(?:odswiez|odczytaj ponownie|sprawdz ponownie) zrodla(?=\s|$)",t):return None
+    if len(text)>350 or any(ord(c)<32 for c in text):return ()
+    h=re.fullmatch(r"(?:odswiez|odczytaj ponownie|sprawdz ponownie) zrodla(?:\s+(.*))?",t)
+    if not h:return ()
+    body=h[1] or ""
+    if not re.fullmatch(r"s[1-9](?:(?:, ?| (?:i|oraz) )s[1-9]){1,2}",body):return ()
+    return tuple(int(x) for x in re.findall(r"s([1-9])",body))
+
+BATCH_HOLD="Nie potwierdziłem pełnego odświeżenia wskazanego zestawu. Zachowuję poprzednie odczyty; nie łączę częściowo odświeżonych danych."
+BATCH_SCOPE="Wskaż dwa lub trzy różne numery odczytanych źródeł z bieżącego zestawienia. Nie szukam nowych adresów."
+def run_batch(a,indexes,reader=None,progress=None,preview=None):
+    """All selected exact URLs are verified and staged, then publish once."""
+    import research_audit059,research_refine061,research_more054,source_dates065
+    from turn_ceiling071 import permits,Effect,MESSAGE
+    keep=a if _set_enabled(a) and research_audit059._sources(a) else None
+    if not permits(Effect.PUBLIC_READ):return MESSAGE,keep
+    if type(indexes) is not tuple or not 2<=len(indexes)<=3 or any(type(i) is not int for i in indexes) or len(set(indexes))!=len(indexes) or not keep:return BATCH_SCOPE,keep
+    q=research_refine061.safe(a.get("research_query"))
+    if not q or not 1<=len(page_evidence.local_keys(q))<=page_evidence.MAX_QUERY_TERMS or not research_more054.saved(a):return BATCH_SCOPE,keep
+    old=[]
+    for i in indexes:
+        if type(i) is not int:return BATCH_SCOPE,keep
+        row=target(a,i)
+        if not row or not research_audit059.quoted(row):return BATCH_SCOPE,keep
+        old.append(row)
+    if len({r.get("url") for r in old})!=len(old):return BATCH_SCOPE,keep
+    research_stop059.begin();working=a
+    try:
+        # Validate all selections first; no fallback search, no replacement URL.
+        for n,(i,row) in enumerate(zip(indexes,old),1):
+            research_stop059.check()
+            if progress:progress(f"Odczytuję wybrane źródło S{i} ({n}/{len(indexes)})…")
+            page=(reader or public_web.read_url)(row["url"])
+            research_stop059.check()
+            if page.get("url")!=row["url"]:return BATCH_HOLD,a
+            fresh=page_evidence.anchor(page)
+            _,staged=_replace_set(working,i,page,fresh)
+            if staged is working:return BATCH_HOLD,a
+            working=staged
+        research_stop059.check()
+        if working["sources"]!=a["sources"] or any(working["read_sources"][i-1]!=a["read_sources"][i-1] for i in range(1,len(a["sources"])+1) if i not in indexes):return BATCH_HOLD,a
+        sources=research_audit059._sources(working)
+        if not sources or any(not research_audit059.quoted(working["read_sources"][i-1]) for i in indexes):return BATCH_HOLD,a
+        out=["Odświeżyłem wszystkie wybrane źródła: "+", ".join(f"[S{i}]" for i in indexes)+". Porównuję tylko te odczyty. Numery i adresy bez zmian."]
+        for i,row in enumerate(working["read_sources"],1):
+            dates=row.get("source_dates065");dates=dates if isinstance(dates,dict) else {}
+            out.extend([f"[S{i}] {row['url']} — "+("ponowny odczyt" if i in indexes else "wcześniejszy odczyt, nie pobierano ponownie"),capture_time053.label(row),"Publikacja deklarowana: "+source_dates065.label(dates.get("published")),"Aktualizacja deklarowana: "+source_dates065.label(dates.get("updated"))])
+        for x,i in enumerate(indexes):
+            for j in indexes[x+1:]:out.append(research_audit059._compare_pair(sources,(i,j)))
+        out.append("Daty są deklaracjami stron, a czas odczytu nie potwierdza aktualności ani prawdziwości. Nie szukałem nowych adresów.")
+        if len("\n".join(out))>12000:return BATCH_HOLD,a
+        if preview:
+            for i in indexes:
+                r=working["read_sources"][i-1]
+                preview({"url":r["url"],"title":f"Ponowny odczyt S{i}","text":"\n".join(research_audit059.quoted(r))})
+        return "\n".join(out),working
+    except (ValueError,OSError,TimeoutError,KeyError,TypeError,http.client.HTTPException):
+        research_stop059.check()
+        return BATCH_HOLD,a
+
 def target(a,index):
  if not isinstance(a,dict) or a.get("kind")!="research":return None
  valid=dict(source_links053.verified(a))

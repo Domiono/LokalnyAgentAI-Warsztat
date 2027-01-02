@@ -19,7 +19,9 @@ class ResearchChecks(unittest.TestCase):
         self.assertEqual(checks.summary([quote * 10, quote * 10]), "")
 
     def test_same_context_changed_quantity(self):
-        text = checks.summary([requirement(x) for x in ("4,5 GB", "4.50GB", "6 GB")])
+        qualified = [requirement(x) for x in ("4,5 GB", "4.50GB", "6 GB")]
+        self.assertEqual(checks.summary(qualified), "")
+        text = checks.summary([q.replace("co najmniej ", "") for q in qualified])
         self.assertIn("[S1] 4,5 GB, [S3] 6 GB", text)
         self.assertNotIn("[S2]", text)
         self.assertNotIn("Program", text)
@@ -32,6 +34,7 @@ class ResearchChecks(unittest.TestCase):
         ):
             with self.subTest(first=first, second=second):
                 self.assertEqual(checks.summary([requirement(first), requirement(second)]), "")
+                self.assertEqual(checks.summary([requirement(x).replace("co najmniej ", "") for x in (first, second)]), "")
         changed = requirement("4 GB").replace("najmniej", "najwyżej")
         self.assertEqual(checks.summary([requirement("2 GB"), changed]), "")
 
@@ -66,7 +69,10 @@ class ResearchChecks(unittest.TestCase):
         self.assertEqual(links, urls[1:])
         self.assertEqual([a["url"] for a in saved], links)
         self.assertIn("[S1] i [S2] zawierają ten sam fragment", text)
-        self.assertIn("[S1] 4 GB, [S3] 8 GB", text)
+        self.assertNotIn("Źródła różnią się podaną wartością.", text)
+        self.assertNotIn("Ta sama wartość w różnym zapisie.", text)
+        self.assertIn(requirement("4 GB"), text)
+        self.assertIn(requirement("8 GB"), text)
         self.assertIn("[S3] https://example.eu/d", text)
         for omitted in (urls[0], "99 GB", "Private failure"):
             self.assertNotIn(omitted, text)

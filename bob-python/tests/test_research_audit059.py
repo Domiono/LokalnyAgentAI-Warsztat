@@ -177,7 +177,12 @@ class ResearchAudit(unittest.TestCase):
         review = answer(saved, "Czy te źródła są niezależne?")
         self.assertEqual(saved, snapshot)
         self.assertIn("jednej witryny", review)
-        self.assertIn("[S1] 4 GB, [S2] 8 GB", review)
+        self.assertNotIn("Źródła różnią się podaną wartością.", review)
+        self.assertNotIn("Ta sama wartość w różnym zapisie.", review)
+        pair = answer(saved, "Porównaj źródła S1 i S2")
+        self.assertIn(FOUR, pair)
+        self.assertIn(EIGHT, pair)
+        self.assertIn("Nie mogę rozstrzygnąć", pair)
         self.assertIn("UTC", review)
         self.assertNotIn("99 GB", review)
         review = answer(sample("https://example.org/a", "https://example.net/a"),
@@ -221,8 +226,11 @@ class ResearchAudit(unittest.TestCase):
                     self.assertEqual(text.count("UTC"), 2)
                     self.assertNotIn(TITLE, text)
                     if 2 in (i, j):
-                        self.assertIn("[S2] 8 GB", text)
-                        self.assertIn("różnią się", text)
+                        self.assertIn(EIGHT, text)
+                        self.assertIn(FOUR, text)
+                        self.assertIn("Nie mogę rozstrzygnąć", text)
+                        self.assertNotIn("Źródła różnią się podaną wartością.", text)
+                        self.assertNotIn("Ta sama wartość w różnym zapisie.", text)
                     else:
                         self.assertIn("ten sam fragment", text)
         self.assertEqual(saved, original)
@@ -251,14 +259,20 @@ class ResearchAudit(unittest.TestCase):
             row["citation_indexes"] = [1, 2]
         prompt = "Porównaj wiarygodność S2 i S1"
         text = answer(saved, prompt)
-        for part in ("wspólnego wydawcę", "[S2] 8 GB, [S1] 4 GB", "ten sam fragment", EIGHT, FOUR):
+        for part in ("wspólnego wydawcę", "ten sam fragment", EIGHT, FOUR):
             self.assertIn(part, text)
-        b["excerpts"][2] = FOUR.replace("4 GB", "4,00 GB")
+        self.assertNotIn("Źródła różnią się podaną wartością.", text)
+        exact4, exact8 = [q.replace("co najmniej ", "") for q in (FOUR, EIGHT)]
+        a["excerpts"][2], b["excerpts"][2] = exact4, exact8
+        text = answer(saved, prompt)
+        for part in ("wspólnego wydawcę", "[S2] 8 GB, [S1] 4 GB", "ten sam fragment", exact8, exact4):
+            self.assertIn(part, text)
+        b["excerpts"][2] = exact4.replace("4 GB", "4,00 GB")
         text = answer(saved, prompt)
         self.assertIn("Ta sama wartość w różnym zapisie", text)
         self.assertNotIn("różnią się", text)
-        b["excerpts"][2] = EIGHT
-        b["excerpts"][1] = FOUR
+        b["excerpts"][2] = exact8
+        b["excerpts"][1] = exact4
         text = answer(saved, prompt)
         self.assertIn("kilka wartości", text)
         self.assertNotIn("różnią się", text)
@@ -268,7 +282,7 @@ class ResearchAudit(unittest.TestCase):
         del b["citation_indexes"]
         text = answer(saved, prompt)
         self.assertIn("Brakuje oznaczeń", text)
-        for part in (EIGHT, FOUR, TITLE):
+        for part in (EIGHT, FOUR, exact8, exact4, TITLE):
             self.assertNotIn(part, text)
         b["url"] = "https://example.net/another"
         self.assertNotIn("https:", answer(saved, prompt))
@@ -368,6 +382,11 @@ class ResearchAudit(unittest.TestCase):
                 else:
                     text, saved = audit.result(saved, audit.request(prompt))
                 self.assertIn(row["expect"], text)
+                if i in (0, 13, 15):
+                    self.assertIn(FOUR, text)
+                    self.assertIn(EIGHT, text)
+                    self.assertNotIn("Źródła różnią się podaną wartością.", text)
+                    self.assertNotIn("Ta sama wartość w różnym zapisie.", text)
             self.assertEqual(reader.call_count, 2)
 
 
