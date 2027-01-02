@@ -1,0 +1,72 @@
+[
+  {
+    "id": "conflict",
+    "query": "dlugosc prowadnicy vexor",
+    "sources": [
+      {
+        "url": "https://certainty-a.example.org/vexor",
+        "quote": "Długość prowadnicy Vexor wynosi 17 cm według instrukcji montażu.",
+        "body": "<p>Długość prowadnicy Vexor wynosi 17 cm według instrukcji montażu.</p>"
+      },
+      {
+        "url": "https://certainty-b.example.com/vexor",
+        "quote": "Długość prowadnicy Vexor wynosi 21 cm według instrukcji montażu.",
+        "body": "<p>Długość prowadnicy Vexor wynosi 21 cm według instrukcji montażu.</p>"
+      }
+    ],
+    "certainty": "Co z tego jest potwierdzone?",
+    "basis": "Na czym opierasz odpowiedz?",
+    "before": null,
+    "expect": "retain"
+  },
+  {
+    "id": "material",
+    "query": "material korpusu telmos",
+    "sources": [
+      {
+        "url": "https://certainty-a.example.org/telmos",
+        "quote": "Materiał korpusu Telmos to poliamid wzmacniany włóknem szklanym.",
+        "body": "<p>Materiał korpusu Telmos to poliamid wzmacniany włóknem szklanym.</p><dialog><p>Materiał korpusu Telmos to DECOY-775.</p></dialog>"
+      }
+    ],
+    "certainty": "A co na pewno wiadomo?",
+    "basis": "Ktory fragment to potwierdza?",
+    "before": null,
+    "expect": "retain"
+  },
+  {
+    "id": "assembly",
+    "query": "montaz ramy neravel",
+    "sources": [
+      {
+        "url": "https://certainty-a.example.org/neravel",
+        "quote": "Montaż ramy Neravel wymaga uszczelki silikonowej na całym obwodzie.",
+        "body": "<p>Montaż ramy Neravel wymaga uszczelki silikonowej na całym obwodzie.</p>"
+      },
+      {
+        "url": "https://certainty-b.example.com/neravel",
+        "quote": "Montaż ramy Neravel wymaga uszczelki silikonowej wzdłuż krawędzi.",
+        "body": "<p>Montaż ramy Neravel wymaga uszczelki silikonowej wzdłuż krawędzi.</p>"
+      }
+    ],
+    "certainty": "Ktore informacje sa potwierdzone?",
+    "basis": "Na jakiej podstawie to piszesz?",
+    "before": null,
+    "expect": "retain"
+  },
+  {
+    "id": "metadata",
+    "query": "masa uchwytu delvar",
+    "sources": [
+      {
+        "url": "https://certainty-a.example.org/delvar",
+        "quote": "Masa uchwytu Delvar wynosi 24 kg w podstawowej wersji.",
+        "body": "<p>Masa uchwytu Delvar wynosi 24 kg w podstawowej wersji.</p>"
+      }
+    ],
+    "certainty": "Co na pewno wiadomo?",
+    "basis": "A skad to wiesz?",
+    "before": "Pokaz daty zrodel",
+    "expect": "hold"
+  }
+]
