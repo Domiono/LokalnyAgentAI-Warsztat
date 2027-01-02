@@ -1,0 +1,424 @@
+{
+  "after": {
+    "after_revision": true,
+    "bytes": 8316,
+    "contacts": [
+      {
+        "axis": 2,
+        "both_actual_faces": true,
+        "sample_m": [
+          0.07,
+          -0.05,
+          0.04
+        ]
+      },
+      {
+        "axis": 2,
+        "both_actual_faces": true,
+        "sample_m": [
+          0.13,
+          -0.05,
+          0.04
+        ]
+      },
+      {
+        "axis": 2,
+        "both_actual_faces": true,
+        "sample_m": [
+          0.1,
+          0.05,
+          0.04
+        ]
+      },
+      {
+        "axis": 0,
+        "both_actual_faces": true,
+        "sample_m": [
+          0.15,
+          -0.08,
+          0.055
+        ]
+      },
+      {
+        "axis": 0,
+        "both_actual_faces": true,
+        "sample_m": [
+          0.15,
+          -0.06,
+          0.055
+        ]
+      },
+      {
+        "axis": 0,
+        "both_actual_faces": true,
+        "sample_m": [
+          0.15,
+          -0.07,
+          0.085
+        ]
+      }
+    ],
+    "openings": [
+      {
+        "axis": 2,
+        "clear_all_components": true,
+        "point_m": [
+          -0.1,
+          -0.05,
+          0.0
+        ]
+      },
+      {
+        "axis": 0,
+        "clear_all_components": true,
+        "point_m": [
+          0.0,
+          0.05,
+          0.14
+        ]
+      },
+      {
+        "axis": 1,
+        "clear_all_components": true,
+        "point_m": [
+          0.08,
+          0.0,
+          0.2
+        ]
+      }
+    ],
+    "parts": {
+      "czesc1": {
+        "bounds_m": [
+          [
+            0.049999999254941946,
+            -0.10000000149011612,
+            4.4703482582342247e-10
+          ],
+          [
+            0.15000000074505807,
+            0.10000000149011612,
+            0.03999999910593033
+          ]
+        ],
+        "genus": 0.0,
+        "material": [
+          37,
+          52,
+          63,
+          12,
+          70
+        ],
+        "mesh_sha_1um": "990a90c9d4b21b5c9379065bd5c74c7e45c62fd45c9e5b510f27ca06b6193a2f",
+        "pivot": [
+          0,
+          0,
+          -2
+        ],
+        "triangles": 12,
+        "volume_m3": 0.0007999999970197673
+      },
+      "czesc2": {
+        "bounds_m": [
+          [
+            -0.1500000113248825,
+            -0.10000000149011612,
+            0.04000000178813935
+          ],
+          [
+            0.15000000059604646,
+            0.10000000149011612,
+            0.24000000476837158
+          ]
+        ],
+        "genus": 3.0,
+        "material": [
+          37,
+          52,
+          63,
+          65,
+          70
+        ],
+        "mesh_sha_1um": "40f4c671d7788a34ba57bf06b298202d6ae42787a50641e6595b75eb87e04010",
+        "pivot": [
+          1,
+          0,
+          -2
+        ],
+        "triangles": 312,
+        "volume_m3": 0.01098361488917092
+      },
+      "czesc3": {
+        "bounds_m": [
+          [
+            0.15000000067055227,
+            -0.08999999955296517,
+            0.04000000067055229
+          ],
+          [
+            0.2099999986588955,
+            -0.05000000044703484,
+            0.0999999986588955
+          ]
+        ],
+        "genus": 0.0,
+        "material": [
+          40,
+          45,
+          50,
+          70,
+          30
+        ],
+        "mesh_sha_1um": "7e0aced7897e178f3f328f4c086400532c5c66f39cbc59d941acc4c3dc166783",
+        "pivot": [
+          -3,
+          0,
+          -3
+        ],
+        "triangles": 12,
+        "volume_m3": 0.00014399998712539695
+      }
+    },
+    "sha256": "0a6768667b8e853840c4ffdcd4a610b9ccd97fa6e7b662cf6cf59432dcecf031",
+    "solid_controls": [
+      {
+        "axis": 2,
+        "point_m": [
+          0,
+          0,
+          0
+        ],
+        "solid_actual": true
+      },
+      {
+        "axis": 0,
+        "point_m": [
+          0,
+          -0.05,
+          0.2
+        ],
+        "solid_actual": true
+      },
+      {
+        "axis": 1,
+        "point_m": [
+          -0.05,
+          0,
+          0.2
+        ],
+        "solid_actual": true
+      }
+    ]
+  },
+  "before": {
+    "after_revision": false,
+    "bytes": 8316,
+    "contacts": [
+      {
+        "axis": 2,
+        "both_actual_faces": true,
+        "sample_m": [
+          0.07,
+          -0.05,
+          0.04
+        ]
+      },
+      {
+        "axis": 2,
+        "both_actual_faces": true,
+        "sample_m": [
+          0.13,
+          -0.05,
+          0.04
+        ]
+      },
+      {
+        "axis": 2,
+        "both_actual_faces": true,
+        "sample_m": [
+          0.1,
+          0.05,
+          0.04
+        ]
+      },
+      {
+        "axis": 0,
+        "both_actual_faces": true,
+        "sample_m": [
+          0.15,
+          -0.08,
+          0.055
+        ]
+      },
+      {
+        "axis": 0,
+        "both_actual_faces": true,
+        "sample_m": [
+          0.15,
+          -0.06,
+          0.055
+        ]
+      },
+      {
+        "axis": 0,
+        "both_actual_faces": true,
+        "sample_m": [
+          0.15,
+          -0.07,
+          0.085
+        ]
+      }
+    ],
+    "openings": [
+      {
+        "axis": 2,
+        "clear_all_components": true,
+        "point_m": [
+          -0.1,
+          -0.05,
+          0.0
+        ]
+      },
+      {
+        "axis": 0,
+        "clear_all_components": true,
+        "point_m": [
+          0.0,
+          0.05,
+          0.14
+        ]
+      },
+      {
+        "axis": 1,
+        "clear_all_components": true,
+        "point_m": [
+          0.08,
+          0.0,
+          0.2
+        ]
+      }
+    ],
+    "parts": {
+      "czesc1": {
+        "bounds_m": [
+          [
+            0.049999999254941946,
+            -0.10000000149011612,
+            4.4703482582342247e-10
+          ],
+          [
+            0.15000000074505807,
+            0.10000000149011612,
+            0.03999999910593033
+          ]
+        ],
+        "genus": 0.0,
+        "material": [
+          37,
+          52,
+          63,
+          12,
+          70
+        ],
+        "mesh_sha_1um": "990a90c9d4b21b5c9379065bd5c74c7e45c62fd45c9e5b510f27ca06b6193a2f",
+        "pivot": [
+          0,
+          0,
+          -2
+        ],
+        "triangles": 12,
+        "volume_m3": 0.0007999999970197673
+      },
+      "czesc2": {
+        "bounds_m": [
+          [
+            -0.15000000596046448,
+            -0.10000000149011612,
+            0.04000000178813935
+          ],
+          [
+            0.15000000596046448,
+            0.10000000149011612,
+            0.24000000476837158
+          ]
+        ],
+        "genus": 3.0,
+        "material": [
+          37,
+          52,
+          63,
+          12,
+          70
+        ],
+        "mesh_sha_1um": "40f4c671d7788a34ba57bf06b298202d6ae42787a50641e6595b75eb87e04010",
+        "pivot": [
+          0,
+          0,
+          -2
+        ],
+        "triangles": 312,
+        "volume_m3": 0.010983614918973244
+      },
+      "czesc3": {
+        "bounds_m": [
+          [
+            0.15000000067055227,
+            -0.08999999955296517,
+            0.04000000067055229
+          ],
+          [
+            0.2099999986588955,
+            -0.05000000044703484,
+            0.0999999986588955
+          ]
+        ],
+        "genus": 0.0,
+        "material": [
+          40,
+          45,
+          50,
+          70,
+          30
+        ],
+        "mesh_sha_1um": "7e0aced7897e178f3f328f4c086400532c5c66f39cbc59d941acc4c3dc166783",
+        "pivot": [
+          -3,
+          0,
+          -3
+        ],
+        "triangles": 12,
+        "volume_m3": 0.00014399998712539695
+      }
+    },
+    "sha256": "75d9e8ad2dfb6e1460b03063d42e769adf9b21528f46872187b50a15bae52f0a",
+    "solid_controls": [
+      {
+        "axis": 2,
+        "point_m": [
+          0,
+          0,
+          0
+        ],
+        "solid_actual": true
+      },
+      {
+        "axis": 0,
+        "point_m": [
+          0,
+          -0.05,
+          0.2
+        ],
+        "solid_actual": true
+      },
+      {
+        "axis": 1,
+        "point_m": [
+          -0.05,
+          0,
+          0.2
+        ],
+        "solid_actual": true
+      }
+    ]
+  }
+}
