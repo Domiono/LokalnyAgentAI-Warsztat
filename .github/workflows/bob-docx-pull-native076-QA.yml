@@ -1,0 +1,349 @@
+name: Bob 0.76 secure DOCX parser ART and actual selected read
+on:
+  push:
+    branches: [bob/qa-docx-pull-native076]
+    paths: ['qa-work/pracus-docx-pull-native076-QA.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  android:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-docx-pull-native076' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == '772c13e3de058c1bd4c76f32e32c2f99599d1362'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      BOB_DISPOSABLE_HISTORY: "1"
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Exact source and unmodified full Android type check
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          git rev-parse HEAD^ | tee result/source-parent.txt
+          parent='772c13e3de058c1bd4c76f32e32c2f99599d1362'
+          tree='182d55a7426a77ec68745fb2ab48f2c7742ed8b9'
+          python3 - "$PWD" "$GITHUB_EVENT_PATH" "$GITHUB_SHA" "$parent" "$tree" <<'PYEXACT' | tee result/source-proof.txt
+          import hashlib,json,pathlib,re,subprocess,sys
+          repo,event,head,parent,tree=sys.argv[1:]
+          base_head='ac4c6fb91a574b40a7219092a56dc3d7cab18ef6';base_tree='d30b12b9a909b45b5de437c5bf9a559ad6520d8c'
+          def git(*a):return subprocess.check_output(['git','-C',repo,*a],timeout=90)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def need(x,msg):
+           if not x:raise RuntimeError(msg)
+          for v in (head,parent,tree,base_head,base_tree):need(re.fullmatch('[a-f0-9]{40}',v),'unbound reviewed commit/tree')
+          ev=json.loads(pathlib.Path(event).read_text(encoding='utf-8-sig'))
+          need(ev['before']==parent and ev['after']==head and ev['ref']=='refs/heads/bob/qa-docx-pull-native076' and ev['forced'] is False and ev['created'] is False and ev['deleted'] is False,'exact event mismatch')
+          for r,v in (('HEAD',head),('HEAD^',parent),('HEAD~2',base_head),(parent+'^{tree}',tree),(base_head+'^{tree}',base_tree)):need(git('rev-parse',r).decode().strip()==v,'exact ancestor/tree: '+r)
+          def delta(before,after,expected,expected_hash):
+           b=git('diff','--no-renames','--name-status','-z',before,after);need(sha(b)==expected_hash,'exact delta hash')
+           x=b.split(b'\0');need(x[-1]==b'' and len(x)%2==1,'malformed delta')
+           rows={x[i+1].decode('utf-8','strict'):x[i].decode('ascii','strict') for i in range(0,len(x)-1,2)};need(len(rows)==(len(x)-1)//2 and rows==expected,'exact delta paths/status')
+           return rows
+          a=delta('HEAD^','HEAD',{'.github/workflows/bob-docx-pull-native076-QA.yml': 'A', 'qa-work/pracus-docx-pull-native076-QA.txt': 'A'},'01b07bd9740e56d72e60cc263518b640805416a06832678525a9654eb0beab99')
+          s=delta('HEAD~2','HEAD^',{'bob-android/AndroidManifest.xml': 'M', 'bob-android/src/pl/localagent/ai/DocxAttachmentUi076.java': 'A', 'bob-android/src/pl/localagent/ai/DocxXmlGuard076.java': 'A', 'bob-android/src/pl/localagent/ai/LocalDocx076.java': 'A', 'bob-android/src/pl/localagent/ai/DocxAttachment076.java': 'A', 'bob-android/src/pl/localagent/ai/AndroidDocxSaf076.java': 'A', 'bob-android/src/pl/localagent/ai/MainActivity.java': 'M', 'bob-android/src/pl/localagent/ai/DocxPickerIngress076.java': 'A', 'bob-android/src/pl/localagent/ai/DocxPickerBroker076.java': 'A', 'qa-work/docx_native076/fixture-b.docx': 'A', 'qa-work/docx_native076/locked-xml.tsv': 'A', 'qa-work/docx_native076/inject.py': 'A', 'qa-work/docx_native076/android076.py': 'A', 'qa-work/docx_native076/relation-external.docx': 'A', 'qa-work/docx_native076/independent-xml.tsv': 'A', 'qa-work/docx_native076/fixture-external.docx': 'A', 'qa-work/docx_native076/TestDocxPullArt076.java': 'A', 'qa-work/docx_native076/TestDocxPickerIngress076.java': 'A', 'qa-work/docx_native076/fixture-a.docx': 'A', 'qa-work/docx_native076/gold.json': 'A', 'qa-work/docx_native076/TestDocxXmlGuard076.java': 'A', 'qa-work/docx_native076/TestDocxIndependentPull076.java': 'A', 'qa-work/docx_native076/run_art.sh': 'A', 'qa-work/docx_native076/independent-opc-xml.tsv': 'A', 'qa-work/docx_native076/relation-internal.docx': 'A'},'11018330502d49868d87c651c7b0dc98af1a9828b40e06673dad669885288b59')
+          base=pathlib.Path(repo).resolve(strict=True);hashes={}
+          for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+           if not row:continue
+           info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+           need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+           f=base.joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and name not in hashes,'exact regular source file needed')
+           b=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(b)).encode('ascii')+b'\0'+b).hexdigest()==oid,'source blob mismatch: '+name);hashes[name]=sha(b)
+          def manifest(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+          need(len(hashes)==5460 and hashes['qa-work/pracus-docx-pull-native076-QA.txt']=='8373770cdf3995af3850bacb26f29ae630c0cb34eb53b3d4b54d846222358b68','full count/marker')
+          source={k:v for k,v in hashes.items() if k not in a};need(len(source)==5458 and manifest(source)=='eb9eb76793e1356b1d45731bfa4dc4ccd0aabcb64c7f5b25f9790663ab50f362','exact source-only projection')
+          product=dict(source);original=dict(source)
+          for k,v in {'bob-android/AndroidManifest.xml': {'change': 'M', 'before_sha256': '0905d817ccbe1c5274027d4b80e87344b5969be6e665c7fd33dad77f95f49c08', 'after_sha256': '2596d79cefa8f0feae2a0b30efd7cc31d4a4975da42cf28139f2a592a790e319', 'git_blob': '39109d780baeefc8914589ee84b3a7d29cb8b6db'}, 'bob-android/src/pl/localagent/ai/DocxAttachmentUi076.java': {'change': 'A', 'before_sha256': None, 'after_sha256': '5e9dcba57b8cf1e6b29c12b3c717a8dc6f92d9c1b46d43dedf259a15ac0a831e', 'git_blob': '21e5d36cf757d52c11da45ae386448ff62d36bdd'}, 'bob-android/src/pl/localagent/ai/DocxXmlGuard076.java': {'change': 'A', 'before_sha256': None, 'after_sha256': 'fe89c8fbbdb2fbd88c923611920fbff7be199aa583d15903c730bdb50c26c6ba', 'git_blob': '07eb417847dfa4a376c353ebbb44ee55a1bc92e2'}, 'bob-android/src/pl/localagent/ai/LocalDocx076.java': {'change': 'A', 'before_sha256': None, 'after_sha256': '2625ae13bb42a00c4ba814918879932544e356fdb10cdc382f9d4d210773fcb8', 'git_blob': '5ec7c27e9c374d357ce5f45fbaec22b7ef2e8441'}, 'bob-android/src/pl/localagent/ai/DocxAttachment076.java': {'change': 'A', 'before_sha256': None, 'after_sha256': 'd9f2306e59651120051f1cde8d59c94f21c30618cf365949f875aecd98182a8d', 'git_blob': 'ae31925c31efc91dca18bd800bf6dc2627c78865'}, 'bob-android/src/pl/localagent/ai/AndroidDocxSaf076.java': {'change': 'A', 'before_sha256': None, 'after_sha256': '2d706808f814055c150c657340c6c25e48e9978c4e0f03659dff7494e2cb1e6d', 'git_blob': 'b3e280925a5d99a6e0406326ed3b89e341690209'}, 'bob-android/src/pl/localagent/ai/MainActivity.java': {'change': 'M', 'before_sha256': '9ade2d4b190493e131f3705b8e83cf4c08fa6e6fa142385ed56dcf6b8c16a511', 'after_sha256': '98421325cd7b1b4a97a82626cd51105718bb1a06a40d9b77ed8ca6a419fa3286', 'git_blob': 'b361f3cb688fe4fd285a538a4f1324e4f87ae46e'}, 'bob-android/src/pl/localagent/ai/DocxPickerIngress076.java': {'change': 'A', 'before_sha256': None, 'after_sha256': 'c0f108be52ca02358c925b9038f9b8eb4de921329c3f8ce7585962cd72782064', 'git_blob': 'f8b466915e4c91d7cebd5204d865d021de17c573'}, 'bob-android/src/pl/localagent/ai/DocxPickerBroker076.java': {'change': 'A', 'before_sha256': None, 'after_sha256': 'd92eaa4d078d4155d9e62ecbfec5f39a0a42100d2c9e323f0331fcd49d425b35', 'git_blob': '65d9fc19ab30a2a0af70b2e04e2566a87d9cf11a'}, 'qa-work/docx_native076/fixture-b.docx': {'change': 'A', 'before_sha256': None, 'after_sha256': 'b783fb167c50f0632a7292ab5f37f5884614905a6a30f1304fd417fabc76ab3e', 'git_blob': '49b0df952e2a07ce4276b9e12cbfe27236eaa4bc'}, 'qa-work/docx_native076/locked-xml.tsv': {'change': 'A', 'before_sha256': None, 'after_sha256': 'b42905830d5a88da6d0733e62489900f21a9566e5ee8bca57dc176a77d0f68e3', 'git_blob': 'cf7a6ac4afa9b944e6b9be955ee67e261d210a8d'}, 'qa-work/docx_native076/inject.py': {'change': 'A', 'before_sha256': None, 'after_sha256': '0fb432a2ed2bcaf223162c6f2858fe76eab25cbcb72ced582ca96426a03880d5', 'git_blob': '9f4426de59dfdaf895ebf2a09aeac5b5f565eefb'}, 'qa-work/docx_native076/android076.py': {'change': 'A', 'before_sha256': None, 'after_sha256': 'ff902cf3ac9dbeaa22f9fbf25a25651caa1aa1be3e699a7bd2009b8d28e3ab50', 'git_blob': '6972f223be450bb852cc7e0f0a73f0fcd182ac6e'}, 'qa-work/docx_native076/relation-external.docx': {'change': 'A', 'before_sha256': None, 'after_sha256': '4fb691d0311ffcd1be62b72ccbf2edde0579aa6e557b8c623bd24ea9ae9b9b78', 'git_blob': '61bfdfddb30abb5c565f775b7be00ac8ccf2d6fa'}, 'qa-work/docx_native076/independent-xml.tsv': {'change': 'A', 'before_sha256': None, 'after_sha256': '81c906bd82bac446350d4f4c2640a987ec359845532550faf811e119a5ad4120', 'git_blob': 'f2973dafd8e390bc535b596a12140f6484fb3975'}, 'qa-work/docx_native076/fixture-external.docx': {'change': 'A', 'before_sha256': None, 'after_sha256': '6d13e6cfc25f4c50b0568e27bcc78d8225794b8000a4f445b55f5a8b9c51ea2e', 'git_blob': '59e35de015205073c2976ba79545d5ff3a411374'}, 'qa-work/docx_native076/TestDocxPullArt076.java': {'change': 'A', 'before_sha256': None, 'after_sha256': '11e33b5b691c9cb86ae1c13112f048cedc05c49ce2c6698b346e2fb4c181d285', 'git_blob': '9863cb52a9a599fbf5647c9d815a20c7d00313d0'}, 'qa-work/docx_native076/TestDocxPickerIngress076.java': {'change': 'A', 'before_sha256': None, 'after_sha256': '5c18e89abdb75b01ee5427da038681c30c317a37fd728b68e18a0abbfd3f92a2', 'git_blob': 'd65c348bb94b97533ecc1b050f4664a6f5e6a96a'}, 'qa-work/docx_native076/fixture-a.docx': {'change': 'A', 'before_sha256': None, 'after_sha256': '87048484f69eae97ee534de63939dd24aaab5c0e876a31bd05989480562cd849', 'git_blob': 'e167f013b4bd8ff121a7db37a95d2dfb108f9ec9'}, 'qa-work/docx_native076/gold.json': {'change': 'A', 'before_sha256': None, 'after_sha256': 'ecd6588bee2b5e6372fa6584a0d1884087a81399eaf58e8e5f8ae7fde171c6de', 'git_blob': '8867f36ec2d7dec4d68fccdd859d820f4ac60b85'}, 'qa-work/docx_native076/TestDocxXmlGuard076.java': {'change': 'A', 'before_sha256': None, 'after_sha256': '1d6f860e757cecd60e3e741eafe662d829e46be60d040ddb7ab51f498654afba', 'git_blob': '8a24c766845ef1fd8f53604966a0d077e871ba6c'}, 'qa-work/docx_native076/TestDocxIndependentPull076.java': {'change': 'A', 'before_sha256': None, 'after_sha256': 'e3b2d5396d5b20ced9a1d4072497fbe08d450585f2c3669b80dc77c53b421e89', 'git_blob': '872cd427bff1807306a93f5b179011559d1d5abc'}, 'qa-work/docx_native076/run_art.sh': {'change': 'A', 'before_sha256': None, 'after_sha256': 'ea59c27555ddbb3ec5b3d39c1c8834d833d002d1c6f362c26e5cc154db595241', 'git_blob': '03162a82f0a50c02241efed055eae0463a8e57a8'}, 'qa-work/docx_native076/independent-opc-xml.tsv': {'change': 'A', 'before_sha256': None, 'after_sha256': 'aea3f3e103ff224eda87928d40a5e99ec2f9cc04b3a6e6931e3483b1685a72ed', 'git_blob': '3868f1091506f3c7a9edb9e5cdb26bd9075d70bc'}, 'qa-work/docx_native076/relation-internal.docx': {'change': 'A', 'before_sha256': None, 'after_sha256': '919bcbd01645ee992fc919d20b95ebd248438780f40cb63c78c4077937e34d5e', 'git_blob': '70ee23d4ac414895e86377e2d1802f0c1a46be3e'}}.items():
+           need(source[k]==v['after_sha256'],'reviewed source after SHA: '+k)
+           if k.startswith('qa-work/'):product.pop(k)
+           if v['change']=='A':original.pop(k)
+           else:
+            old=git('cat-file','blob','HEAD~2:'+k);need(sha(old)==v['before_sha256'],'stage6 source before SHA: '+k);original[k]=v['before_sha256']
+          need(len(product)==5442 and manifest(product)=='8c9c71cab65ce0ea970707a72b9a881ca4854567447dc07e54ce158900493d7f','exact reviewed product projection')
+          need(len(original)==5435 and manifest(original)=='be18e167f9352028786be8d4e85c89865d98a090fba60efc293d45c5d9afdca8','exact stage6 baseline projection')
+          print(json.dumps({'status':'PASS_EXACT_SOURCE_PROJECTION','head':head,'parent':parent,'parent_tree':tree,'baseline':base_head,'baseline_tree':base_tree,'baseline_count':len(original),'baseline_map_sha256':manifest(original),'product_count':len(product),'product_map_sha256':manifest(product),'source_only_count':len(source),'source_only_map_sha256':manifest(source),'full_count':len(hashes),'full_map_sha256':manifest(hashes)},sort_keys=True))
+          PYEXACT
+          test -n "${RUNNER_TEMP:-}" && test "$RUNNER_TEMP" != / && test -d "$RUNNER_TEMP"
+          build="$RUNNER_TEMP/docx-pull-native076-build"
+          test ! -e "$build" && test ! -L "$build"
+          mkdir "$build"
+          mkdir -p result/native-runtime
+          printf 'docx-pull-native076-build-owned\n' > result/native-runtime/build-owner.txt
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$build/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$build/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$build/cmdline-tools.zip" -d "$build/bob-tools"
+            tool="$build/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          {
+            echo '4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b  '"$ANDROID_HOME/platforms/android-35/android.jar" | sha256sum -c
+            echo '4097ff9c46c185c6e7214da7fe9b1befb5adeea5cc9ca349270e0249904f9240  '"$ANDROID_HOME/build-tools/36.0.0/lib/d8.jar" | sha256sum -c
+            echo '1a6a396b9cd071f7040071fdd108718cb98c3c9f4960044f373b288993d19eb7  '"$ANDROID_HOME/build-tools/36.0.0/aapt2" | sha256sum -c
+            echo 'c076aeeee8bd3ce58395a093747202265ab80c6c12e59358f598a30a81fde13b  '"$ANDROID_HOME/build-tools/36.0.0/aapt" | sha256sum -c
+            echo 'c5f559e946de5a9e7d58792181db20383b228877812136bc469d97ae00a43b0a  '"$ANDROID_HOME/build-tools/36.0.0/zipalign" | sha256sum -c
+            echo '3716d9311e55d2b0918a2fd9d54ba9e406c5f6abeea700b287f11259bc163dec  '"$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" | sha256sum -c
+          } | tee result/native-runtime/sdk-pins.txt
+          echo 'fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0367cedde2950d7097c  bob-android/vendor/jsoup-1.24.1.jar' | sha256sum -c
+          mkdir "$build/type-classes" "$build/mailbox"
+          javac -encoding UTF-8 -source 8 -target 8 -classpath "$ANDROID_HOME/platforms/android-35/android.jar:$PWD/bob-android/vendor/jsoup-1.24.1.jar" -d "$build/type-classes" $(find bob-android/src -name '*.java' -print) > "$build/type.log" 2>&1 || { tail -100 "$build/type.log"; exit 1; }
+          count="$(find "$build/type-classes" -name '*.class' | wc -l)"
+          test "$count" -gt 100
+          printf 'PASS full unmodified Android Java type check; class files=%s\n' "$count" | tee result/native-runtime/type-check.txt
+          javac -encoding UTF-8 -source 8 -target 8 -d "$build/mailbox" bob-android/src/pl/localagent/ai/DocxPickerIngress076.java qa-work/docx_native076/TestDocxPickerIngress076.java
+          java -cp "$build/mailbox" pl.localagent.ai.TestDocxPickerIngress076 | tee result/native-runtime/mailbox.txt
+          mkdir "$build/lexical" "$build/art-classes" "$build/art-dex"
+          javac -encoding UTF-8 -source 8 -target 8 -d "$build/lexical" bob-android/src/pl/localagent/ai/DocxXmlGuard076.java qa-work/docx_native076/TestDocxXmlGuard076.java
+          java -cp "$build/lexical" pl.localagent.ai.TestDocxXmlGuard076 qa-work/docx_native076/locked-xml.tsv qa-work/docx_native076/fixture-a.docx qa-work/docx_native076/fixture-b.docx qa-work/docx_native076/fixture-external.docx | tee result/native-runtime/lexical-proof.txt
+          javac -encoding UTF-8 -source 8 -target 8 -classpath "$ANDROID_HOME/platforms/android-35/android.jar:$build/type-classes" -d "$build/art-classes" qa-work/docx_native076/TestDocxPullArt076.java qa-work/docx_native076/TestDocxIndependentPull076.java
+          (cd "$build/art-classes" && jar cf "$build/art-test.jar" pl/localagent/ai/TestDocxPullArt076.class pl/localagent/ai/TestDocxIndependentPull076.class)
+          "$ANDROID_HOME/build-tools/36.0.0/d8" --min-api 28 --lib "$ANDROID_HOME/platforms/android-35/android.jar" --output "$build/art-dex" "$build/art-test.jar"
+          (cd "$build/art-dex" && zip "$build/art-test.apk" classes.dex)
+          printf 'PASS exact unmodified parser ART diagnostic test compiled; execution pending guest\n' | tee result/native-runtime/art-compile.txt
+      - name: Ephemeral QA build with marker-only read observation
+        shell: bash
+        run: |
+          set -euo pipefail
+          build="$RUNNER_TEMP/docx-pull-native076-build"
+          test -d "$build" && test ! -L "$build"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          python3 -B qa-work/docx_native076/inject.py
+          git diff --stat | tee result/qa-injections.txt
+          {
+            echo '06bac101a91d4278640a14f970faf88a24fd5baa2e61218564dcd9080da562e4  bob-android/src/pl/localagent/ai/AndroidDocxSaf076.java' | sha256sum -c
+            echo '44602b1fc0ef4fd8de28e6e6fdf041db331c37e9a8510f3f08d0fa451a73a2f9  bob-android/src/pl/localagent/ai/DocxAttachment076.java' | sha256sum -c
+            echo 'c20167e3298a563fad385bc31443dbd2b7b3effef7988b2a7f4713576edf0888  bob-android/src/pl/localagent/ai/DocxAttachmentUi076.java' | sha256sum -c
+            echo '2625ae13bb42a00c4ba814918879932544e356fdb10cdc382f9d4d210773fcb8  bob-android/src/pl/localagent/ai/LocalDocx076.java' | sha256sum -c
+            echo 'fe89c8fbbdb2fbd88c923611920fbff7be199aa583d15903c730bdb50c26c6ba  bob-android/src/pl/localagent/ai/DocxXmlGuard076.java' | sha256sum -c
+          } | tee -a result/qa-injections.txt
+          cd bob-android
+          test ! -e Bob-AI-unsigned.apk && test ! -L Bob-AI-unsigned.apk
+          printf 'docx-pull-native076-unsigned-owned\n' > ../result/native-runtime/unsigned-owner.txt
+          # Update version metadata only in disposable emulator build.
+          test "$(grep -o 'versionCode="50"' AndroidManifest.xml | wc -l)" = 1
+          test "$(grep -o 'versionName="0.50"' AndroidManifest.xml | wc -l)" = 1
+          sed -i 's/versionCode="50"/versionCode="76"/;s/versionName="0.50"/versionName="0.76"/' AndroidManifest.xml
+          grep -q 'versionCode="76"' AndroidManifest.xml
+          grep -q 'versionName="0.76"' AndroidManifest.xml
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' AndroidManifest.xml
+          mkdir -p result ../result
+          git diff --stat | tee -a ../result/qa-injections.txt
+          sha256sum AndroidManifest.xml src/pl/localagent/ai/MainActivity.java | tee -a ../result/qa-injections.txt
+          bash build-unsigned.sh > "$build/bob-build.log" 2>&1 || { cp "$build/bob-build.log" ../result/; tail -100 "$build/bob-build.log"; exit 1; }
+          ephemeral=$(openssl rand -hex 18)
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$build/ephemeral-qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$build/ephemeral-qa.p12" --ks-pass pass:"$ephemeral" --ks-key-alias qa --out "$build/QA-ONLY.apk" Bob-AI-unsigned.apk
+          rm -f "$build/ephemeral-qa.p12" Bob-AI-unsigned.apk
+          cd ..
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$build/QA-ONLY.apk"
+          sha256sum "$build/QA-ONLY.apk" > result/qa-apk-proof.txt
+          python3 - "$build/QA-ONLY.apk" <<'PYAPK' | tee result/native-runtime/no-model.txt
+          import zipfile,sys
+          with zipfile.ZipFile(sys.argv[1]) as z:
+           assert z.testzip() is None
+           assert not any(n.startswith('lib/') or n.lower().endswith(('.gguf','.safetensors','.litertlm','.onnx','.pt','.pth','.bin')) for n in z.namelist())
+           print('PASS no model weights or native engine; ephemeral QA APK')
+          PYAPK
+      - name: Actual API35 selected document and receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          proof="$PWD/result"
+          build="$RUNNER_TEMP/docx-pull-native076-build"
+          test -d "$build" && test ! -L "$build"
+          cp "$build/bob-build.log" "$proof/"
+          mkdir -p "$proof/native-runtime"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/docx-pull-native076-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/docx-pull-native076-android-avd"
+          test ! -e "$ANDROID_USER_HOME" && test ! -L "$ANDROID_USER_HOME" && test ! -e "$ANDROID_AVD_HOME" && test ! -L "$ANDROID_AVD_HOME"
+          test ! -e "$RUNNER_TEMP/docx-pull-native076-emulator.log" && test ! -L "$RUNNER_TEMP/docx-pull-native076-emulator.log"
+          serial=emulator-5554
+          devices="$(timeout 20 adb devices)"
+          test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          printf 'docx-pull-native076-guest-scratch-owned\n' > "$proof/native-runtime/guest-scratch-owner.txt"
+          echo 'no' | avdmanager create avd --force -n bobdocxnativeqa -p "$ANDROID_AVD_HOME/bobdocxnativeqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          test -f "$ANDROID_AVD_HOME/bobdocxnativeqa.ini"
+          emulator -list-avds | grep -Fx bobdocxnativeqa
+          # Recheck sole-device boundary immediately before launch as well.
+          devices="$(timeout 20 adb devices)"
+          test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"
+          export ANDROID_SERIAL="$serial"
+          setsid emulator -avd bobdocxnativeqa -port 5554 -memory 4096 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/docx-pull-native076-emulator.log" 2>&1 &
+          ep=$!
+          owned=0
+          guest_identity() {
+            local name
+            name="$(timeout 20 adb -s "$serial" emu avd name | tr -d '\r')" || return 1
+            test "$name" = "$(printf 'bobdocxnativeqa\nOK')"
+          }
+          guest_stopped() {
+            local devices processes
+            devices="$(timeout 10 adb devices)" || return 2
+            processes="$(ps -eo pgid=,stat=)" || return 2
+            if printf '%s\n' "$devices" | awk -v target="$serial" 'NR>1 && $1==target{found=1} END{exit !found}'; then return 1; fi
+            if printf '%s\n' "$processes" | awk -v target="$ep" '$1==target && $2 !~ /^Z/{found=1} END{exit !found}'; then return 1; fi
+            if kill -0 "$ep" 2>/dev/null; then return 1; fi
+            return 0
+          }
+          cleanup_guest() {
+            local prior=$? code=0 requested=0 stopped=0 wait_status=0 test_status=0
+            trap - EXIT
+            if [ "$owned" != 1 ] || [ "$serial" != emulator-5554 ] || [ "${ANDROID_SERIAL:-}" != "$serial" ] || [ "$ANDROID_USER_HOME" != "$RUNNER_TEMP/docx-pull-native076-android-user" ] || [ "$ANDROID_AVD_HOME" != "$RUNNER_TEMP/docx-pull-native076-android-avd" ]; then
+              echo 'HOLD: no confirmed owned emulator process group' >&2
+              code=1
+            elif guest_stopped; then
+              stopped=1
+            elif guest_identity && ps -eo pgid=,stat= | awk -v target="$ep" '$1==target && $2 !~ /^Z/{found=1} END{exit !found}'; then
+              # This is the exact launched serial and AVD, never bare adb emu kill.
+              if timeout 20 adb -s "$serial" emu kill; then requested=1; else code=1; fi
+            else
+              echo 'HOLD: own emulator identity unavailable; no unscoped kill' >&2
+              code=1
+            fi
+            if [ "$code" = 0 ] && [ "$stopped" = 0 ]; then
+              for i in $(seq 1 60); do
+                if guest_stopped; then stopped=1; break; else test_status=$?; fi
+                if [ "$test_status" != 1 ]; then code=1; break; fi
+                sleep 1
+              done
+            fi
+            if [ "$stopped" != 1 ]; then code=1; fi
+            if [ "$code" = 0 ]; then
+              # Reap exactly the launched child; require clean wait=0 for this gate.
+              if wait "$ep"; then wait_status=0; else wait_status=$?; fi
+              if [ "$wait_status" != 0 ]; then code=1; fi
+            fi
+            if ! tail -100 "$RUNNER_TEMP/docx-pull-native076-emulator.log" > "$proof/emulator.log"; then code=1; fi
+            if [ "$code" = 0 ]; then
+              if [ "$ANDROID_USER_HOME" != "$RUNNER_TEMP/docx-pull-native076-android-user" ] || [ "$ANDROID_AVD_HOME" != "$RUNNER_TEMP/docx-pull-native076-android-avd" ]; then code=1
+              elif ! guest_stopped; then code=1
+              elif ! rm -rf -- "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"; then code=1
+              elif [ -e "$ANDROID_USER_HOME" ] || [ -L "$ANDROID_USER_HOME" ] || [ -e "$ANDROID_AVD_HOME" ] || [ -L "$ANDROID_AVD_HOME" ]; then code=1
+              fi
+            fi
+            if [ "$code" = 0 ]; then
+              printf 'PASS exact own emulator serial %s process group %s exited and reaped (wait=%s), disposable guest paths absent\n' "$serial" "$ep" "$wait_status" > "$proof/native-runtime/cleanup.txt"
+              cat "$proof/native-runtime/cleanup.txt"
+            else
+              echo 'HOLD: scoped emulator cleanup not confirmed' >&2
+            fi
+            if [ "$prior" != 0 ]; then exit "$prior"; fi
+            exit "$code"
+          }
+          trap cleanup_guest EXIT
+          for i in $(seq 1 40); do
+            pg="$(ps -o pgid= -p "$ep" | tr -d ' ')" || pg=''
+            if [ "$pg" = "$ep" ]; then owned=1; break; fi
+            sleep .1
+          done
+          test "$owned" = 1
+          timeout 150 adb -s "$serial" wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial"
+          devices="$(timeout 20 adb devices)"
+          test "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')" = "$serial"
+          guest_identity
+          adb -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r' | tee "$proof/native-runtime/api.txt"
+          adb -s "$serial" shell getprop ro.product.cpu.abi | tr -d '\r' | tee "$proof/native-runtime/abi.txt"
+          grep -qx 35 "$proof/native-runtime/api.txt"; grep -qx x86_64 "$proof/native-runtime/abi.txt"
+          adb -s "$serial" shell input keyevent 82
+          sleep 12
+          adb -s "$serial" shell settings put global window_animation_scale 0
+          adb -s "$serial" shell settings put global transition_animation_scale 0
+          adb -s "$serial" shell settings put global animator_duration_scale 0
+          if adb -s "$serial" shell pm path pl.localagent.ai.bob | grep -q '^package:'; then echo 'HOLD unexpected preexisting app'; exit 1; fi
+          adb -s "$serial" install "$build/QA-ONLY.apk"
+          export BOB_DISPOSABLE_HISTORY=1
+          test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial"
+          adb -s "$serial" shell pm clear pl.localagent.ai.bob | grep -q Success
+          adb -s "$serial" logcat -c
+          # Distinct ART diagnostic: exact parser + synthetic fixtures, no SAF test claim.
+          set +e
+          bash qa-work/docx_native076/run_art.sh "$build" 2>&1 | tee result/native-runtime/art-run-status.txt
+          art_rc=${PIPESTATUS[0]}
+          set -e
+          printf 'docx-art076 diagnostic=%s\n' "$art_rc" | tee result/status.txt
+          # Only after the independent full parser ART acceptance may actual SAF A run.
+          test "$art_rc" = 0
+          grep -Fxq 'ART_PROFILE PASS' result/native-runtime/art-proof.txt
+          grep -Fxq 'ART_INDEPENDENT_PROFILE PASS' result/native-runtime/art-independent-proof.txt
+          adb -s "$serial" logcat -c
+          export PYTHONPATH="$PWD/qa-work"
+          set +e
+          python3 -B qa-work/docx_native076/android076.py 2>&1 | tee result/ui.txt
+          rc=${PIPESTATUS[0]}
+          set -e
+          adb -s "$serial" logcat -d -b crash > result/crash.log || rc=1
+          test ! -s result/crash.log || rc=1
+          if [ "$rc" = 0 ]; then
+            grep -Fxq 'PASS actual Android DOCX marker A selected read and exact preview; diagnostic only' result/ui.txt || rc=1
+            test -s result/native-runtime/docx076-proof.txt || rc=1
+          fi
+          echo "docx-pull-native076 ui=$rc" | tee -a result/status.txt
+          test "$art_rc" = 0
+          test "$rc" = 0
+          grep -Fxq 'ART_PROFILE PASS' result/native-runtime/art-proof.txt
+          grep -Fxq 'ART_INDEPENDENT_PROFILE PASS' result/native-runtime/art-independent-proof.txt
+          adb -s "$serial" uninstall pl.localagent.ai.bob | grep -q '^Success'
+      - name: Confirm scoped Android guest and scratch cleanup
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          proof="$PWD/result"
+          mkdir -p "$proof/native-runtime"
+          test -n "${RUNNER_TEMP:-}" && test "$RUNNER_TEMP" != / && test -d "$RUNNER_TEMP"
+          for name in docx-pull-native076-android-user docx-pull-native076-android-avd; do
+            test ! -e "$RUNNER_TEMP/$name" && test ! -L "$RUNNER_TEMP/$name"
+          done
+          if [ -f "$proof/status.txt" ]; then
+            grep -q '^PASS exact own emulator serial emulator-5554 process group .* exited and reaped (wait=0), disposable guest paths absent$' "$proof/native-runtime/cleanup.txt"
+          fi
+          build="$RUNNER_TEMP/docx-pull-native076-build"
+          test ! -L "$build"
+          if [ -e "$build" ]; then
+            grep -qx 'docx-pull-native076-build-owned' "$proof/native-runtime/build-owner.txt"
+            rm -rf -- "$build"
+          fi
+          test ! -e "$build" && test ! -L "$build"
+          unsigned="$PWD/bob-android/Bob-AI-unsigned.apk"
+          test ! -L "$unsigned"
+          if [ -e "$unsigned" ]; then
+            grep -qx 'docx-pull-native076-unsigned-owned' "$proof/native-runtime/unsigned-owner.txt"
+            test -f "$unsigned"
+            rm -- "$unsigned"
+          fi
+          test ! -e "$unsigned" && test ! -L "$unsigned"
+          emulog="$RUNNER_TEMP/docx-pull-native076-emulator.log"
+          test ! -L "$emulog"
+          if [ -e "$emulog" ]; then
+            grep -qx 'docx-pull-native076-guest-scratch-owned' "$proof/native-runtime/guest-scratch-owner.txt"
+            grep -q '^PASS exact own emulator serial emulator-5554 process group .* exited and reaped (wait=0), disposable guest paths absent$' "$proof/native-runtime/cleanup.txt"
+            rm -- "$emulog"
+          fi
+          test ! -e "$emulog" && test ! -L "$emulog"
+          printf 'PASS exact docx-pull-native076 disposable build and guest scratch paths absent; owned guest reaped wait=0 required for UI proof.\n' > "$proof/native-runtime/scratch-cleanup.txt"
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result
