@@ -1,0 +1,160 @@
+--- a/bob-android/src/pl/localagent/ai/MainActivity.java
++++ b/bob-android/src/pl/localagent/ai/MainActivity.java
+@@ -681,10 +681,44 @@
+     private volatile java.util.concurrent.atomic.AtomicBoolean pilotStop070;
+     private final ReadForeground071 nativeReadForeground071=new ReadForeground071();
+     private String pilotNext070;
++    // Health-only exact SAF identity; duplicate display-name children are ambiguous.
++    private Uri nativeHealthDocument074(Uri folder,String path)throws Exception{
++        if(folder==null||!folder.equals(tree)||!projectGrantValid()||!GoalFlow068.lexical(path)||GoalFlow068.autoPrivate(path))throw new IOException(NativeReadPilot070.HOLD);
++        Uri parent=DocumentsContract.buildDocumentUriUsingTree(folder,DocumentsContract.getTreeDocumentId(folder));String[] parts=path.split("/",-1);
++        for(int i=0;i<parts.length;i++){
++            Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(folder,DocumentsContract.getDocumentId(parent));String found=null;int rows=0;
++            try(Cursor c=getContentResolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){
++                if(c==null)throw new IOException(NativeReadPilot070.HOLD);
++                while(c.moveToNext()){
++                    if(++rows>4096)throw new IOException(NativeReadPilot070.HOLD);
++                    if(!parts[i].equals(c.getString(1)))continue;
++                    if(found!=null||c.isNull(0)||c.isNull(2)||DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2))!=(i<parts.length-1))throw new IOException(NativeReadPilot070.HOLD);
++                    found=c.getString(0);
++                }
++            }
++            if(found==null||found.isEmpty())throw new IOException(NativeReadPilot070.HOLD);
++            parent=DocumentsContract.buildDocumentUriUsingTree(folder,found);
++        }
++        if(!folder.equals(tree)||!projectGrantValid())throw new IOException(NativeReadPilot070.HOLD);
++        return parent;
++    }
+     private NativeReadPilot070 nativePilotHost070(final Uri folder)throws Exception{
+         if(folder==null||!Objects.equals(folder,tree))throw new IOException("Wybierz folder projektu.");
+         return new NativeReadPilot070(hash(folder.toString()),new NativeReadPilot070.Source(){
+             public boolean available(String path)throws Exception{return Objects.equals(folder,tree)&&GoalFlow068.lexical(path)&&!GoalFlow068.autoPrivate(path)&&projectAssetExists(path);}
++            public boolean healthOwner(){return !closed&&!appHidden&&Objects.equals(folder,tree)&&projectGrantValid();}
++            public String healthIdentity(String path)throws Exception{
++                Uri u=nativeHealthDocument074(folder,path);return hash(folder.toString()+"\n"+u.toString());
++            }
++            public byte[] healthRead(String path,String expected)throws Exception{
++                if(!healthOwner()||pilotStop070!=null&&pilotStop070.get())throw new IOException(NativeReadPilot070.HOLD);
++                Uri u=nativeHealthDocument074(folder,path);
++                if(!expected.equals(hash(folder.toString()+"\n"+u.toString())))throw new IOException(NativeReadPilot070.HOLD);
++                byte[] raw;try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(NativeReadPilot070.HOLD);raw=ArtifactPhoto.readBounded(in,4*1024*1024);}
++                if(!healthOwner()||pilotStop070!=null&&pilotStop070.get()||!u.equals(nativeHealthDocument074(folder,path)))throw new IOException(NativeReadPilot070.HOLD);
++                return raw;
++            }
++
+             public String publicationIdentity(String path)throws Exception{
+                 if(!Objects.equals(folder,tree)||!GoalFlow068.lexical(path)||GoalFlow068.autoPrivate(path))return null;
+                 Uri u=resolveAny(path);if(u==null)return null;
+@@ -962,9 +996,10 @@
+                 }).show();return;
+         }
+         new AlertDialog.Builder(this).setTitle("Plan lokalny")
+-            .setItems(new String[]{"Nowy plan","Wznów zapisany plan","Wyłącz test"},(d,w)->{
++            .setItems(new String[]{"Nowy plan","Wznów zapisany plan","Wyłącz test","Odczyt bez warunków"},(d,w)->{
+                 if(w==0)nativePilotDraft070();
+                 else if(w==1)nativePilotResume070();
++                else if(w==3)nativeHealthDraft074();
+                 else if(AndroidReadState070.revoke(prefs)&&prefs.edit().putBoolean(NativeReadPilot070.ENABLED,false).commit())showChatStatus("Test planu wyłączony.");
+             }).setNegativeButton("Zamknij",null).show();
+     }
+@@ -1005,6 +1040,65 @@
+                 });
+             }).show();
+     }
++    private boolean nativeHealthCurrent074(Uri folder,String before,long ticket){
++        return !busy&&!closed&&!appHidden&&nativeReadForeground071.current(ticket,appHidden)&&Objects.equals(folder,tree)&&projectGrantValid()&&prefs.getBoolean(NativeReadPilot070.ENABLED,false)&&before.equals(chatHistory.toString());
++    }
++    private void nativeHealthDraft074(){
++        if(busy||!projectGrantValid())return;
++        EditText field=new EditText(this);field.setContentDescription("Cel odczytu bez warunków");field.setText(chatInput.getText().toString());
++        new AlertDialog.Builder(this).setTitle("Odczyt bez warunków").setView(field).setNegativeButton("Anuluj",null).setPositiveButton("Pokaż plan",(d,w)->{
++            final String text=field.getText().toString(),before=chatHistory.toString();final Uri folder=tree;final long ticket=nativeReadForeground071.capture();
++            final NativeReadPilot070.Prepared[] prepared=new NativeReadPilot070.Prepared[1];
++            job("Sprawdzam zakres planu…",()->prepared[0]=nativePilotHost070(folder).prepareHealth(text,true),()->{
++                if(!nativeHealthCurrent074(folder,before,ticket)||prepared[0]==null)return;
++                new AlertDialog.Builder(this).setTitle("Odczytać te pliki?").setMessage(prepared[0].summary).setNegativeButton("Anuluj",null).setPositiveButton("Uruchom lokalnie",(a,b)->{
++                    if(!nativeHealthCurrent074(folder,before,ticket))return;
++                    final NativeReadPilot070.Prepared[] confirmed=new NativeReadPilot070.Prepared[1];
++                    job("Potwierdzam zakres…",()->confirmed[0]=nativePilotHost070(folder).prepareHealth(text,true),()->{
++                        try{
++                            if(!nativeHealthCurrent074(folder,before,ticket)||confirmed[0]==null||!Portable070.same(confirmed[0].spec,prepared[0].spec)||!Portable070.same(confirmed[0].plan,prepared[0].plan))return;
++                            AndroidReadState070 state=nativePilotState070(false);
++                            if(!NativeHealthState074.usable(prefs))throw new IOException(NativeReadPilot070.HOLD);
++                            chatHistory=state.begin(chatHistory,confirmed[0]);renderChat();
++                            nativePilotRun070(state,folder,new JSONArray(chatHistory.toString()),state.load());
++                        }catch(Exception e){NativeHealthState074.deny(prefs);showChatStatus(NativeReadPilot070.HOLD);}
++                    });
++                }).show();
++            });
++        }).show();
++    }
++    private void nativeHealthPending074(AndroidReadState070 state,NativeReadPilot070 host,Uri folder,JSONArray history,Map<String,Object> view,long ticket){
++        final String before=history.toString();
++        if(!nativeHealthCurrent074(folder,before,ticket))return;
++        final NativeHealthState074 session=new NativeHealthState074(state,host,()->android.os.SystemClock.elapsedRealtime());
++        List<String> choices=new ArrayList<>(),actions=new ArrayList<>(),ids=new ArrayList<>();
++        try{for(Object x:Portable070.arr(view.get("retry_options"))){Map<String,Object>r=Portable070.obj(x);choices.add("Sprawdź ponowienie: "+Portable070.s(r,"path"));actions.add("retry");ids.add(Portable070.s(r,"id"));}}catch(Exception e){showChatStatus(NativeReadPilot070.HOLD);return;}
++        choices.add("Sprawdź zapis częściowy");actions.add("accept_partial");ids.add(null);
++        choices.add("Sprawdź odrzucenie planu");actions.add("discard");ids.add(null);
++        new AlertDialog.Builder(this).setTitle("Podgląd częściowy — jeszcze nie zapisano").setMessage(String.valueOf(view.get("answer"))).setPositiveButton("Wybierz czynność",(d,w)->{
++            if(!nativeHealthCurrent074(folder,before,ticket))return;
++            new AlertDialog.Builder(this).setTitle("Wybierz czynność").setItems(choices.toArray(new String[0]),(a,i)->{
++                if(!nativeHealthCurrent074(folder,before,ticket))return;
++                final NativeHealthState074.Review[] reviewed=new NativeHealthState074.Review[1];
++                job("Sprawdzam zakres czynności…",()->reviewed[0]=session.review(history,String.valueOf(view.get("receipt_sha")),actions.get(i),ids.get(i),true),()->{
++                    if(!nativeHealthCurrent074(folder,before,ticket)||reviewed[0]==null)return;
++                    new AlertDialog.Builder(this).setTitle("Potwierdź wybraną czynność").setMessage(reviewed[0].label).setNegativeButton("Anuluj",null).setPositiveButton("Potwierdź",(c,z)->{
++                        if(!nativeHealthCurrent074(folder,before,ticket))return;
++                        final NativeHealthState074.SelectionProof[] proof=new NativeHealthState074.SelectionProof[1];
++                        job("Potwierdzam czynność…",()->proof[0]=session.prepareSelection(history,reviewed[0],true),()->{
++                            try{
++                                if(!nativeHealthCurrent074(folder,before,ticket)||proof[0]==null)return;
++                                NativeHealthState074.Selection selected=session.commitSelection(chatHistory,proof[0],true);
++                                chatHistory=selected.history;renderChat();
++                                if("retry".equals(selected.action))nativePilotRun070(state,folder,new JSONArray(chatHistory.toString()),state.load());
++                                else showChatStatus("discard".equals(selected.action)?"Plan odrzucony.":"Zapisano częściowy wynik w rozmowie.");
++                            }catch(Exception e){showChatStatus(NativeReadPilot070.HOLD);}
++                        });
++                    }).show();
++                });
++            }).setNegativeButton("Zamknij",null).show();
++        }).setNegativeButton("Zamknij",null).show();
++    }
+     private void nativePilotResume070(){
+         if(busy)return;checkProjectGrant();
+         try{AndroidReadState070 state=nativePilotState070(false);nativePilotRun070(state,tree,new JSONArray(chatHistory.toString()),state.load());}
+@@ -1019,8 +1113,16 @@
+             Map<String,Object> result=null;NativeReadPilot070 host=null;
+             try{host=nativePilotHost070(folder);result=state.run(history,host,scope,()->closed||!nativeReadForeground071.current(foregroundTicket,appHidden)||stop.get()||!Objects.equals(folder,tree)||Thread.currentThread().isInterrupted(),event->ui(()->{if(pilotStop070==stop)showChatStatus("Lokalny krok "+event.get("id")+" · "+event.get("event"));}));}catch(Exception ignored){}
+             final Map<String,Object> done=result;final NativeReadPilot070 owning=host;
++            final boolean health=NativeHealth074.mode(scope);
++            NativeHealthState074 healthSession=null;NativeHealthState074.Snapshot healthProof=null;Map<String,Object> healthView=null;
++            if(health&&done!=null&&owning!=null)try{
++                healthSession=new NativeHealthState074(state,owning,()->android.os.SystemClock.elapsedRealtime());
++                healthView=healthSession.status(history,true);
++                if("awaiting_final".equals(healthView.get("status"))&&!stop.get()&&!closed&&nativeReadForeground071.current(foregroundTicket,appHidden))healthProof=healthSession.prepareFull(history);
++            }catch(Exception ignored){}
++            final NativeHealthState074 hs=healthSession;final NativeHealthState074.Snapshot hp=healthProof;final Map<String,Object> hv=healthView;
+             AndroidReadState070.Publication prepared=null;
+-            try{if(done!=null&&owning!=null&&"done".equals(done.get("phase"))&&!stop.get()&&!closed&&nativeReadForeground071.current(foregroundTicket,appHidden)&&Objects.equals(folder,tree))prepared=state.preparePublication(history,owning,scope,done);}catch(Exception ignored){}
++            try{if(!health&&done!=null&&owning!=null&&"done".equals(done.get("phase"))&&!stop.get()&&!closed&&nativeReadForeground071.current(foregroundTicket,appHidden)&&Objects.equals(folder,tree))prepared=state.preparePublication(history,owning,scope,done);}catch(Exception ignored){}
+             final AndroidReadState070.Publication publication=prepared;
+             ui(()->{
+                 if(pilotStop070!=stop)return;pilotStop070=null;activeGoalStop068=null;busy=false;researchStopButton.setVisibility(View.GONE);
+@@ -1028,6 +1130,16 @@
+                 if(next!=null){boolean widens=ceiling==TurnCeiling071.Mode.STANDARD&&TurnCeiling071.current()==TurnCeiling071.Mode.LOCAL_ONLY;if(!closed&&nativeReadForeground071.current(foregroundTicket,appHidden)&&!widens&&next.equals(chatInput.getText().toString().trim())&&ceiling==nextCeiling071){try(TurnCeiling071.Scope ignored=TurnCeiling071.enter(ceiling)){chatSend();}}else{String held="Polecenie czeka. Sprawdź zakres i wyślij ponownie.";status.setText(held);showChatStatus(held);}return;}
+                 try{
+                     if(done==null||owning==null||!folder.equals(tree))throw new IOException(NativeReadPilot070.HOLD);
++                    if(health){
++                        if(hs==null||hv==null)throw new IOException(NativeReadPilot070.HOLD);
++                        if(!stop.get()&&!closed&&nativeReadForeground071.current(foregroundTicket,appHidden)){
++                            if(hp!=null){chatHistory=hs.commitFull(chatHistory,hp,true);renderChat();showChatStatus("Wynik zapisany w rozmowie.");}
++                            else if("pending_partial".equals(hv.get("status")))nativeHealthPending074(state,owning,folder,history,hv,foregroundTicket);
++                            else if(Portable070.one(hv.get("status"),"verified","inconclusive")){renderChat();showChatStatus("Wynik zapisany w rozmowie.");}
++                            else showChatStatus(String.valueOf(hv.get("answer")));
++                        }else showChatStatus("Plan wstrzymany. Wznów jawnie, aby sprawdzić zapis.");
++                        return;
++                    }
+                     if(!stop.get()&&!closed&&nativeReadForeground071.current(foregroundTicket,appHidden)&&"done".equals(done.get("phase"))){chatHistory=state.commitPublication(chatHistory,publication);renderChat();showChatStatus("Lokalny wynik zapisany w rozmowie.");}
+                     else {String held=(String)NativeReadPilot070.view(done,false).get("answer");if(!nativeReadForeground071.current(foregroundTicket,appHidden))status.setText(held);showChatStatus(held);}
+                 }catch(Exception e){showChatStatus(NativeReadPilot070.HOLD);}
