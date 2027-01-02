@@ -1,0 +1,78 @@
+{
+  "cases": [
+    {
+      "id": "G01",
+      "goal": "zrób model 3d domu",
+      "follows": [
+        "dopracuj",
+        "kontynuuj"
+      ],
+      "expect": "same_unmet"
+    },
+    {
+      "id": "G02",
+      "goal": "stwórz model 3D wiaduktu",
+      "follows": [
+        "spróbuj ponownie",
+        "rozwiń"
+      ],
+      "expect": "same_unmet"
+    },
+    {
+      "id": "G03",
+      "goal": "przygotuj model 3D młyna",
+      "follows": [
+        "dopracuj to"
+      ],
+      "expect": "same_unmet_restart"
+    },
+    {
+      "id": "G04",
+      "goal": "zrób model 3d latarni morskiej",
+      "follows": [
+        "co to jest Python?"
+      ],
+      "expect": "new_topic"
+    },
+    {
+      "id": "G05",
+      "goal": "zrób model 3d pawilonu",
+      "follows": [
+        "dopracuj"
+      ],
+      "expect": "scope_switch_hold"
+    },
+    {
+      "id": "G06",
+      "goal": "zrób model 3d tramwaju",
+      "follows": [
+        "dopracuj"
+      ],
+      "expect": "history_reset_hold"
+    },
+    {
+      "id": "G07",
+      "goal": "napisz bajkę o ślimaku",
+      "follows": [
+        "dopracuj"
+      ],
+      "expect": "old_interruption_hold"
+    },
+    {
+      "id": "G08",
+      "goal": "zrób model 3d altany",
+      "follows": [
+        "„dopracuj” to słowo, co znaczy?"
+      ],
+      "expect": "quoted_new_topic"
+    },
+    {
+      "id": "G09",
+      "goal": "zrób model 3d mostku",
+      "follows": [
+        "zrób model 3d stołu"
+      ],
+      "expect": "new_supported_goal"
+    }
+  ]
+}
