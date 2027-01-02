@@ -1,0 +1,15 @@
+--- a/bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java
++++ b/bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java
+@@ -27,6 +27,12 @@
+   try{String scope=host.scope();GeometryReviewState070.Draft d=state.offer(plan,scope,true);long e=++epoch;host.acceptedDraft();final boolean[] accepted={false};
+    AlertDialog dialog=new AlertDialog.Builder(host.activity()).setTitle("Uruchomić lokalne modelowanie?").setMessage(d.text+"\nModel tekstowy może zostać zwolniony. Bez internetu i zapisu w projekcie.").setNegativeButton("Anuluj",null).setPositiveButton("Uruchom lokalnie",(x,y)->{if(!accepted[0]){accepted[0]=true;start(d,scope,e);}}).create();
+    dialog.setOnDismissListener(x->{if(!accepted[0]&&current(e,scope)){try{state.discard(d.token,scope,true);}catch(Exception ignored){}}});dialog.show();
++  }catch(Exception x){host.status(GeometryReviewState070.HOLD);}
++ }
++ void openSpatial(String goal){
++  if(!host.validForeground()||claimed||picker.pending())return;
++  try{String scope=host.scope();long owner=epoch,serial=++formSerial;java.util.function.BooleanSupplier live=()->formSerial==serial&&!claimed&&!picker.pending()&&current(owner,scope);
++   SpatialAssemblyVisual075.show(host.activity(),goal,scope,live,proposal->{if(!live.getAsBoolean())return;try{GeometryAssemblyTyped071 plan=proposal.reviewed(goal,scope,true);if(!live.getAsBoolean())return;GeometryReviewState070.Draft d=state.offerAssembly(plan,scope,true);showAssemblyDraft(d,scope);}catch(Exception x){host.status(GeometryReviewState070.HOLD);}});
+   }catch(Exception x){host.status(GeometryReviewState070.HOLD);}
+  }
+  void openAssembly(){if(!host.validForeground()||claimed||picker.pending())return;long serial=++formSerial;GeometryAssemblyVisual071.show(host.activity(),plan->draftAssembly(plan,serial));}

@@ -1,0 +1,117 @@
+{
+  "base": "b98621ed7a4008696f5ab4602bcc1284b9463a6d",
+  "base_manifest_sha256": "38bbe7b50cf18c5d5a6b5967f2db25563a09006c1541665015a6d23df4ad29b5",
+  "base_paths": 5418,
+  "source": [
+    {
+      "base_sha256": "61bf1135c4f2ab3a5e1bd955cabb907899e8ce76880706ea1c890abfa56b0046",
+      "bytes": 13777,
+      "dest": "bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java",
+      "patch": "product00.patch",
+      "patch_sha256": "3a58aaad8f81606c50874b273923fd3a3357e78c1144332da7137e773e1b38de",
+      "sha256": "5ecee7c402960233785f322b65718f4d5bd3dbf667d76f6ba5601e01c5ab2c93"
+    },
+    {
+      "base_sha256": "0791d63a04a8e2690b3f6d46162c5a07902ea3e27983d29cc22e89c1e42a3f50",
+      "bytes": 8209,
+      "dest": "bob-android/src/pl/localagent/ai/GeometryTypedPlan070.java",
+      "patch": "product01.patch",
+      "patch_sha256": "d2c01111dff9b37c24410a7b60062c1db68c041b6f7690d71c11af35a4430117",
+      "sha256": "d7b4df08f0be01b04c5250d31a3184000d1afe2b413126ee28121d2dea08f56f"
+    },
+    {
+      "base_sha256": "3d29935ae6a543f88d947319e41413c508bc193be23bd2d52bafa4bd94ceca86",
+      "bytes": 1122116,
+      "dest": "bob-android/src/pl/localagent/ai/MainActivity.java",
+      "patch": "product02.patch",
+      "patch_sha256": "2ba6e190bbe81bdcc317691e8553d17611459784cbf9719c3974760cd2602240",
+      "sha256": "36e9105c52007422f38b2713caebddad3a6ecd2610f53894044f9a90d0960ab9"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 7192,
+      "copy": "product03.txt",
+      "dest": "bob-android/src/pl/localagent/ai/SpatialAssembly075.java",
+      "sha256": "68be56a80e614727dc7df9c549aecb1bf1309aa98da36ef1868b8f89c699f553"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 11948,
+      "copy": "product04.txt",
+      "dest": "bob-android/src/pl/localagent/ai/SpatialAssemblyVisual075.java",
+      "sha256": "468e9875c1e7ca6784634daaa33c8be827f8955f3004c49dbae0c7e4c20f8dde"
+    },
+    {
+      "base_sha256": "3d827bf3d0e5e84fe08e342145541452dd15ba3c915d5443d821f4482f382d6a",
+      "bytes": 7511,
+      "dest": "bob-python/geometry_gui070.py",
+      "patch": "product05.patch",
+      "patch_sha256": "98494ef38d59f5f25d7fc86b8c873e17f2c35bb4f4b35431bdf939e5d2d8db3e",
+      "sha256": "7f22d4ac847c4f35af4d0fc81825ddbffbfdcecb3a65674fd4c87667abe41799"
+    },
+    {
+      "base_sha256": "1e0e3ada51cb3d9915d8b7d86acb69141ff604b85a03f79f983e7ba22f6a5cce",
+      "bytes": 191668,
+      "dest": "bob-python/gui.py",
+      "patch": "product06.patch",
+      "patch_sha256": "d3a3b1838ee6a28342549211ac50780d2560341b0aa420bbf30d5848de116337",
+      "sha256": "ef669c467cc349474e31940533f9c5d8b09a7b6bf9e227bc7b44ba939a6326d8"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 7645,
+      "copy": "product07.txt",
+      "dest": "bob-python/spatial_assembly075.py",
+      "sha256": "f67112b35502da9332e206ada86fd929998bc6dbe3e33fb805ff719ace7212f0"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 3798,
+      "copy": "product08.txt",
+      "dest": "bob-python/spatial_review075.py",
+      "sha256": "a9d5f3b85842f9ba83c0b4e72719b8bad92862c80221ec94a4175d06782c5e7f"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 9229,
+      "copy": "locked.json",
+      "dest": "qa-work/spatial-workshop075/locked.json",
+      "sha256": "8fcc8e7ba2d3a8065de4d866ab9bd909ec72ca5186431990204bea187408fe41"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 5880,
+      "copy": "host_stream075.py",
+      "dest": "qa-work/spatial-workshop075/host_stream075.py",
+      "sha256": "6b6aee7510130f4438d47f5feb2ff0bef6208fa1060a6181ff6ad6d52585bbe6"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 6760,
+      "copy": "android_spatial_workshop075.py",
+      "dest": "qa-work/spatial-workshop075/android_spatial_workshop075.py",
+      "sha256": "bc0fd398bf3419ca1c7e3f4d5d58e84ed4760418c259039d30cd0c280a0f6de0"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 9683,
+      "copy": "browser_spatial_workshop075.py",
+      "dest": "qa-work/spatial-workshop075/browser_spatial_workshop075.py",
+      "sha256": "97a1b18a5644462a7b5dc78c2925f28ec0fa8cc9bb160f82eb62acbef7a3629d"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 2585,
+      "copy": "scoped_cleanup.sh",
+      "dest": "qa-work/spatial-workshop075/scoped_cleanup.sh",
+      "sha256": "0e3b8ab5d3da87543dd1510fadd91f2eb5573dba0815515f59002ed1108e5cb4"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 1352,
+      "copy": "emit_workshop075.py",
+      "dest": "qa-work/spatial-workshop075/emit_workshop075.py",
+      "sha256": "1e16e44fb1416e964a60e99de35b8d211c7abd1876c2c447a748f97f645f2407"
+    }
+  ]
+}

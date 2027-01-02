@@ -1,0 +1,510 @@
+[
+  {
+    "id": "layered_display",
+    "request": "Przygotuj trzy oddzielne prostopadłościenne części ekspozytora: podstawa 48×36×4 cm, środkowa 30×20×6 cm i górna 20×12×3 cm. Wszystkie na sobie, na środku. Dolna ciemna, środkowa stalowa, górna jasna.",
+    "spec": {
+      "parts": [
+        {
+          "id": "lower",
+          "shape": "box",
+          "dimensions": [
+            48,
+            36,
+            4
+          ],
+          "center": [
+            0,
+            0,
+            2
+          ],
+          "pivot": [
+            0,
+            0,
+            -2
+          ],
+          "material": [
+            20,
+            22,
+            25,
+            0,
+            80
+          ],
+          "holes": []
+        },
+        {
+          "id": "middle",
+          "shape": "box",
+          "dimensions": [
+            30,
+            20,
+            6
+          ],
+          "center": [
+            0,
+            0,
+            7
+          ],
+          "pivot": [
+            0,
+            0,
+            -3
+          ],
+          "material": [
+            42,
+            46,
+            51,
+            80,
+            30
+          ],
+          "holes": []
+        },
+        {
+          "id": "upper",
+          "shape": "box",
+          "dimensions": [
+            20,
+            12,
+            3
+          ],
+          "center": [
+            0,
+            0,
+            11.5
+          ],
+          "pivot": [
+            0,
+            0,
+            -1.5
+          ],
+          "material": [
+            85,
+            82,
+            72,
+            0,
+            70
+          ],
+          "holes": []
+        }
+      ],
+      "contacts": [
+        [
+          "lower",
+          "middle"
+        ],
+        [
+          "middle",
+          "upper"
+        ]
+      ]
+    },
+    "expect": {
+      "parts": 3,
+      "volumes_cm3": [
+        6912,
+        3600,
+        720
+      ],
+      "genus": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "id": "two_port_panel",
+    "request": "Zrób płytę 36×26 cm grubości 2 cm z dwoma otworami o średnicy 6 cm, środki 8 cm na lewo i prawo. Połóż na niej mały blok 8×8×4 cm na środku; oba oddzielne.",
+    "spec": {
+      "parts": [
+        {
+          "id": "plate",
+          "shape": "box",
+          "dimensions": [
+            36,
+            26,
+            2
+          ],
+          "center": [
+            0,
+            0,
+            1
+          ],
+          "pivot": [
+            0,
+            0,
+            -1
+          ],
+          "material": [
+            48,
+            51,
+            54,
+            70,
+            35
+          ],
+          "holes": [
+            {
+              "shape": "circle",
+              "size": [
+                6,
+                6
+              ],
+              "xy": [
+                -8,
+                0
+              ]
+            },
+            {
+              "shape": "circle",
+              "size": [
+                6,
+                6
+              ],
+              "xy": [
+                8,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "block",
+          "shape": "box",
+          "dimensions": [
+            8,
+            8,
+            4
+          ],
+          "center": [
+            0,
+            0,
+            4
+          ],
+          "pivot": [
+            0,
+            0,
+            -2
+          ],
+          "material": [
+            30,
+            55,
+            72,
+            0,
+            60
+          ],
+          "holes": []
+        }
+      ],
+      "contacts": [
+        [
+          "plate",
+          "block"
+        ]
+      ]
+    },
+    "expect": {
+      "parts": 2,
+      "volumes_cm3": [
+        1759.08425434034,
+        256
+      ],
+      "genus": [
+        2,
+        0
+      ]
+    }
+  },
+  {
+    "id": "offset_round_stack",
+    "request": "Dwie oddzielne części: pełna okrągła baza średnica 32 cm wysokość 3 cm; na niej okrągły pierścień średnica 18 cm, otwór 8 cm, wysokość 5 cm, przesunięty o 3 cm w prawo. Ciemna baza i metaliczny pierścień.",
+    "spec": {
+      "parts": [
+        {
+          "id": "disc",
+          "shape": "circle",
+          "dimensions": [
+            32,
+            32,
+            3
+          ],
+          "center": [
+            0,
+            0,
+            1.5
+          ],
+          "pivot": [
+            0,
+            0,
+            -1.5
+          ],
+          "material": [
+            19,
+            23,
+            26,
+            0,
+            75
+          ],
+          "holes": []
+        },
+        {
+          "id": "ring",
+          "shape": "circle",
+          "dimensions": [
+            18,
+            18,
+            5
+          ],
+          "center": [
+            3,
+            0,
+            5.5
+          ],
+          "pivot": [
+            0,
+            0,
+            -2.5
+          ],
+          "material": [
+            60,
+            64,
+            69,
+            85,
+            32
+          ],
+          "holes": [
+            {
+              "shape": "circle",
+              "size": [
+                8,
+                8
+              ],
+              "xy": [
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ],
+      "contacts": [
+        [
+          "disc",
+          "ring"
+        ]
+      ]
+    },
+    "expect": {
+      "parts": 2,
+      "volumes_cm3": [
+        2408.613239459,
+        1019.37834717
+      ],
+      "genus": [
+        0,
+        1
+      ]
+    }
+  },
+  {
+    "id": "offset_rectangular_cut",
+    "request": "Oddzielna płyta 42×30×3 cm, prostokątny otwór 10×8 cm po lewej 9 cm od środka, na prawej stronie wyżej część 12×10×4 cm z środkiem 10 cm w prawo. Ciemna płyta i jasny blok.",
+    "spec": {
+      "parts": [
+        {
+          "id": "panel",
+          "shape": "box",
+          "dimensions": [
+            42,
+            30,
+            3
+          ],
+          "center": [
+            0,
+            0,
+            1.5
+          ],
+          "pivot": [
+            0,
+            0,
+            -1.5
+          ],
+          "material": [
+            22,
+            24,
+            28,
+            40,
+            55
+          ],
+          "holes": [
+            {
+              "shape": "box",
+              "size": [
+                10,
+                8
+              ],
+              "xy": [
+                -9,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "raised",
+          "shape": "box",
+          "dimensions": [
+            12,
+            10,
+            4
+          ],
+          "center": [
+            10,
+            0,
+            5
+          ],
+          "pivot": [
+            0,
+            0,
+            -2
+          ],
+          "material": [
+            75,
+            77,
+            69,
+            0,
+            65
+          ],
+          "holes": []
+        }
+      ],
+      "contacts": [
+        [
+          "panel",
+          "raised"
+        ]
+      ]
+    },
+    "expect": {
+      "parts": 2,
+      "volumes_cm3": [
+        3540,
+        480
+      ],
+      "genus": [
+        1,
+        0
+      ]
+    }
+  },
+  {
+    "id": "mixed_footprint_stand",
+    "request": "Na prostokątnej podstawie 44×28×2 cm ustaw osobny okrągły pełny element średnica 18 cm wysokość 8 cm. Przesuń 5 cm w lewo i 3 cm do przodu. Na nim mały oddzielny kwadrat 8×8 cm wysokość 2 cm.",
+    "spec": {
+      "parts": [
+        {
+          "id": "base",
+          "shape": "box",
+          "dimensions": [
+            44,
+            28,
+            2
+          ],
+          "center": [
+            0,
+            0,
+            1
+          ],
+          "pivot": [
+            0,
+            0,
+            -1
+          ],
+          "material": [
+            20,
+            30,
+            42,
+            0,
+            80
+          ],
+          "holes": []
+        },
+        {
+          "id": "round",
+          "shape": "circle",
+          "dimensions": [
+            18,
+            18,
+            8
+          ],
+          "center": [
+            -5,
+            3,
+            6
+          ],
+          "pivot": [
+            0,
+            0,
+            -4
+          ],
+          "material": [
+            45,
+            49,
+            55,
+            80,
+            40
+          ],
+          "holes": []
+        },
+        {
+          "id": "cap",
+          "shape": "box",
+          "dimensions": [
+            8,
+            8,
+            2
+          ],
+          "center": [
+            -5,
+            3,
+            11
+          ],
+          "pivot": [
+            0,
+            0,
+            -1
+          ],
+          "material": [
+            70,
+            55,
+            32,
+            0,
+            70
+          ],
+          "holes": []
+        }
+      ],
+      "contacts": [
+        [
+          "base",
+          "round"
+        ],
+        [
+          "round",
+          "cap"
+        ]
+      ]
+    },
+    "expect": {
+      "parts": 3,
+      "volumes_cm3": [
+        2464,
+        2032.4834218737687,
+        128
+      ],
+      "genus": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+]

@@ -1,0 +1,20 @@
+--- a/bob-android/src/pl/localagent/ai/MainActivity.java
++++ b/bob-android/src/pl/localagent/ai/MainActivity.java
+@@ -957,7 +957,7 @@
+               }).show();return;
+         }
+         new AlertDialog.Builder(this).setTitle("Warsztat 3D lokalnie")
+-          .setItems(new String[]{"Nowy model","Wyłącz test","Zestaw edytowalnych części (test)"},(d,w)->{
++          .setItems(new String[]{"Nowy model","Wyłącz test","Zestaw edytowalnych części (test)","Proste części — bez pól technicznych"},(d,w)->{
+               if(w==1){if(geometryPilot070!=null)geometryPilot070.cancel();geometryPilot070=null;prefs.edit().putBoolean(GEOMETRY_OPT070,false).commit();return;}
+               try{
+                   if(geometryPilot070==null)geometryPilot070=new GeometryPilotAndroid070(new GeometryPilotAndroid070.Host(){
+@@ -980,7 +980,7 @@
+                       public void status(String s){showChatStatus(s);}
+                       public void acceptedDraft(){hideNativeFrame070();}
+                   });
+-                  if(w==2)geometryPilot070.openAssembly();else geometryPilot070.open();
++                  if(w==2)geometryPilot070.openAssembly();else if(w==3){String goal="Ręcznie zdefiniowany zestaw części";UnfulfilledGoal073.Bound b=UnfulfilledGoal073.verifiedGoal(chatHistory,unmetProject075());if(b!=null&&UnfulfilledGoal073.NEEDS.equals(b.state))goal=b.goal;geometryPilot070.openSpatial(goal);}else geometryPilot070.open();
+               }catch(Exception e){showChatStatus(GeometryReviewState070.HOLD);}
+           }).setNegativeButton("Zamknij",null).show();
+     }
