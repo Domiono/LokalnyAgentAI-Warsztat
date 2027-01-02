@@ -1,0 +1,34 @@
+[
+  {
+    "dest": "bob-android/src/pl/localagent/ai/GeometryTypedPlan070.java",
+    "file": "proposed/bob-android/src/pl/localagent/ai/GeometryTypedPlan070.java",
+    "before": "0791d63a04a8e2690b3f6d46162c5a07902ea3e27983d29cc22e89c1e42a3f50",
+    "after": "d7b4df08f0be01b04c5250d31a3184000d1afe2b413126ee28121d2dea08f56f",
+    "bytes": 8209,
+    "status": "M"
+  },
+  {
+    "dest": "bob-android/src/pl/localagent/ai/SpatialAssembly075.java",
+    "file": "proposed/bob-android/src/pl/localagent/ai/SpatialAssembly075.java",
+    "before": null,
+    "after": "68be56a80e614727dc7df9c549aecb1bf1309aa98da36ef1868b8f89c699f553",
+    "bytes": 7192,
+    "status": "A"
+  },
+  {
+    "dest": "bob-python/spatial_assembly075.py",
+    "file": "proposed/bob-python/spatial_assembly075.py",
+    "before": null,
+    "after": "f67112b35502da9332e206ada86fd929998bc6dbe3e33fb805ff719ace7212f0",
+    "bytes": 7645,
+    "status": "A"
+  },
+  {
+    "dest": "bob-python/spatial_review075.py",
+    "file": "proposed/bob-python/spatial_review075.py",
+    "before": null,
+    "after": "a60fb8b871c091b66171e005c00fb31aade1088338dd19d0910ffad6e30cd871",
+    "bytes": 1247,
+    "status": "A"
+  }
+]
