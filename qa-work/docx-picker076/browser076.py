@@ -67,6 +67,8 @@ def question(page,q,prior,status=200):
 def send(page,text):
  page.locator('#chat-input').fill(text);page.locator('#turn-ceiling071').select_option('local_only');page.locator('#chat-send').click()
  expect(page.locator('#chat-history')).to_contain_text('96',timeout=30000);expect(page.locator('#chat-send')).to_be_enabled(timeout=30000)
+def checkpoint(stage):
+ print("QA_DOCX_STAGE "+stage,flush=True)
 def main():
  assert sys.platform=='win32' and '--native-dpapi' in sys.argv
  fixture_root=os.environ.get('BOB_DOCX076_FIXTURE_ROOT');assert fixture_root and Path(fixture_root).resolve(strict=True).is_dir()
@@ -93,9 +95,11 @@ def main():
    offered=choose(page,selected['a'],trace);before_cancel=len([v for v in trace if v['route']=='docx076_attach_bytes'])
    click(page,'#docx076-discard','docx076_discard');assert len([v for v in trace if v['route']=='docx076_attach_bytes'])==before_cancel and snapshot(db)==initial
    expect(page.locator('#docx076-read')).to_be_hidden()
+   checkpoint("chooser_cancel_discard_no_bytes")
    choose(page,selected['a'],trace);assert snapshot(db)==initial
    first=read(page,cases['a'],trace);a=accept(page,first)
    q=question(page,cases['question'],a);q2=question(page,cases['second_question'],q);assert q2['question_number']==2 and snapshot(db)==initial
+   checkpoint("large_attachment_questions")
    # Identical basename, different explicitly selected bytes; old receipt stale.
    choose(page,selected['b'],trace);second=read(page,cases['b'],trace)
    assert second['selected_name']==first['selected_name'] and second['receipt']['source_sha']!=first['receipt']['source_sha']
@@ -104,16 +108,19 @@ def main():
    click(page,'#docx076-discard','docx076_discard');expect(page.locator('#docx076-result')).to_be_empty()
    # Unsupported external relationship is actual selected document refusal.
    choose(page,selected['external'],trace);read(page,cases['external'],trace,400);expect(page.locator('#docx076-result')).to_be_empty()
+   checkpoint("same_name_reselect_external_hold")
    # Prior path workflow: actual Windows NTFS snapshot, exact source unchanged.
    page.locator('#docx076-path').fill('scope.docx');click(page,'#docx076-offer','docx076_offer')
    path_p=click(page,'#docx076-read','docx076_read');assert path_p['source_kind']=='project_path' and path_p['receipt']['source_sha']==cases['b']['sha256']
    path_a=click(page,'#docx076-accept','docx076_accept');assert path_a['did_read'] is True
    page.locator('#chat-input').fill('Czy to ten dokument?');x=click(page,'#docx076-question','docx076_question');assert x['did_read'] is True and x['receipt']==path_p['receipt']
    click(page,'#docx076-discard','docx076_discard');assert snapshot(db)==initial
+   checkpoint("native_ntfs_path")
    # Peer tab actual independent ordinary calculation invalidates old token.
    choose(page,selected['a'],trace);old=accept(page,read(page,cases['a'],trace))
    peer=load(browser,url,errors,external,trace);send(peer,cases['arithmetic']);oldhist=snapshot(db)
    question(page,'Wracamy do źródła?',old,400);expect(page.locator('#docx076-result')).to_be_empty();assert snapshot(db)==oldhist
+   checkpoint("peer_ordinary_stale_held")
    # Reload current window after peer epoch changed.
    page.close();page=load(browser,url,errors,external,trace)
    choose(page,selected['b'],trace);old=accept(page,read(page,cases['b'],trace))
@@ -130,16 +137,23 @@ def main():
    with closing(sqlite3.connect(str(w/'private-localappdata/LocalAgentAI/private-agent070/program-pilot.sqlite'))) as c:
     phase,size=c.execute('SELECT phase,length(envelope) FROM key_state WHERE id=1').fetchone();assert phase=='enabled' and size>32
    click(peer,'#pg-discard','pilot070_program_discard');peer.close()
+   checkpoint("native_dpapi_peer_held")
    # Exact same-window reset clears visible old attachment and backend token.
    page.close();page=load(browser,url,errors,external,trace);choose(page,selected['a'],trace);old=accept(page,read(page,cases['a'],trace))
-   page.once('dialog',lambda dialog:dialog.accept());click(page,'#chat-clear','chat_clear');expect(page.locator('#docx076-result')).to_be_empty()
+   if not page.locator('#chat-clear').is_visible():page.locator('#tools-toggle').click()
+   expect(page.locator('#chat-clear')).to_be_visible()
+   page.once('dialog',lambda dialog:dialog.accept());click(page,'#chat-clear','chat_clear')
+   if not page.locator('#chat-page').is_visible():page.locator('#tools-toggle').click()
+   expect(page.locator('#chat-page')).to_be_visible();expect(page.locator('#docx076-result')).to_be_visible();expect(page.locator('#docx076-result')).to_be_empty()
    assert api(url,'docx076_question',{'token':old['token'],'question':'Po resecie?','confirmation':True})[0]==400
+   checkpoint("reset_visible_and_stale")
    choose(page,selected['b'],trace);old=accept(page,read(page,cases['b'],trace));history=snapshot(db)
    page.close();ended,p=p,None;stop(ended,0);assert ended.poll()==0
    p,url=server(project,db);page=load(browser,url,errors,external,trace);assert snapshot(db)==history
    assert api(url,'docx076_question',{'token':old['token'],'question':'Po restarcie?','confirmation':True})[0]==400
    assert api(url,'docx076_status',{})[0]==200
    choose(page,selected['b'],trace);fresh=accept(page,read(page,cases['b'],trace));assert fresh['receipt']==old['receipt'];click(page,'#docx076-discard','docx076_discard')
+   checkpoint("restart_exact")
    assert snapshot(db)==history and not history['chat_media'] and not history['chat_anchors'] and all('Kontrola dostawy' not in str(v) for v in history.values())
    assert sha(path.read_bytes())==cases['b']['sha256'] and before=={k:sha(f.read_bytes()) for k,f in selected.items()} and list(project.iterdir())==[path]
    assert not errors and not external,(len(errors),len(external))
