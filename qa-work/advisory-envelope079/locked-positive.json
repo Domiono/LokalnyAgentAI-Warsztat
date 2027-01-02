@@ -1,0 +1,417 @@
+[
+  {
+    "id": "D01",
+    "profile": "documents",
+    "style": "direct",
+    "objective": "Przygotuj offline aplikację Spis zdań. Wczytaj TXT jako Notatka, podziel na wiersze, policz wiersze i pokaż Wynik.",
+    "operations": [
+      "lines",
+      "count"
+    ],
+    "payload": {
+      "graph": {
+        "platform": "android",
+        "network": "none",
+        "title": "Spis zdań",
+        "nodes": [
+          {
+            "id": "f",
+            "op": "file",
+            "label": "Notatka",
+            "format": "text"
+          },
+          {
+            "id": "l",
+            "op": "lines",
+            "input": "f"
+          },
+          {
+            "id": "c",
+            "op": "count",
+            "input": "l"
+          }
+        ],
+        "outputs": [
+          {
+            "ref": "c",
+            "label": "Wynik",
+            "export": "none"
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "ref": "title",
+          "quote": "Spis zdań"
+        },
+        {
+          "ref": "node:f",
+          "quote": "TXT jako Notatka"
+        },
+        {
+          "ref": "node:l",
+          "quote": "podziel na wiersze"
+        },
+        {
+          "ref": "node:c",
+          "quote": "policz wiersze"
+        },
+        {
+          "ref": "output:c",
+          "quote": "pokaż Wynik"
+        }
+      ]
+    }
+  },
+  {
+    "id": "D02",
+    "profile": "documents",
+    "style": "direct",
+    "objective": "Chcę lokalne Wybory magazynowe. DOCX nazwij Protokół, rozbij na wiersze, zachowaj wiersze zawierające awaria bez rozróżnienia wielkości liter, policz je i pokaż Licznik.",
+    "operations": [
+      "lines",
+      "filter_lines",
+      "count"
+    ],
+    "payload": {
+      "graph": {
+        "platform": "android",
+        "network": "none",
+        "title": "Wybory magazynowe",
+        "nodes": [
+          {
+            "id": "f",
+            "op": "file",
+            "label": "Protokół",
+            "format": "docx"
+          },
+          {
+            "id": "l",
+            "op": "lines",
+            "input": "f"
+          },
+          {
+            "id": "r",
+            "op": "filter_lines",
+            "input": "l",
+            "literal": "awaria",
+            "match": "contains",
+            "case_sensitive": false
+          },
+          {
+            "id": "c",
+            "op": "count",
+            "input": "r"
+          }
+        ],
+        "outputs": [
+          {
+            "ref": "c",
+            "label": "Licznik",
+            "export": "none"
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "ref": "title",
+          "quote": "Wybory magazynowe"
+        },
+        {
+          "ref": "node:f",
+          "quote": "DOCX nazwij Protokół"
+        },
+        {
+          "ref": "node:l",
+          "quote": "rozbij na wiersze"
+        },
+        {
+          "ref": "node:r",
+          "quote": "zawierające awaria bez rozróżnienia wielkości liter"
+        },
+        {
+          "ref": "node:c",
+          "quote": "policz je"
+        },
+        {
+          "ref": "output:c",
+          "quote": "pokaż Licznik"
+        }
+      ]
+    }
+  },
+  {
+    "id": "D03",
+    "profile": "documents",
+    "style": "legacy",
+    "objective": "Potrzebuję lokalny Widok dostaw. Plik CSV Dostawy rozdzielany średnikiem; wybierz kolumnę Miasto, weź pierwsze 7 rekordów, udostępnij Zestaw jako CSV.",
+    "operations": [
+      "columns",
+      "take"
+    ],
+    "payload": {
+      "graph": {
+        "platform": "android",
+        "network": "none",
+        "title": "Widok dostaw",
+        "nodes": [
+          {
+            "id": "f",
+            "op": "file",
+            "label": "Dostawy",
+            "format": "csv",
+            "separator": "semicolon"
+          },
+          {
+            "id": "r",
+            "op": "columns",
+            "input": "f",
+            "columns": [
+              "Miasto"
+            ]
+          },
+          {
+            "id": "t",
+            "op": "take",
+            "input": "r",
+            "limit": 7
+          }
+        ],
+        "outputs": [
+          {
+            "ref": "t",
+            "label": "Zestaw",
+            "export": "csv"
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "ref": "title",
+          "quote": "Widok dostaw"
+        },
+        {
+          "ref": "node:f",
+          "quote": "CSV Dostawy rozdzielany średnikiem"
+        },
+        {
+          "ref": "node:r",
+          "quote": "wybierz kolumnę Miasto"
+        },
+        {
+          "ref": "node:t",
+          "quote": "pierwsze 7 rekordów"
+        },
+        {
+          "ref": "output:t",
+          "quote": "Zestaw jako CSV"
+        }
+      ]
+    }
+  },
+  {
+    "id": "C01",
+    "profile": "collection",
+    "style": "direct",
+    "objective": "Zrób lokalny Rejestr brań. Pole Ryba tekst, parametr Gatunek tekst. Filtruj Ryba równa się Gatunek, policz rekordy i pokaż Sztuki.",
+    "operations": [
+      "where",
+      "count"
+    ],
+    "payload": {
+      "graph": {
+        "platform": "android_records",
+        "network": "none",
+        "title": "Rejestr brań",
+        "fields": [
+          {
+            "id": "f",
+            "label": "Ryba",
+            "type": "tekst"
+          }
+        ],
+        "parameters": [
+          {
+            "id": "p",
+            "label": "Gatunek",
+            "type": "tekst"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "r",
+            "op": "where",
+            "input": "records",
+            "field": "f",
+            "parameter": "p",
+            "relation": "eq"
+          },
+          {
+            "id": "c",
+            "op": "count",
+            "input": "r"
+          }
+        ],
+        "outputs": [
+          {
+            "ref": "c",
+            "label": "Sztuki",
+            "export": "none"
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "ref": "title",
+          "quote": "Rejestr brań"
+        },
+        {
+          "ref": "field:f",
+          "quote": "Ryba tekst"
+        },
+        {
+          "ref": "parameter:p",
+          "quote": "Gatunek tekst"
+        },
+        {
+          "ref": "node:r",
+          "quote": "Ryba równa się Gatunek"
+        },
+        {
+          "ref": "node:c",
+          "quote": "policz rekordy"
+        },
+        {
+          "ref": "output:c",
+          "quote": "pokaż Sztuki"
+        }
+      ]
+    }
+  },
+  {
+    "id": "C02",
+    "profile": "collection",
+    "style": "direct",
+    "objective": "Chciałbym lokalny Zeszyt przejazdów. Pole Kilometry liczba. Sortuj Kilometry malejąco, wybierz pierwsze 4 wpisy, wynik Najdłuższe zapisz CSV.",
+    "operations": [
+      "sort",
+      "take"
+    ],
+    "payload": {
+      "graph": {
+        "platform": "android_records",
+        "network": "none",
+        "title": "Zeszyt przejazdów",
+        "fields": [
+          {
+            "id": "f",
+            "label": "Kilometry",
+            "type": "liczba"
+          }
+        ],
+        "parameters": [],
+        "nodes": [
+          {
+            "id": "r",
+            "op": "sort",
+            "input": "records",
+            "field": "f",
+            "direction": "desc"
+          },
+          {
+            "id": "t",
+            "op": "take",
+            "input": "r",
+            "limit": 4
+          }
+        ],
+        "outputs": [
+          {
+            "ref": "t",
+            "label": "Najdłuższe",
+            "export": "csv"
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "ref": "title",
+          "quote": "Zeszyt przejazdów"
+        },
+        {
+          "ref": "field:f",
+          "quote": "Kilometry liczba"
+        },
+        {
+          "ref": "node:r",
+          "quote": "Sortuj Kilometry malejąco"
+        },
+        {
+          "ref": "node:t",
+          "quote": "pierwsze 4 wpisy"
+        },
+        {
+          "ref": "output:t",
+          "quote": "Najdłuższe zapisz CSV"
+        }
+      ]
+    }
+  },
+  {
+    "id": "C03",
+    "profile": "collection",
+    "style": "legacy",
+    "objective": "Przygotuj lokalny Bilans paczek. Pole Masa liczba; zsumuj Masa i pokaż Razem.",
+    "operations": [
+      "sum"
+    ],
+    "payload": {
+      "graph": {
+        "platform": "android_records",
+        "network": "none",
+        "title": "Bilans paczek",
+        "fields": [
+          {
+            "id": "f",
+            "label": "Masa",
+            "type": "liczba"
+          }
+        ],
+        "parameters": [],
+        "nodes": [
+          {
+            "id": "r",
+            "op": "sum",
+            "input": "records",
+            "field": "f"
+          }
+        ],
+        "outputs": [
+          {
+            "ref": "r",
+            "label": "Razem",
+            "export": "none"
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "ref": "title",
+          "quote": "Bilans paczek"
+        },
+        {
+          "ref": "field:f",
+          "quote": "Masa liczba"
+        },
+        {
+          "ref": "node:r",
+          "quote": "zsumuj Masa"
+        },
+        {
+          "ref": "output:r",
+          "quote": "pokaż Razem"
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "H01",
+    "base": "D01",
+    "mutation": "missing_direct_role"
+  },
+  {
+    "id": "H02",
+    "base": "D02",
+    "mutation": "wrong_role"
+  },
+  {
+    "id": "H03",
+    "base": "D01",
+    "mutation": "mixed"
+  },
+  {
+    "id": "H04",
+    "base": "D03",
+    "mutation": "network"
+  },
+  {
+    "id": "H05",
+    "base": "D02",
+    "mutation": "literal"
+  },
+  {
+    "id": "H06",
+    "base": "C01",
+    "mutation": "transport_tool_calls"
+  }
+]
