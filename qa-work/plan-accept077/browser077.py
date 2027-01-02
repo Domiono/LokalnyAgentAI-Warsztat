@@ -2,7 +2,7 @@
 import sys,os,tempfile,json,sqlite3,hashlib,zipfile,io,urllib.parse
 from pathlib import Path
 from contextlib import closing
-from playwright.sync_api import sync_playwright,expect
+from playwright.sync_api import sync_playwright,expect,TimeoutError as PlaywrightTimeoutError,Error as PlaywrightError
 from host077 import server,stop,api,intercept_local,H
 import docx_program069 as doc,native_calc069 as calc,native_form069 as form,native_timer069 as timer,native_composed_form069 as compose,native_compose_intent069 as ci
 CASES=json.loads((H/'cases.json').read_bytes())
@@ -95,8 +95,33 @@ def main():
    if not page.locator('#chat-page').is_visible():page.locator('#tools-toggle').click()
    expect(page.locator('#chat-page')).to_be_visible();assert request(url,old)[0]==400 and not state(url);print('QA_PLAN_STAGE reset',flush=True)
    # Actual restart same project/DB retains literal history but no volatile authority.
-   send(page,'Czy możesz zrobić formularz na Androida: Magazyn tekst, Liczba liczba?','Ustalony cel:');old=card(url);before=snapshot(db);page.close();ended,child=child,None;stop(ended);assert ended.poll()==0
-   child,url=server(project,db);page=load(browser,url,errors,external,trace);assert snapshot(db)==before and 'plan_accept077' not in state(url)[-1];expect(action(page,'Przygotuj źródła')).to_have_count(0);assert request(url,old)[0]==400;print('QA_PLAN_STAGE restart',flush=True)
+   restart_phase='restart_send'
+   try:
+    restart_phase='restart_send';print('QA_PLAN_RESTART '+restart_phase,flush=True)
+    send(page,'Czy możesz zrobić formularz na Androida: Magazyn tekst, Liczba liczba?','Ustalony cel:')
+    restart_phase='restart_card';print('QA_PLAN_RESTART '+restart_phase,flush=True)
+    old=card(url)
+    restart_phase='restart_snapshot';print('QA_PLAN_RESTART '+restart_phase,flush=True)
+    before=snapshot(db)
+    restart_phase='restart_page_close';print('QA_PLAN_RESTART '+restart_phase,flush=True)
+    page.close()
+    restart_phase='restart_child_stop';print('QA_PLAN_RESTART '+restart_phase,flush=True)
+    ended,child=child,None;stop(ended);assert ended.poll()==0
+    restart_phase='restart_child_start';print('QA_PLAN_RESTART '+restart_phase,flush=True)
+    child,url=server(project,db)
+    restart_phase='restart_page_load';print('QA_PLAN_RESTART '+restart_phase,flush=True)
+    page=load(browser,url,errors,external,trace)
+    restart_phase='restart_history';print('QA_PLAN_RESTART '+restart_phase,flush=True)
+    assert snapshot(db)==before and 'plan_accept077' not in state(url)[-1]
+    restart_phase='restart_card_absent';print('QA_PLAN_RESTART '+restart_phase,flush=True)
+    expect(action(page,'Przygotuj źródła')).to_have_count(0)
+    restart_phase='restart_stale_request';print('QA_PLAN_RESTART '+restart_phase,flush=True)
+    assert request(url,old)[0]==400
+   except BaseException as e:
+    # Exact fixed classes only; never exception messages, repr, traceback or paths.
+    code=next((code for typ,code in ((AssertionError,'ASSERTION'),(TimeoutError,'TIMEOUT'),(PlaywrightTimeoutError,'BROWSER_TIMEOUT'),(PlaywrightError,'BROWSER_ERROR'),(sqlite3.OperationalError,'SQLITE_OPERATIONAL'),(sqlite3.DatabaseError,'SQLITE_DATABASE'),(FileNotFoundError,'FILE_NOT_FOUND'),(PermissionError,'PERMISSION'),(OSError,'OS_ERROR'),(RuntimeError,'RUNTIME'),(KeyError,'KEY'),(ValueError,'VALUE'),(TypeError,'TYPE')) if type(e) is typ),'OTHER')
+    print('QA_PLAN_RESTART_FAIL '+restart_phase+' '+code,flush=True);raise
+   print('QA_PLAN_STAGE restart',flush=True)
    assert f.read_bytes()==b'unchanged synthetic' and list(project.iterdir())==[f];assert not errors and not external;assert sha(exe.read_bytes())==expected_sha
    page.close();ended,child=child,None;stop(ended);assert ended.poll()==0
    out={'actual_system_chromium':True,'browser_sha256':expected_sha,'browser_version':version,'native_dpapi_peer':True,'sources':proof,'source_count':len(proof),'actual_source_clicks':len([x for x in trace if x['route']=='chat_plan_accept077' and x['choice']=='source']),'actual_source_exports':len([x for x in trace if x['route']=='chat_app_archive069']),'stale_draft_dismiss_peer_reset_restart_held':True,'model_calls':0,'build_calls':0,'external_page_requests':len(external),'page_errors':len(errors),'owned_child_reaped':True}
