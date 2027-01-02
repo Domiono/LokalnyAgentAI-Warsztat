@@ -1,0 +1,125 @@
+name: Bob 0.76 constructor graph isolated Windows QA
+on:
+  push:
+    branches: [bob/qa-constructor076-windows]
+    paths: ['qa-work/pracus-constructor076.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  constructor:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-constructor076-windows' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Verify exact stage5, reviewed source and activation
+        shell: pwsh
+        env:
+          EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          $proof=(Resolve-Path result).Path
+          $scratch=Join-Path $env:RUNNER_TEMP ("bob-constructor076-"+$env:GITHUB_RUN_ID)
+          if (Test-Path $scratch) { throw 'scratch not fresh' }
+          New-Item -ItemType Directory $scratch | Out-Null
+          $env:BOB_CONSTRUCTOR_SCRATCH=$scratch
+          "BOB_CONSTRUCTOR_SCRATCH=$scratch" | Out-File -Encoding utf8 -Append $env:GITHUB_ENV
+          $dest=Join-Path $scratch exact
+          @'
+          import hashlib,json,os,pathlib,re,subprocess,sys
+          root=pathlib.Path(sys.argv[1]).resolve(strict=True)
+          def git(*args):return subprocess.check_output(['git','-C',str(root),*args],timeout=90)
+          def need(v,m):
+           if not v:raise RuntimeError(m)
+          def digest(b):return hashlib.sha256(b).hexdigest()
+          def man(m):return digest((json.dumps(m,indent=2,sort_keys=True,ensure_ascii=False)+'\n').encode())
+          parent='6f757265bc332dbf59eb4bb475061437bb12bea3';tree='cf43ace2bbed3868f5cd0eba64816b921836f106'
+          base='592121025fda178e10fb6acc0778f7679b395a48'
+          need(all(re.fullmatch('[a-f0-9]{40}',x) for x in (parent,tree,base)),'unbound exact refs')
+          need(git('rev-parse','HEAD').decode().strip()==os.environ['GITHUB_SHA'],'head')
+          need(git('rev-parse','HEAD^').decode().strip()==parent==os.environ['EVENT_BEFORE'],'event parent')
+          need(git('rev-parse',parent+'^{tree}').decode().strip()==tree,'source parent tree')
+          need(git('rev-parse',parent+'^').decode().strip()==base,'stage5 source ancestor')
+          need(git('rev-parse',base+'^{tree}').decode().strip()=='e36ceab48d55f8568823c6231cf97ed91d546566','stage5 tree')
+          def delta(a,b):
+           x=git('diff','--no-renames','--name-status','-z',a,b).decode().split('\0');need(x[-1]=='','delta format')
+           return dict(zip(x[1:-1:2],x[:-1:2]))
+          src={'bob-python/python_signature_graph073.py': 'a4869fdf2e4cc2cf0a246f715bd21ed018c517aab63dd00db3fa21fac1367295', 'qa-work/constructor076/browser_selected076.py': 'b0dd732bc29b6ad76fc4a9bb3353b770d02a0747a9dc17dd7f82a07c4db5f9cf', 'qa-work/constructor076/locked.json': '2579388a380519af2601da0bfb164ba2a65912aa45a7330a921d06eb1ef06591', 'qa-work/constructor076/test_selected076.py': '38b625ce120510c19e274290b391d3606b704b0b329f017877fa3d23540d790f'}
+          expected={k:('M' if k.startswith('bob-python/') else 'A') for k in src}
+          activation={'qa-work/pracus-constructor076.txt':'A','.github/workflows/bob-constructor076-windows.yml':'A'}
+          need(delta(base,parent)==expected,'source-only exact delta')
+          need(delta(parent,'HEAD')==activation,'activation exact delta')
+          for k,v in src.items():need(digest(git('cat-file','blob','HEAD:'+k))==v,'source file hash: '+k)
+          p='qa-work/geometry070/materialize_git_tree070.py'
+          raw=git('cat-file','blob','HEAD:'+p)
+          need(digest(raw)=='5e2d0303c56c3e80448e76e25361909f332bc3ca4e43e87ca81e62de1e9cf9d4','materializer exact hash')
+          ns={'__name__':'qa_materializer'};exec(compile(raw,p,'exec'),ns)
+          hashes=ns['materialize'](root,sys.argv[2],os.environ['GITHUB_SHA'])
+          projected={k:v for k,v in hashes.items() if k not in activation}
+          need(len(projected)==5438 and man(projected)=='4e4962f33fc6b3a678468f2a411c8ff1cf39f9420bdc87f46a8a6b2b98978d0e','source-only map')
+          prior={k:v for k,v in projected.items() if k not in src}
+          prior['bob-python/python_signature_graph073.py']='56e28d1885c758050080a557331dddb23680b3fd74d471f3a643e36c90c35ec8'
+          need(len(prior)==5435 and man(prior)=='94adaa7cc509663d6cc7ba25de06068f759bc1c2b146862c9d8c5c1496722082','exact base projection')
+          print(json.dumps({'status':'PASS_EXACT_CONSTRUCTOR_SOURCE','source_parent':parent,'tree':tree,'base':base,'tracked':len(hashes),'full_map':man(hashes),'projected':man(projected),'base_projection':man(prior)},sort_keys=True))
+          '@ | python - "$PWD" $dest | Tee-Object "$proof/source-proof.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Actual Windows selected project and authenticated HTTP/Chromium
+        shell: pwsh
+        run: |
+          $proof=(Resolve-Path result).Path
+          $scratch=$env:BOB_CONSTRUCTOR_SCRATCH
+          if (-not $scratch -or -not (Test-Path "$scratch/exact")) { throw 'exact scratch absent' }
+          $source=Join-Path $scratch exact
+          $fixtureHome=Join-Path $scratch home
+          New-Item -ItemType Directory $fixtureHome,"$fixtureHome/appdata" | Out-Null
+          $env:HOME=$fixtureHome
+          $env:USERPROFILE=$fixtureHome
+          $env:LOCALAPPDATA="$fixtureHome/appdata"
+          $env:PLAYWRIGHT_BROWSERS_PATH="$scratch/browsers"
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Set-Location $source
+          python qa-work/constructor076/test_selected076.py 2>&1 | Tee-Object "$proof/regression.log"
+          $a=$LASTEXITCODE
+          "constructor-locked=$a" | Tee-Object "$proof/status.txt"
+          python qa-work/constructor076/browser_selected076.py 2>&1 | Tee-Object "$proof/ui.txt"
+          $b=$LASTEXITCODE
+          "constructor-browser=$b" | Tee-Object -Append "$proof/status.txt"
+          if ($a -or $b) { exit 1 }
+      - name: Cleanup owned temporary source and history
+        if: always()
+        shell: pwsh
+        run: |
+          $proof=Join-Path "$PWD" result
+          New-Item -ItemType Directory -Force $proof | Out-Null
+          $scratch=$env:BOB_CONSTRUCTOR_SCRATCH
+          $wanted=Join-Path $env:RUNNER_TEMP ("bob-constructor076-"+$env:GITHUB_RUN_ID)
+          if ($scratch) {
+            if ([IO.Path]::GetFullPath($scratch) -ne [IO.Path]::GetFullPath($wanted)) { throw 'unexpected cleanup path' }
+            if (Test-Path $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction Stop }
+          }
+          if (Test-Path $wanted) { throw 'owned scratch remains' }
+          'PASS owned scratch absent' | Tee-Object "$proof/status-cleanup.txt"
+      - name: Bounded exact proof
+        if: always()
+        shell: pwsh
+        run: |
+          @'
+          import base64,hashlib,json,pathlib
+          p=pathlib.Path('result');rows=[]
+          for f in sorted(p.glob('*')):
+           assert f.is_file() and not f.is_symlink()
+           b=f.read_bytes();assert len(b)<=32768;b.decode('utf-8-sig',errors='strict')
+           assert b'-----BEGIN PRIVATE KEY-----' not in b and b'github_pat_' not in b
+           h=hashlib.sha256(b).hexdigest()
+           print('BOB071_FINAL_PROOF',f.name,h,len(b));print(base64.b64encode(b).decode());rows.append({'path':f.name,'sha256':h,'bytes':len(b),'included':True})
+          print('BOB071_FINAL_MANIFEST',json.dumps(rows,separators=(',',':')))
+          '@ | python -
