@@ -5,7 +5,7 @@ from natural_chat import fold
 MAX_TABLES,MAX_ROWS,MAX_COLS,MAX_CELL=2,8,6,80
 class Collector(HTMLParser):
  def __init__(self):
-  super().__init__(convert_charrefs=True);self.stack=[];self.hidden=0;self.table=None;self.row=None;self.cell=None;self.tables=[];self.skipped=0;self.limited=False
+  super().__init__(convert_charrefs=True);self.stack=[];self.hidden=0;self.table=None;self.row=None;self.cell=None;self.tables=[];self.skipped=0;self.limited=False;self.header_scope075=[]
  def handle_starttag(self,tag,attrs):
   a=attrs if isinstance(attrs,dict) else dict(attrs)
   hidden=tag in SKIP or hidden_element(tag,a)
@@ -20,13 +20,19 @@ class Collector(HTMLParser):
   if tag=="table":
    if self.table is not None:self.table["bad"]=True;return
    if len(self.tables)>=MAX_TABLES:self.limited=True;return
-   self.table={"rows":[],"bad":False,"depth":len(self.stack),"partial":False,"width":None}
+   self.table={"rows":[],"bad":False,"depth":len(self.stack),"partial":False,"width":None,"first_scope075":True,"later_th075":False}
   elif tag=="tr" and self.table is not None:
    if self.row is not None:self.table["bad"]=True
    self.row=[]
   elif tag in ("td","th") and self.table is not None and self.row is not None:
    if self.cell is not None:self.table["bad"]=True
    if any(str(a.get(k,"1"))!="1" for k in ("rowspan","colspan")):self.table["bad"]=True
+   if not self.table["rows"]:
+    # Require explicit column scope, reject duplicate attributes; no inference
+    # from a leading td or ordinary auto-scope th.
+    explicit=tag=="th" and a.get("scope")=="col" and isinstance(attrs,list) and [k for k,_ in attrs].count("scope")==1
+    self.table["first_scope075"] &= explicit
+   elif tag=="th":self.table["later_th075"]=True
    self.cell=[];self.cell_size=0
   elif tag=="br" and self.cell is not None:self.handle_data(" ")
  def handle_data(self,data):
@@ -53,12 +59,16 @@ class Collector(HTMLParser):
    elif tag=="table" and idx+1==self.table["depth"]:
     rows=self.table["rows"]
     if self.table["bad"] or self.row is not None or self.cell is not None or len(rows)<2 or not rows[0] or len(rows[0])<2 or any(len(row)!=len(rows[0]) for row in rows):self.skipped+=1
-    else:self.tables.append(rows);self.limited|=self.table["partial"]
+    else:
+     self.tables.append(rows);self.limited|=self.table["partial"]
+     if self.table["first_scope075"] and not self.table["later_th075"] and not self.table["partial"]:self.header_scope075.append(len(self.tables))
     self.table=None;self.row=None;self.cell=None
   for _,hidden in self.stack[idx:]:self.hidden-=int(hidden)
   del self.stack[idx:]
  def capture(self):
-  return {"tables":self.tables,"skipped":self.skipped+int(self.table is not None),"limited":self.limited}
+  result={"tables":self.tables,"skipped":self.skipped+int(self.table is not None),"limited":self.limited}
+  if self.header_scope075:result["header_scope075"]=self.header_scope075
+  return result
 def extract(raw):
  if not isinstance(raw,bytes) or len(raw)>2*1024*1024:return {"tables":[],"skipped":0,"limited":True}
  if b"<table" not in raw.lower():return {"tables":[],"skipped":0,"limited":False}

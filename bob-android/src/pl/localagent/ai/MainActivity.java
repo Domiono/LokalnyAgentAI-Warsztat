@@ -3771,7 +3771,34 @@ public class MainActivity extends Activity {
             status.setText("Nie potwierdzono odpowiedzi.");showChatStatus(message);
         }catch(JSONException invalid){showChatStatus("Nie udało się zapisać komunikatu o odpowiedzi.");}});
     }
+    private String unmetProject075()throws Exception{return tree==null?"none":hash(tree.toString());}
+    private void commitUnmet075(String user,String answer,JSONObject anchor)throws Exception{
+        // Same user-turn scope ceiling, no half-written no-output pair or
+        // silent fallback after a failed commit. Other review owners retain
+        // the ordinary ingress revocation semantics.
+        if(PublicUiScope070.retained(prefs)&&!PublicUiScope070.revoke(prefs))throw new IOException(PublicUiScope070.HOLD);
+        if(AndroidReadState070.retained(prefs)&&!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");
+        JSONArray next=ChatProtocol.append(ChatProtocol.append(chatHistory,"user",user),"assistant",answer);
+        if(anchor!=null)next.getJSONObject(next.length()-1).put("anchor",anchor);
+        if(!prefs.edit().putString("chat_history",next.toString()).commit())throw new IOException("Nie potwierdzono zapisu historii.");
+        chatHistory=next;resetBrowserReview071();hideKeyboard();chatInput.setText("");acceptedUserCeiling071();renderChat();
+    }
+    private void unmetCreation075(String text){
+        try{commitUnmet075(text,UnfulfilledGoal073.NOTICE,UnfulfilledGoal073.mark(unmetProject075(),text,null,0));}
+        catch(Exception e){showChatStatus(UnfulfilledGoal073.MISSING);}
+    }
+    private boolean unmetReview075(String text){
+        final UnfulfilledGoal073.Resolved r;
+        try{r=UnfulfilledGoal073.review(chatHistory,unmetProject075(),text);}
+        catch(Exception e){showChatStatus(UnfulfilledGoal073.MISSING);return true;}
+        if(r==null)return false;
+        try{commitUnmet075(text,r.text,r.anchor);}
+        catch(Exception e){showChatStatus(UnfulfilledGoal073.MISSING);}
+        return true;
+    }
     private void ordinaryUnavailable070(String text,String message){
+        String intent=ChatProtocol.intent(text);
+        if(("chat".equals(intent)||"route".equals(intent))&&unmetReview075(text))return;
         hideKeyboard();chatInput.setText("");chatAppend("user",text);publishConversationFailure070(message);
     }
     private void chatDiscard(){if(busy||ghPlan==null)return;String id=ghPlan.optString("id");if(ghSession!=null)ghSession.discard(id);chatFlow.discard(id);ghPlan=null;chatAction.setText("Odrzucono propozycję.");chatAppend("assistant","Odrzucono. Nie wykonano operacji.");}
@@ -4373,9 +4400,10 @@ public class MainActivity extends Activity {
         }
         try{
             UnfulfilledGoal073.Resolved retained=UnfulfilledGoal073.resolve(chatHistory,tree==null?"none":hash(tree.toString()),text);
-            if(retained!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(retained.text,null,retained.anchor);return;}
+            if(retained!=null){try{commitUnmet075(text,retained.text,retained.anchor);}catch(Exception e){showChatStatus(UnfulfilledGoal073.MISSING);}return;}
         }catch(Exception e){if(UnfulfilledGoal073.candidate(lastChatAnchor(),text)){showChatStatus(UnfulfilledGoal073.MISSING);return;}}
         if(recoveryBoundary070!=null&&!UnfulfilledGoal073.quotedAntecedent(lastChatAnchor(),text)&&ConversationFailure070.unresolvedReference(text)){
+            if(unmetReview075(text))return;
             hideKeyboard();chatInput.setText("");
             chatAppend("user",PersonalMemory.sensitive(text)||!ProjectReadPolicy.scrub(text).equals(text)?"[Pominięto prywatny zakres]":text);
             publishConversationFailure070(ConversationFailure070.UNBOUND);return;
@@ -4894,7 +4922,9 @@ public class MainActivity extends Activity {
             });return;
         }
         final ModelMaterial067.Cmd modelMaterial=ModelMaterial067.request(text);
-        if(modelMaterial!=null){final JSONObject materialBefore=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);
+        if(modelMaterial!=null){
+            if(!ModelMaterial067.ownsFailedCreation(text,modelMaterial)){unmetCreation075(text);return;}
+            final JSONObject materialBefore=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(modelMaterial.bad){chatReply(ModelMaterial067.BAD);return;}
             job("Sprawdzam i zmieniam materiały części modelu…",()->{
                 try{AbsoluteModel064.Result r=ModelMaterial067.build(getCacheDir(),modelMaterial,materialBefore);
@@ -9370,9 +9400,26 @@ public class MainActivity extends Activity {
                     creativePlan("model3d",preset,message);
                 });return;
             }
-            if(previewModel()){try{JSONObject unmet=UnfulfilledGoal073.mark(tree==null?"none":hash(tree.toString()),text,null,0);hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(UnfulfilledGoal073.NOTICE,null,unmet);}catch(Exception e){showChatStatus(UnfulfilledGoal073.MISSING);}return;}
+            // No independently validated local preset. Do not start a model,
+            // download, remote workshop or choose an unrelated template.
+            if("model3d".equals(CreativeIntent.explicit(text))){unmetCreation075(text);return;}
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant",UnfulfilledGoal073.ADVISORY_KIND);return;
         }
         String offlineKind=("programming".equals(intent)||"diagnosis".equals(intent))?OfflineRepair.kind(text):null;
+        // Ambiguous weak diagnosis after a verified no-output goal is not
+        // independent authority to pick a new project or inspect its sources.
+        // Existing explicitly grounded local tasks and named files keep priority.
+        if(offlineKind==null&&DiagnosisFallback065.eligible(intent,text)&&!DiagnosisProtocol.named(text)
+                &&!CodingGoalHost068.ANALYZE.matcher(NaturalChat.fold(text)).find()
+                &&!CodingGoalHost068.REPAIR.matcher(NaturalChat.fold(text)).find()
+                &&(previewModel()||!model.isFile()||(!textRunning()&&!ModelProfiles.fitsRam(availableRam(),model.length())))){
+            if(unmetReview075(text))return;
+            JSONObject unmetPrior=lastChatAnchor();
+            if(unmetPrior!=null&&unmetPrior.has(UnfulfilledGoal073.KEY)){
+                try{commitUnmet075(PersonalMemory.sensitive(text)||!ProjectReadPolicy.scrub(text).equals(text)?"[Pominięto prywatny zakres]":text,ConversationFailure070.UNBOUND,UnfulfilledGoal073.plain());}
+                catch(Exception e){showChatStatus(UnfulfilledGoal073.MISSING);}return;
+            }
+        }
         boolean skipOffline=text.equals(offlineSkipText);offlineSkipText=null;
         final boolean temporaryCoding=CodingProfilePolicy.temporary(intent,previewModel(),tree!=null);
         if((CodingProfilePolicy.explicitCode(intent,previewModel())||offlineKind!=null)&&tree==null){
@@ -9456,15 +9503,9 @@ public class MainActivity extends Activity {
                 return;
             }
             if(tool.equals("model3d")){
-                if(!textRunning())throw new IOException("Nie uruchomiono modelu.");
-                String err="";JSONObject recipe=null;for(int attempt=0;attempt<2;attempt++){try{JSONObject r=new JSONObject(request("http://127.0.0.1:"+port+"/v1/chat/completions",CreativeTemplates.request(text,err),true).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content"));recipe=CreativeTemplates.expand(r);break;}catch(Exception e){err=e.getMessage();}}
-                if(recipe==null)throw new IOException("Nie przygotowano poprawnej recepty: "+err);creativeRecipe=recipe;
-                if(ghSession==null||CreativeIntent.localOnly(text)||!TurnCeiling071.permits(TurnCeiling071.Effect.REMOTE)){
-                    final JSONObject saved=LocalBlender059.snapshot(recipe);
-                    String info=(CreativeIntent.localOnly(text)||!TurnCeiling071.permits(TurnCeiling071.Effect.REMOTE))?"Przygotowałem lokalną receptę 3D do Blendera na komputerze.":"Przygotowałem receptę modelu 3D. Zapisz ją lub połącz GitHub, aby wyrenderować model.";
-                    ui(()->chatAppendAnchor(info,null,saved));return;
-                }
-                creativePlan(tool,recipe,"Model 3D przygotowany do renderowania.");return;
+                // A model-router suggestion has no independently confirmed
+                // object or capability. Do not turn it into a recipe/job.
+                chatReply(UnfulfilledGoal073.ADVISORY_KIND);return;
             }
             if(tool.equals("unclear")){chatReply("Doprecyzuj, jaki efekt mam przygotować.");return;}
             if(!textRunning())throw new IOException("Nie uruchomiono modelu.");

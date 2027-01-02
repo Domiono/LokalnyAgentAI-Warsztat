@@ -65,6 +65,17 @@ def request(text):
  primary=next(iter(materials))
  if alt==primary:return ()
  return {"kind":next(iter(kinds)) if kinds else None,"noun":nouns[0] if nouns else None,"surface":primary,"alt":alt,"role":role,"color":list(tp.RGB[next(iter(colors))]) if colors else None,"size":suffix,"change":change}
+def owns_failed_creation(text,cmd):
+ """An invalid material parse owns only an actual supported-subject creation or an edit.
+ Generic 'model 3D' plus a material is not evidence that the object is a supported preset.
+ Treat all other explicit creation failures as unfulfilled, never auto-select a template.
+ """
+ if cmd!=() or explicit_creative(text)!="model3d":return True
+ t=tp._normalized(text);created=CREATE.match(t)
+ if not created:return True
+ words=re.findall(r"\b\w+\b",t[created.end():])
+ return any(any(re.fullmatch(p,w) for p in tp.NOUN) or w in ("je","go","ja") for w in words)
+
 def role_match(kind,name,role):
  if role=="legs":return kind in ("chair","table","stool","bench") and (name.startswith(("leg_","center_leg_","front_leg_","rear_upright_")))
  if role=="frame":return kind in ("chair","table","stool","bench") and name.startswith(("leg_","center_leg_","front_leg_","rear_upright_","side_apron_","apron_","footrest_","support_","back_support_"))

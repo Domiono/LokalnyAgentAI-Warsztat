@@ -77,7 +77,7 @@ final class VisibleEvidence {
  static Document parse(String html){return parse(html,null);}
  static Document parse(String html,Runnable checkpoint){
   if(html==null||html.length()>CAP)throw new IllegalArgumentException("Dokument przekracza limit odczytu.");
-  if(checkpoint==null)return Jsoup.parse(html);
+  if(checkpoint==null)return Parser.htmlParser().setTrackErrors(1).parseInput(html,"");
   // jsoup obtains its own blocks. Stop between them without copying or
   // reparsing the document when cancellation arrives during a long read.
   checkpoint.run();
@@ -87,7 +87,7 @@ final class VisibleEvidence {
     return super.read(dst,offset,length);
    }
   };
-  return Parser.htmlParser().parseInput(source,"");
+  return Parser.htmlParser().setTrackErrors(1).parseInput(source,"");
  }
  static Extraction detailed(String html){return contentIn(parse(html));}
  static Extraction contentIn(Document doc){return contentIn(doc,()->{});}
@@ -189,7 +189,9 @@ final class VisibleEvidence {
   priority.addAll(format);List<String> candidates=new ArrayList<>(priority);Extraction result=new Extraction(new ArrayList<>(rows),new ArrayList<>(candidates.subList(0,Math.min(24,candidates.size()))),headings,anchors,title);result.sections066=sections066;result.references068=PublicReferences068.raw(root,result.rows,checkpoint);result.internal069=InternalReferences069.raw(root,result.rows,checkpoint);return result;
  }
  static final int MAX_TABLES=2,MAX_ROWS_TABLE=8,MAX_COLS=6,MAX_CELL=80;
- static final class TableCapture{final List<List<List<String>>> tables;final int skipped;final boolean limited;TableCapture(List<List<List<String>>> t,int s,boolean l){tables=t;skipped=s;limited=l;}}
+ static final class TableCapture{final List<List<List<String>>> tables;final int skipped;final boolean limited;final List<Integer> headerScope075;
+  TableCapture(List<List<List<String>>> t,int s,boolean l){this(t,s,l,Collections.emptyList());}
+  TableCapture(List<List<List<String>>> t,int s,boolean l,List<Integer> h){tables=t;skipped=s;limited=l;headerScope075=h;}}
  static final Set<String> SKIP=new HashSet<>(Arrays.asList("head","script","style","noscript","template","svg","iframe","nav","footer","aside","header","form"));
  static boolean tableHiddenSelf(Element e){return SKIP.contains(e.normalName())||hiddenSelf(e);}
  static boolean hiddenSelf(Element e){
@@ -209,18 +211,21 @@ final class VisibleEvidence {
   int examined=0;
   checkpoint.run();
   closedDetails(doc,checkpoint);
-  List<List<List<String>>> tables=new ArrayList<>();int skipped=0;boolean limited=false;
+  List<List<List<String>>> tables=new ArrayList<>();List<Integer> headerScope075=new ArrayList<>();int skipped=0;boolean limited=false;
+  boolean cleanHeader075=doc.parser()!=null&&doc.parser().isTrackErrors()&&doc.parser().getErrors().isEmpty();
   for(Element table:doc.select("table")){
    if(tableHidden(table))continue;
    if(tables.size()>=MAX_TABLES){limited=true;break;}
    if(table.select("table").stream().anyMatch(x->x!=table)||table.parents().stream().anyMatch(x->x.normalName().equals("table"))){skipped++;continue;}
-   List<List<String>> rows=new ArrayList<>();boolean bad=false,partial=false;int width=-1;
+   List<List<String>> rows=new ArrayList<>();boolean bad=false,partial=false,firstScope075=cleanHeader075,laterTh075=false;int width=-1;
    for(Element tr:table.select("tr")){
     if((examined++&127)==0)checkpoint.run();
     if(tableHidden(tr))continue;
     List<String> cells=new ArrayList<>();
     for(Element cell:tr.children()){
      if(!Arrays.asList("td","th").contains(cell.normalName()))continue;
+     if(rows.isEmpty())firstScope075&=cell.normalName().equals("th")&&cell.hasAttr("scope")&&cell.attr("scope").equals("col");
+     else if(cell.normalName().equals("th"))laterTh075=true;
      if(tableHidden(cell)||(cell.hasAttr("rowspan")&&!cell.attr("rowspan").equals("1"))||(cell.hasAttr("colspan")&&!cell.attr("colspan").equals("1"))||cells.size()>=MAX_COLS){bad=true;break;}
      if(rows.size()>=MAX_ROWS_TABLE){cells.add("");continue;}
      Element copy=cell.clone();for(Element e:new ArrayList<>(copy.select("*")))if(e!=copy&&tableHiddenSelf(e))e.remove();
@@ -229,8 +234,8 @@ final class VisibleEvidence {
     if(bad||cells.size()<2||(width!=-1&&width!=cells.size())){bad=true;break;}
     width=cells.size();if(rows.size()<MAX_ROWS_TABLE)rows.add(cells);else partial=true;
    }
-   if(bad||rows.size()<2)skipped++;else{tables.add(rows);limited|=partial;}
+   if(bad||rows.size()<2)skipped++;else{tables.add(rows);limited|=partial;if(firstScope075&&!laterTh075&&!partial)headerScope075.add(tables.size());}
   }
-  return new TableCapture(tables,skipped,limited);
+  return new TableCapture(tables,skipped,limited,headerScope075);
  }
 }

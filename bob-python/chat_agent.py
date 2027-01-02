@@ -717,14 +717,17 @@ class ChatAgent:
             # A process exit or unrelated failure left the earlier user turn
             # without a saved result. Do not invent its cause or replay it.
             self.result(conversation_failure070.ORPHAN,anchor={"kind":"interrupted_generation"})
-        retained=unfulfilled_goal073.resolve(unfulfilled_goal073.rows(self),self.project_key(),text)
+        pending_history=unfulfilled_goal073.rows(self)
+        retained=unfulfilled_goal073.resolve(pending_history,self.project_key(),text)
         if retained is not None:
             self.add("user",text)
             return self.result(retained[0],anchor=retained[1])
         if interrupted is not None and not unfulfilled_goal073.quoted_antecedent(self.last_anchor(),text) and conversation_failure070.unresolved_reference(text):
             # Do not bypass the ordinary sensitive-context guards by writing
             # raw credentials/private references into the interruption history.
+            held=unfulfilled_goal073.review(pending_history,self.project_key(),text)
             self.add("user","[Pominięto prywatny zakres]" if personal_memory.sensitive(text) or project_read.scrub(text)!=text else text)
+            if held is not None:return self.result(held[0],anchor=held[1])
             return self.result(conversation_failure070.UNBOUND,anchor={"kind":"interrupted_generation"})
         projected=self.history(context_only=True,_with_ids=True)
         immediate_prior=self.immediate_context_user(projected)
@@ -972,6 +975,9 @@ class ChatAgent:
         import model_material067
         material_model= model_material067.request(text)
         if material_model is not None:
+            if not model_material067.owns_failed_creation(text,material_model):
+                self.add("user",text)
+                return self.result(unfulfilled_goal073.NOTICE,anchor=unfulfilled_goal073.mark(self.project_key(),text))
             return model_material067.handle(self,text,material_model,a)
         import table_xlsx069
         xlsx_mode=table_xlsx069.request(text)
@@ -3138,7 +3144,11 @@ class ChatAgent:
                 self.s.creative.prepare(preset)
                 return self.stage(tool,preset,"Prosty model 3D "+size_note(text)+". ")
             if needs_size_help(text):return self.result(SIZE_HELP)
-            if preview_mode():return self.result(unfulfilled_goal073.NOTICE,anchor=unfulfilled_goal073.mark(self.project_key(),text))
+            # No independently validated preset reached this branch. Ask only
+            # when the actual request does not explicitly establish a 3D goal.
+            if explicit_creative(text)=="model3d":
+                return self.result(unfulfilled_goal073.NOTICE,anchor=unfulfilled_goal073.mark(self.project_key(),text))
+            return self.result(unfulfilled_goal073.ADVISORY_KIND)
         if tool in ("programming","diagnosis"):
             from offline_checks import try_offline,request_kind
             if self.s.w.pending or self.s.w.groups:return self.result("Najpierw zapisz lub odrzuć poprzednią propozycję.",anchor=a if isinstance(a,dict) and a.get("kind")=="patch" else None)
@@ -3212,13 +3222,24 @@ class ChatAgent:
         config_goal=config_key_goal068.request(self,text,tool,progress)
         if config_goal is not None:return config_goal
         import coding_goal_host068
+        import diagnosis_fallback065 as fallback
+        # A weak inferred diagnosis is not a new independently scoped task
+        # after a verified unfinished design. Reuse existing explicit coding
+        # authority, not a new phrase classifier. This runs before generic
+        # inventory/diagnostic providers but after concrete local tool routes.
+        weak_diagnosis=(fallback.eligible(tool,text) and not named_file(text)
+            and not coding_goal_host068.ANALYZE.search(folded(text))
+            and not coding_goal_host068.REPAIR.search(folded(text)))
+        if weak_diagnosis and (preview_mode() or getattr(self.s.agent.model,"text_available",True) is False) and isinstance(a,dict) and unfulfilled_goal073.KEY in a:
+            held=unfulfilled_goal073.review(pending_history,self.project_key(),text)
+            if held is not None:return self.result(held[0],anchor=held[1])
+            return self.result(conversation_failure070.UNBOUND,anchor={"kind":"interrupted_generation"})
         goal_coding=coding_goal_host068.request(self,text,tool,progress)
         if goal_coding is not None:return goal_coding
         import coding_structure068
         structural=coding_structure068.request(self,text,tool,progress)
         if structural is not None:return structural
         if preview_mode() and tool in ("programming","diagnosis") and getattr(self.s.agent.model,"managed_coder",False):return self.temporary_code(tool,text,progress)
-        import diagnosis_fallback065 as fallback
         if fallback.eligible(tool,text) and (preview_mode() or getattr(self.s.agent.model,"text_available",True) is False):return self.result(fallback.run(self,text))
         # Match the actual late diagnosis route, not only older symptom hints.
         if self.diagnostic_route070(tool,text) and getattr(self.s.agent.model,"text_available",True) is False:return self.diagnostic_failure070(text)
@@ -3239,17 +3260,9 @@ class ChatAgent:
                 return material_chat059.generate(self, update=("resolution",str(requested_size)))
             return material_chat059.generate(self, text=text, kind=k)
         if tool=="model3d":
-            from creative_intent import local_only
-            from turn_ceiling071 import permits,Effect
-            offline = self.s.repo is None or local_only(text) or not permits(Effect.REMOTE)
-            if not offline:self.ensure_remote_available()
-            from creative_recipe import model_recipe
-            recipe=model_recipe(self.s.agent.model,text,"")
-            if offline:
-                import local_blender059
-                return local_blender059.plan(self, recipe, "Przygotowałem receptę modelu 3D.")
-            job=self.s.creative.prepare(recipe)
-            return self.stage(tool,recipe)
+            # A model-selected domain cannot authorize creation or replace
+            # a user-requested object with an unrelated preset.
+            return self.result(unfulfilled_goal073.ADVISORY_KIND)
         if self.diagnostic_route070(tool,text):
             r,failure=self.diagnostic_attempt070(text)
             if failure is not None:return failure
@@ -3258,6 +3271,9 @@ class ChatAgent:
         if tool=="writing":return self.conversation_result069(writing=True)
         if tool=="programming":
             return self.direct_code_result(text)
+        if getattr(self.s.agent.model,"text_available",True) is False:
+            held=unfulfilled_goal073.review(pending_history,self.project_key(),text)
+            if held is not None:return self.result(held[0],anchor=held[1])
         return self.conversation_result069()
     def after_execute(self,plan_id,result):
         f=self.flow

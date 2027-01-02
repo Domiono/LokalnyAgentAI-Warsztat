@@ -174,11 +174,11 @@ class Reader(HTMLParser):
         if self.tags_since_check>=128:
             research_stop059.check()
             self.tags_since_check=0
-        attrs=dict(attrs);tag=tag.lower()
+        raw_attrs=attrs;attrs=dict(attrs);tag=tag.lower()
         if not self.details074.start(tag,attrs):return
         self.body.handle_starttag(tag,attrs)
         self.section066.start(tag,attrs)
-        if self.tables is not None:self.tables.handle_starttag(tag,attrs)
+        if self.tables is not None:self.tables.handle_starttag(tag,raw_attrs)
         if self.hidden:
             if tag==self.hidden_tag:self.hidden+=1
             return

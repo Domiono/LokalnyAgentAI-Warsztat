@@ -58,14 +58,25 @@ def normalize_model_recipe(value):
                 p["bevel"]=min(b,.2,min(dims)*.30)
     return validate_recipe(value)
 def model_recipe(model,task,error=""):
-    from agent import request_json
+    from agent import request_json, LocalModel
+    from managed_engine import ManagedEngine
     from creative_templates import template_schema,expand
     if not isinstance(task,str) or not 3<=len(task)<=1200:raise ValueError("Opisz prosty rekwizyt (3–1200 znaków).")
     key=os.environ.get("LOCAL_AGENT_API_KEY");headers={"Authorization":"Bearer "+key} if key else None
     prompt="Dobierz parametry jednego cywilnego rekwizytu 3D z dostępnych rodzajów. Zwróć dokładnie JSON schematu. bench=ławka, stool=stołek, table=stół, crate=skrzynia, planter=donica, bollard=słupek, streetlamp=latarnia, fence=ogrodzenie, cabinet=szafka, chair=krzesło. Wymiary w metrach; wysokość ławki obejmuje oparcie. Kolory RGB 0–1. surface wybierz wood/stone/metal/fabric/solid. Nie twórz kodu."
-    r=request_json(model.url,{"model":model.model,"messages":[{"role":"system","content":prompt},{"role":"user","content":task+("\nPopraw parametry: "+error[:300] if error else "")}],"temperature":0.1,"max_tokens":300,"response_format":{"type":"json_object","schema":template_schema()}},headers=headers,timeout=180)
-    spec=json.loads(r["choices"][0]["message"]["content"])
-    return expand(spec)
+    from conversation_failure070 import TextEngineUnavailable,TextResponseInvalid,ABSENT,INVALID,request_local,choice
+    if getattr(model,"text_available",True) is False:raise TextEngineUnavailable(ABSENT)
+    # Only an explicitly unavailable engine or known transport/response failure
+    # becomes a no-output receipt. Unexpected programming errors remain errors.
+    if isinstance(model,ManagedEngine) and model.client_factory is LocalModel:model=model.ensure()
+    transport=model._owned_json if type(model) is LocalModel else request_json
+    r=request_local(transport,model.url,{"model":model.model,"messages":[{"role":"system","content":prompt},{"role":"user","content":task+("\nPopraw parametry: "+error[:300] if error else "")}],"temperature":0.1,"max_tokens":300,"response_format":{"type":"json_object","schema":template_schema()}},headers=headers,timeout=180)
+    selected,msg=choice(r)
+    if selected.get("finish_reason")=="length":raise TextResponseInvalid(INVALID)
+    try:spec=json.loads(msg["content"])
+    except json.JSONDecodeError as exc:raise TextResponseInvalid(INVALID) from exc
+    try:return expand(spec)
+    except ValueError as exc:raise TextResponseInvalid(INVALID) from exc
 
 class CreativeJobs:
     def __init__(self,root,*,before_compute=None):self.root=Path(root).resolve();self.before_compute=before_compute

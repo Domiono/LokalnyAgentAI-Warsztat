@@ -5,7 +5,7 @@ No inferred headers, merged cells, synthetic prose quotes or missing values.
 import page_evidence,public_web,research_numbers066,source_links053,goal_contract068 as contract
 from research_report068 import safe
 KEY="table_rows069"
-def matches(capture,q):
+def _legacy_matches(capture,q):
     keys=page_evidence.local_keys(q);nums=research_numbers066.constraints(q)
     if not 2<=len(keys)<=page_evidence.MAX_QUERY_TERMS:return []
     if not isinstance(capture,dict) or capture.get("limited") is not False or type(capture.get("skipped")) is not int or capture["skipped"]!=0:return []
@@ -26,8 +26,18 @@ def matches(capture,q):
             if not research_numbers066.permits(" | ".join(cells),nums):continue
             out.append({"table":ti,"row":ri,"cells":cells})
     return out[:3]
+def matches(capture,q):
+    legacy=_legacy_matches(capture,q)
+    if legacy:return legacy
+    import table_schema075
+    return table_schema075.matches(capture,q)
 def line(m):
-    return f"Tabela {m['table']}, wiersz {m['row']}: "+" | ".join("„"+c.replace("|","∣")+"”" for c in m["cells"])
+    text=f"Tabela {m['table']}, wiersz {m['row']}: "+" | ".join("„"+c.replace("|","∣")+"”" for c in m["cells"])
+    if "header_labels075" in m:
+        text+="\nJawne nagłówki kolumn: "+" | ".join("„"+x+"”" for x in m["header_labels075"])
+        for c in m["unit_columns075"]:
+            if c["origin"]=="header_scope075":text+=f"\nKolumna {c['column']}: jednostka z jawnego nagłówka — „{c['unit']}”."
+    return text
 def report(a,q):
     if not isinstance(a,dict) or a.get("kind")!="research":return "",[]
     rows=a.get("read_sources")
@@ -36,7 +46,9 @@ def report(a,q):
     for i,row in enumerate(rows,1):
         if row.get(KEY) is not True:continue
         for match in matches(row.get("table_capture"),q)[:2]:
-            proof.append({"source":i,"table":match["table"],"row":match["row"],"cell_digest":contract.digest(match["cells"])})
+            evidence={"source":i,"table":match["table"],"row":match["row"],"cell_digest":contract.digest(match["cells"])}
+            if "header_labels075" in match:evidence.update(header_digest075=contract.digest(match["header_labels075"]),unit_columns075=match["unit_columns075"])
+            proof.append(evidence)
             out.append(f"[S{i}] {row['url']}\n"+line(match))
     if not out:return "",[]
     return "Dopasowane komórki z tego samego rzeczywiście odczytanego wiersza tabeli (nie cytat z akapitu):\n"+"\n".join(out)+"\nNie łączę różnych wierszy ani nie potwierdzam prawdziwości, aktualności lub równoważności wartości.",proof

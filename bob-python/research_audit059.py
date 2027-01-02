@@ -223,10 +223,15 @@ def _compare_pair(sources, pair):
     out = [f"Porównuję zapisane źródła [S{first}] i [S{second}] bez pobierania stron.",
            "Obie strony pochodzą z jednej witryny. Brakuje niezależnego potwierdzenia."
            if a[0] == b[0] else "Nazwy domen są różne. Witryny mogą mieć wspólnego wydawcę."]
+    import table_comparison075
+    table_report=table_comparison075.report(first,a[1],second,b[1])
     if left and right:
         out.append(research_checks059.pair_summary(first, left, second, right))
+    elif table_report:
+        out.append("Nie ma cytatów z akapitów. Korzystam tylko z zapisanych tabel.")
     else:
         out.append("Brakuje oznaczeń cytatów. Nie porównuję treści na podstawie tytułów lub opisów.")
+    if table_report:out.append(table_report)
     for number, (_, row, _), citations in ((first, a, left), (second, b, right)):
         out.extend([f"[S{number}] {row['url']}", capture_time053.label(row)])
         out.extend(f"• „{line}”" for line in citations)

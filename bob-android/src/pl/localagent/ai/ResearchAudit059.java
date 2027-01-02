@@ -291,9 +291,12 @@ final class ResearchAudit059 {
         out.append(a.host.equals(b.host)
             ? "Obie strony pochodzą z jednej witryny. Brakuje niezależnego potwierdzenia."
             : "Nazwy domen są różne. Witryny mogą mieć wspólnego wydawcę.");
+        String table=TableComparison075.report(first,a.row,second,b.row);
         out.append("\n").append(left.isEmpty() || right.isEmpty()
-            ? "Brakuje oznaczeń cytatów. Nie porównuję treści na podstawie tytułów lub opisów."
+            ? table.isEmpty() ? "Brakuje oznaczeń cytatów. Nie porównuję treści na podstawie tytułów lub opisów."
+                : "Nie ma cytatów z akapitów. Korzystam tylko z zapisanych tabel."
             : ResearchChecks059.pairSummary(first, left, second, right));
+        if(!table.isEmpty())out.append("\n").append(table);
         appendCitation(out, first, a, left);
         appendCitation(out, second, b, right);
         return out.append("\nCzas odczytu nie określa daty publikacji. Sprawdź autora i pochodzenie danych.")

@@ -4,7 +4,7 @@ import org.json.*;
 /** Actual rectangular table rows, no synthetic prose or header inference. */
 final class ResearchTableRows069 {
  static final String KEY="table_rows069";
- static List<JSONObject> matches(JSONObject capture,String q)throws JSONException {
+ private static List<JSONObject> legacyMatches(JSONObject capture,String q)throws JSONException {
   List<JSONObject> out=new ArrayList<>();Set<String> keys=PageEvidence.localKeys(q);ResearchNumbers066 nums=new ResearchNumbers066(q);
   if(keys.size()<2||keys.size()>PageEvidence.MAX_QUERY_TERMS||capture==null||!Boolean.FALSE.equals(capture.opt("limited"))||!(capture.opt("skipped") instanceof Number)||capture.optInt("skipped",-1)!=0)return out;
   JSONArray tables=capture.optJSONArray("tables");if(tables==null||tables.length()<1||tables.length()>2)return out;
@@ -24,9 +24,14 @@ final class ResearchTableRows069 {
   }
   return new ArrayList<>(out.subList(0,Math.min(3,out.size())));
  }
+ static List<JSONObject> matches(JSONObject capture,String q)throws JSONException {
+  List<JSONObject> old=legacyMatches(capture,q);return old.isEmpty()?TableSchema075.matches(capture,q):old;
+ }
  static String line(JSONObject match)throws JSONException {
   JSONArray cells=match.getJSONArray("cells");List<String> values=new ArrayList<>();for(int i=0;i<cells.length();i++)values.add("„"+cells.getString(i).replace('|','∣')+"”");
-  return "Tabela "+match.getInt("table")+", wiersz "+match.getInt("row")+": "+String.join(" | ",values);
+  StringBuilder out=new StringBuilder("Tabela "+match.getInt("table")+", wiersz "+match.getInt("row")+": "+String.join(" | ",values));
+  if(match.has("header_labels075")){JSONArray h=match.getJSONArray("header_labels075");List<String> labels=new ArrayList<>();for(int i=0;i<h.length();i++)labels.add("„"+h.getString(i)+"”");out.append("\nJawne nagłówki kolumn: ").append(String.join(" | ",labels));JSONArray u=match.getJSONArray("unit_columns075");for(int i=0;i<u.length();i++){JSONObject c=u.getJSONObject(i);if("header_scope075".equals(c.getString("origin")))out.append("\nKolumna ").append(c.getInt("column")).append(": jednostka z jawnego nagłówka — „").append(c.getString("unit")).append("”.");}}
+  return out.toString();
  }
  static final class Result {final String text;final JSONArray proof;Result(String t,JSONArray p){text=t;proof=p;}}
  static Result report(JSONObject a,String q){
@@ -38,7 +43,9 @@ final class ResearchTableRows069 {
     JSONObject row=rows.getJSONObject(i);if(!Boolean.TRUE.equals(row.opt(KEY)))continue;
     List<JSONObject> matched=matches(row.optJSONObject("table_capture"),q);
     for(JSONObject m:matched.subList(0,Math.min(2,matched.size()))){
-     proof.put(new JSONObject().put("source",i+1).put("table",m.getInt("table")).put("row",m.getInt("row")).put("cell_digest",GoalContract068.digest(m.getJSONArray("cells"))));
+     JSONObject evidence=new JSONObject().put("source",i+1).put("table",m.getInt("table")).put("row",m.getInt("row")).put("cell_digest",GoalContract068.digest(m.getJSONArray("cells")));
+     if(m.has("header_labels075"))evidence.put("header_digest075",GoalContract068.digest(m.getJSONArray("header_labels075"))).put("unit_columns075",m.getJSONArray("unit_columns075"));
+     proof.put(evidence);
      lines.add("[S"+(i+1)+"] "+row.getString("url")+"\n"+line(m));
     }
    }
