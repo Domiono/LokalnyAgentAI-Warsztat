@@ -3039,7 +3039,7 @@ class ChatAgent:
                     q=candidate if candidate and research.explicit_read_query("Przeszukaj internet "+candidate) else ""
                 if not q and (not isinstance(a,dict) or a.get("kind") not in ("web","search")):
                     prior=immediate_prior
-                    if prior and not public_web.domain(prior) and not natural_chat.writing(prior) and not symptom(prior) and web_search.query_from_text(prior) is None and intent(prior)=="chat" and research.explicit_read_query("Przeszukaj internet "+prior):q=prior
+                    if prior and (not isinstance(a,dict) or a.get("kind")!="calc065") and chat_calculator065.request(prior,None) is None and not public_web.domain(prior) and not natural_chat.writing(prior) and not symptom(prior) and web_search.query_from_text(prior) is None and intent(prior)=="chat" and research.explicit_read_query("Przeszukaj internet "+prior):q=prior
                 if q:
                     try:
                         result=web_search.search(q)

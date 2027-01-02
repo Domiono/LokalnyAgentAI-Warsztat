@@ -4809,7 +4809,7 @@ public class MainActivity extends Activity {
         final ChatCalculator065.Cmd calc065=ChatCalculator065.request(readText,lastChatAnchor());
         if(calc065!=null){
             TextWorkshop065.Result result;try{result=ChatCalculator065.run(calc065,lastChatAnchor());}catch(Exception e){JSONObject prev=lastChatAnchor();result=new TextWorkshop065.Result(ChatCalculator065.BAD,calc065.m.startsWith("chain_")&&prev!=null&&"calc065".equals(prev.optString("kind"))?prev:null);}
-            hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(result.text,null,result.anchor);return;
+            hideKeyboard();chatInput.setText("");chatAppend("user","expr_clarify".equals(calc065.m)&&(PersonalMemory.sensitive(text)||!ProjectReadPolicy.scrub(text).equals(text))?"[Pominięto prywatny zakres]":text);chatAppendAnchor(result.text,null,result.anchor);return;
         }
         final TopicRecall065.Cmd topicReference065=TopicRecall065.request(text,lastChatAnchor());
         if(topicReference065!=null){
@@ -9143,7 +9143,7 @@ public class MainActivity extends Activity {
             if(host==null&&query!=null){
                 if(query.isEmpty()&&!immediatePrior.isEmpty()&&anchor!=null&&"search".equals(anchor.optString("kind"))){String candidate=SourceSwitch058.query(anchor);String safe=candidate==null?null:ResearchPolicy.explicitReadQuery("Przeszukaj internet "+candidate);if(safe!=null&&!safe.isEmpty())query=candidate;}
                 if(query.isEmpty()&&(anchor==null||!Arrays.asList("web","search").contains(anchor.optString("kind")))){
-                    String prior=immediatePrior;String safe=ResearchPolicy.explicitReadQuery("Przeszukaj internet "+prior);if(!prior.isEmpty()&&safe!=null&&!safe.isEmpty()&&PublicWeb.domain(prior)==null&&!NaturalChat.writing(prior)&&!DiagnosisProtocol.symptom(prior)&&PublicSearchPolicy.queryFromText(prior)==null&&"chat".equals(ChatProtocol.intent(prior)))query=prior;
+                    String prior=immediatePrior;String safe=ResearchPolicy.explicitReadQuery("Przeszukaj internet "+prior);if(!prior.isEmpty()&&(anchor==null||!"calc065".equals(anchor.optString("kind")))&&ChatCalculator065.request(prior,null)==null&&safe!=null&&!safe.isEmpty()&&PublicWeb.domain(prior)==null&&!NaturalChat.writing(prior)&&!DiagnosisProtocol.symptom(prior)&&PublicSearchPolicy.queryFromText(prior)==null&&"chat".equals(ChatProtocol.intent(prior)))query=prior;
                 }
                 if(!query.isEmpty()){
                     final String q=query;chatInput.setText("");chatAppend("user",text);

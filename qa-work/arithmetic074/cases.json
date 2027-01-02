@@ -1,0 +1,27 @@
+{
+ "query":"syntetyczny filtr ceramiczny",
+ "other_query":"dzialanie 4 plus 9 w matematyce",
+ "forbidden_query":"jest 31 plus 17",
+ "url":"https://example.org/arithmetic-check",
+ "quote":"Próbka testowa ma oznaczenie AR-319 i wartość 48 jednostek.",
+ "turns":[
+  {"id":"sum","text":"Ile jest 31 plus 17?","marker":"= 48","exact":["48","1"],"mode":"expr"},
+  {"id":"sum_hold","text":"Wyszukaj w sieci","marker":"Podaj adres publicznej strony","hold":true},
+  {"id":"precedence","text":"Ile to bedzie (18 minus 6) razy 4?","marker":"= 48","exact":["48","1"],"mode":"expr"},
+  {"id":"chain","text":"Dodaj do wyniku 7","marker":"= 55","exact":["55","1"],"mode":"chain","restart_before":true},
+  {"id":"ratio","text":"Ile wynosi 5 przez 8?","marker":"= 0,625","exact":["5","8"],"mode":"expr"},
+  {"id":"percent","text":"Ile jest 12,5% z 240 zl?","marker":"= 30 zł","exact":["30","1"],"mode":"percent","unit":"zl"},
+  {"id":"zero","text":"Ile to 9 przez 0?","marker":"Nie obliczyłem wyniku","hold":true},
+  {"id":"missing","text":"Ile wynosi 12 razy liczba sztuk?","marker":"Nie obliczyłem niepełnego działania","hold":true},
+  {"id":"missing_hold","text":"Poszukaj w sieci","marker":"Podaj adres publicznej strony","hold":true},
+  {"id":"mixed","text":"Ile wynosi 6 plus 4 i zapisz wynik w pliku?","marker":"Nie obliczyłem niepełnego działania","hold":true},
+  {"id":"name","text":"Jak masz na imie?","marker":"Mam na imię Bob."},
+  {"id":"table","text":"Dane do analizy: Towar;Sztuki | Agat;2 | Bursztyn;3","marker":"Potwierdziłem lokalną tabelę"},
+  {"id":"table_hold","text":"Wyszukaj w sieci","marker":"Podaj adres publicznej strony","hold":true,"restart_before":true},
+  {"id":"fresh","text":"Wyszukaj w sieci syntetyczny filtr ceramiczny","marker":"Wyniki publicznego wyszukiwania","get":"query"},
+  {"id":"repeat","text":"Wyszukaj w sieci","marker":"Wyniki publicznego wyszukiwania","get":"query"},
+  {"id":"link","text":"Otworz link 1","marker":"Odczytałem publiczną stronę","get":"page"},
+  {"id":"verify","text":"Sprawdz w internecie","marker":"Odczytałem publiczną stronę","get":"page"},
+  {"id":"other","text":"Wyszukaj w sieci dzialanie 4 plus 9 w matematyce","marker":"Wyniki publicznego wyszukiwania","get":"other_query"}
+ ]
+}

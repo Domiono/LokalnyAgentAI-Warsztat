@@ -11,9 +11,12 @@ final class CalculatorApp064{
  static int precedence(String s){return s.equals("+")||s.equals("-")?1:s.equals("*")||s.equals("/")?2:0;}
  static JSONArray op(String k,Object v){return new JSONArray().put(k).put(v);}
  static class Result{byte[] raw;List<String> names;Result(byte[] a,List<String> n){raw=a;names=n;}}
+ static String operators(String s){
+  s=s.replaceAll("\\bpodzielone przez\\b"," / ");
+  String[] keys={"plus","minus","razy","przez"},vals={"+","-","*","/"};for(int i=0;i<keys.length;i++)s=s.replaceAll("\\b"+keys[i]+"\\b"," "+vals[i]+" ");return s;
+ }
  static JSONObject parseSpec(String formula)throws Exception{
-  String original=NaturalChat.fold(formula).replaceAll("\\s+"," "),s=original.replaceAll("\\bpodzielone przez\\b"," / ");
-  String[] keys={"plus","minus","razy","przez"},vals={"+","-","*","/"};for(int i=0;i<keys.length;i++)s=s.replaceAll("\\b"+keys[i]+"\\b"," "+vals[i]+" ");
+  String original=NaturalChat.fold(formula).replaceAll("\\s+"," "),s=operators(original);
   Matcher m=Pattern.compile("[a-z][a-z0-9_]{0,23}|[0-9]{1,8}(?:[.,][0-9]{1,6})?|[()+*/-]").matcher(s);List<String> tokens=new ArrayList<>();StringBuilder joined=new StringBuilder();while(m.find()){tokens.add(m.group());joined.append(m.group());}
   need(tokens.size()<=31&&joined.toString().equals(s.replaceAll("\\s","")));
   JSONArray out=new JSONArray();ArrayDeque<String> ops=new ArrayDeque<>();List<String> names=new ArrayList<>();boolean want=true;
