@@ -1239,6 +1239,8 @@ class State:
             items.append({"id":key,"group":True,"path":"GRUPA: "+", ".join(r["path"] for r in rows),"diff":diff})
         return items
     def action(self,name,data):
+        import revision_gui076
+        if name in revision_gui076.ACTIONS:return revision_gui076.action(self,name,data)
         if name=="chat_unmet_choice075":
             import unmet_choice075
             return unmet_choice075.choose(self.chat,data)

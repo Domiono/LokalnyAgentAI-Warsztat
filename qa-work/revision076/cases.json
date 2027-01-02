@@ -1,0 +1,18 @@
+{
+ "case":"labels",
+ "first_chat":"Ile wynosi 14 razy 9?",
+ "first_answer":"126",
+ "goal":"Kalkulator kosztu etykiet. Liczba etykiet od 1 do 600, cena sztuki do 4 zł, wynik Koszt.",
+ "graph":{"platform":"offline_browser","network":"none","title":"Koszt etykiet","nodes":[{"id":"p1","op":"number","label":"Liczba etykiet","min":"1","max":"600","integer":true},{"id":"p2","op":"number","label":"Cena sztuki","min":"0","max":"4","integer":false},{"id":"r1","op":"formula","expression":"p1*p2"}],"outputs":[{"ref":"r1","label":"Koszt"}]},
+ "first_correction":"Jednak maksymalnie 840 etykiet.",
+ "intermediate":"800",
+ "final_max":"840",
+ "second_correction":"Wynik nazwij Suma etykiet, innych pól nie ruszaj.",
+ "final_output":"Suma etykiet",
+ "peer_goal":"Kalkulator opłaty przesyłki. Liczba paczek od 1 do 40 i stawka od 0 do 90 zł, łączna opłata.",
+ "peer_graph":{"platform":"offline_browser","network":"none","title":"Opłata paczek","nodes":[{"id":"p1","op":"number","label":"Liczba paczek","min":"1","max":"40","integer":true},{"id":"p2","op":"number","label":"Stawka","min":"0","max":"90","integer":false},{"id":"r1","op":"formula","expression":"p1*p2"}],"outputs":[{"ref":"r1","label":"Łączna opłata"}]},
+ "peer_correction":"Liczba paczek najwyżej 55.",
+ "peer_max":"55",
+ "new_chat":"Ile wynosi 17 razy 6?",
+ "new_answer":"102"
+}
