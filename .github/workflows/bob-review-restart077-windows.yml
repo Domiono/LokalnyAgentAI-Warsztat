@@ -1,0 +1,131 @@
+name: Bob 0.77 protected review restart isolated Windows QA
+on:
+  push:
+    branches: [bob/qa-review-restart077-windows]
+    paths: ['qa-work/pracus-review-restart077.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  review:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-review-restart077-windows' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: ac4c6fb91a574b40a7219092a56dc3d7cab18ef6
+          path: baseline-released077
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Verify exact stage6, reviewed source and activation
+        shell: pwsh
+        env:
+          EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          $proof=(Resolve-Path result).Path
+          $scratch=Join-Path $env:RUNNER_TEMP ("bob-review-restart077-"+$env:GITHUB_RUN_ID)
+          if (Test-Path $scratch) { throw 'scratch not fresh' }
+          New-Item -ItemType Directory $scratch | Out-Null
+          $env:BOB_REVIEW_SCRATCH=$scratch
+          "BOB_REVIEW_SCRATCH=$scratch" | Out-File -Encoding utf8 -Append $env:GITHUB_ENV
+          $dest=Join-Path $scratch exact
+          @'
+          import hashlib,json,os,pathlib,re,subprocess,sys
+          root=pathlib.Path(sys.argv[1]).resolve(strict=True)
+          def git(*args):return subprocess.check_output(['git','-C',str(root),*args],timeout=90)
+          def need(v,m):
+           if not v:raise RuntimeError(m)
+          def digest(b):return hashlib.sha256(b).hexdigest()
+          def man(m):return digest((json.dumps(m,indent=2,sort_keys=True,ensure_ascii=False)+'\n').encode())
+          parent='1bbcd8765c45c94d84b18000687ecb42db2c895c';tree='c69c0318667da0fe3f68f7045e312fd2cbbf20ca'
+          base='ac4c6fb91a574b40a7219092a56dc3d7cab18ef6'
+          need(all(re.fullmatch('[a-f0-9]{40}',x) for x in (parent,tree,base)),'unbound exact refs')
+          need(git('rev-parse','HEAD').decode().strip()==os.environ['GITHUB_SHA'],'head')
+          need(git('rev-parse','HEAD^').decode().strip()==parent==os.environ['EVENT_BEFORE'],'event parent')
+          need(git('rev-parse',parent+'^{tree}').decode().strip()==tree,'source parent tree')
+          need(git('rev-parse',parent+'^').decode().strip()==base,'stage6 source ancestor')
+          need(git('rev-parse',base+'^{tree}').decode().strip()=='d30b12b9a909b45b5de437c5bf9a559ad6520d8c','stage6 tree')
+          def delta(a,b):
+           x=git('diff','--no-renames','--name-status','-z',a,b).decode().split('\0');need(x[-1]=='','delta format')
+           return dict(zip(x[1:-1:2],x[:-1:2]))
+          src={'bob-python/read_pilot070.py': 'b0b696475845943ecf37755bd424937c51503ebaa5f9338fb546aa6d70fa62c2', 'bob-python/read_pilot_gui070.py': '28e897226f1694373f92088d98ef592c7516afa378eef0cf76a8f2c0f5bff8e9', 'bob-python/gui.py': 'd387c0915248d618a69aaef2d23a40ed500f3c3c9751c448bcf7556f06be3e55', 'bob-python/turn_frame_gui070.py': '0109e05ff24582f2c00dcef081ad1a548730a63dcd963a665a4df74a1d2587ce', 'qa-work/review-restart077/windows_review_restart077.py': '7d736d6cd19cee7ec7a92cf4aa02bbef9dd5306e8e6f8951cebc187c35e9f242'}
+          expected={k:('M' if k.startswith('bob-python/') else 'A') for k in src}
+          activation={'qa-work/pracus-review-restart077.txt':'A','.github/workflows/bob-review-restart077-windows.yml':'A'}
+          need(delta(base,parent)==expected,'source-only exact delta')
+          need(delta(parent,'HEAD')==activation,'activation exact delta')
+          need(digest(git('cat-file','blob','HEAD:qa-work/pracus-review-restart077.txt'))=='30bc99b3d5b305edd9d398438ff0be3395df64c638912d07ad6a117172f1d37a','exact activation marker')
+          for k,v in src.items():need(digest(git('cat-file','blob','HEAD:'+k))==v,'source file hash: '+k)
+          p='qa-work/geometry070/materialize_git_tree070.py'
+          raw=git('cat-file','blob','HEAD:'+p)
+          need(digest(raw)=='5e2d0303c56c3e80448e76e25361909f332bc3ca4e43e87ca81e62de1e9cf9d4','materializer exact hash')
+          ns={'__name__':'qa_materializer'};exec(compile(raw,p,'exec'),ns)
+          hashes=ns['materialize'](root,sys.argv[2],os.environ['GITHUB_SHA'])
+          projected={k:v for k,v in hashes.items() if k not in activation}
+          need(len(projected)==5436 and man(projected)=='f22a75989a9ccb6d420a454cd2031d1c76c87623ab1a4469c0ad424c27fd6c06','source-only map')
+          prior={k:v for k,v in projected.items() if k not in src}
+          prior.update({'bob-python/read_pilot070.py': 'a0cff18323aa2f00c3b8dddefd09829e2d80b7abad7f703f0b9e0275feb16ac1', 'bob-python/read_pilot_gui070.py': 'db9066df81690c8f42badabc8fccbd3e0bd3b5aa178566b5b54f42215f2fce8e', 'bob-python/gui.py': '4dff13b80f6bdd7089bf2c1417757b54cb3bfeeec24749ca2c08633444ce3e43', 'bob-python/turn_frame_gui070.py': '8be4275e00552484e5701b4ca9b52185014d1e0e874ab3889c43403c14c89d79'})
+          need(len(prior)==5435 and man(prior)=='be18e167f9352028786be8d4e85c89865d98a090fba60efc293d45c5d9afdca8','exact base projection')
+          old_hashes=ns['materialize'](root/'baseline-released077',sys.argv[2]+'-baseline',base)
+          need(len(old_hashes)==5435 and man(old_hashes)=='be18e167f9352028786be8d4e85c89865d98a090fba60efc293d45c5d9afdca8','exact independently materialized released baseline')
+          print(json.dumps({'status':'PASS_EXACT_REVIEW_SOURCE','source_parent':parent,'tree':tree,'base':base,'tracked':len(hashes),'full_map':man(hashes),'projected':man(projected),'base_projection':man(prior)},sort_keys=True))
+          '@ | python - "$PWD" $dest | Tee-Object "$proof/source-proof.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Actual Windows selected project and authenticated HTTP/Chromium
+        shell: pwsh
+        run: |
+          $proof=(Resolve-Path result).Path
+          $scratch=$env:BOB_REVIEW_SCRATCH
+          if (-not $scratch -or -not (Test-Path "$scratch/exact")) { throw 'exact scratch absent' }
+          $source=Join-Path $scratch exact
+          # Browser parent retains the normal runner environment. Synthetic
+          # profile roots are scoped in windows_review_restart077.py to owned Bob children.
+          $env:PLAYWRIGHT_BROWSERS_PATH="$scratch/browsers"
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Set-Location $source
+          $env:PYTHONPATH="$source/bob-python;$source/qa-work"
+          $env:BOB_REVIEW_BASE="$scratch/exact-baseline"
+          $env:BOB_NATIVE_REVIEW077='1'
+          python qa-work/review-restart077/windows_review_restart077.py 2>&1 | Tee-Object "$proof/ui.txt"
+          $b=$LASTEXITCODE
+          "review-browser=$b" | Tee-Object "$proof/status.txt"
+          if ($b) { exit 1 }
+      - name: Cleanup owned temporary source and history
+        if: always()
+        shell: pwsh
+        run: |
+          $proof=Join-Path "$PWD" result
+          New-Item -ItemType Directory -Force $proof | Out-Null
+          $scratch=$env:BOB_REVIEW_SCRATCH
+          $wanted=Join-Path $env:RUNNER_TEMP ("bob-review-restart077-"+$env:GITHUB_RUN_ID)
+          if ($scratch) {
+            if ([IO.Path]::GetFullPath($scratch) -ne [IO.Path]::GetFullPath($wanted)) { throw 'unexpected cleanup path' }
+            if (Test-Path $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction Stop }
+          }
+          if (Test-Path $wanted) { throw 'owned scratch remains' }
+          'PASS owned scratch absent' | Tee-Object "$proof/status-cleanup.txt"
+      - name: Bounded exact proof
+        if: always()
+        shell: pwsh
+        run: |
+          @'
+          import base64,hashlib,json,pathlib
+          p=pathlib.Path('result');rows=[]
+          for f in sorted(p.glob('*')):
+           assert f.is_file() and not f.is_symlink()
+           b=f.read_bytes();assert len(b)<=32768;b.decode('utf-8-sig',errors='strict')
+           assert b'-----BEGIN PRIVATE KEY-----' not in b and b'github_pat_' not in b
+           h=hashlib.sha256(b).hexdigest()
+           print('BOB071_FINAL_PROOF',f.name,h,len(b));print(base64.b64encode(b).decode());rows.append({'path':f.name,'sha256':h,'bytes':len(b),'included':True})
+          print('BOB071_FINAL_MANIFEST',json.dumps(rows,separators=(',',':')))
+          '@ | python -

@@ -1,0 +1,1 @@
+ONE-SHOT isolated native Windows 0.77 unapproved review QA; no deploy, no keys or user data.
