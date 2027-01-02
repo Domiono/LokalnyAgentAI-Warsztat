@@ -1,0 +1,58 @@
+{
+  "a": {
+    "blocks": [
+      {
+        "explicit_break_utf8_offsets": [],
+        "explicit_page_end": 1,
+        "explicit_page_start": 1,
+        "location": "p1",
+        "text": "Kontrola dostawy: 17 skrzyń."
+      },
+      {
+        "explicit_break_utf8_offsets": [],
+        "explicit_page_end": 1,
+        "explicit_page_start": 1,
+        "location": "t1/r1/c1/p1",
+        "text": "Partia"
+      },
+      {
+        "explicit_break_utf8_offsets": [],
+        "explicit_page_end": 1,
+        "explicit_page_start": 1,
+        "location": "t1/r1/c2/p1",
+        "text": "Ł-73"
+      }
+    ],
+    "bytes": 235214,
+    "receipt_sha": "e24221b83e3247cf47a6b864895a7fb2428ad25b83aa9189ce52b5e948dd316d",
+    "sha": "87048484f69eae97ee534de63939dd24aaab5c0e876a31bd05989480562cd849"
+  },
+  "b": {
+    "blocks": [
+      {
+        "explicit_break_utf8_offsets": [],
+        "explicit_page_end": 1,
+        "explicit_page_start": 1,
+        "location": "p1",
+        "text": "Przebieg kontroli"
+      },
+      {
+        "explicit_break_utf8_offsets": [],
+        "explicit_page_end": 1,
+        "explicit_page_start": 1,
+        "location": "p2",
+        "text": "Zażółć gęślą jaźń"
+      },
+      {
+        "explicit_break_utf8_offsets": [],
+        "explicit_page_end": 1,
+        "explicit_page_start": 1,
+        "location": "p3",
+        "text": "Koniec"
+      }
+    ],
+    "bytes": 36716,
+    "receipt_sha": "2324d02de59b4e80abc256a8f4ecd1004257c131201ed01944159d1c0b633353",
+    "sha": "b783fb167c50f0632a7292ab5f37f5884614905a6a30f1304fd417fabc76ab3e"
+  }
+}
