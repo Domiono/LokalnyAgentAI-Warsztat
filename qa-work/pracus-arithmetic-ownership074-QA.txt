@@ -1,0 +1,1 @@
+Bob 0.74 arithmetic ownership: exact synthetic native and Windows QA only. No product activation.
