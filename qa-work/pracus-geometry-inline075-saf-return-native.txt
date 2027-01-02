@@ -1,0 +1,1 @@
+QA-only scoped geometry SAF return on immutable prior stage2 0.74 lineage; explicit verified chooser cancellation, then remaining project/restart/reset. No product merge.
