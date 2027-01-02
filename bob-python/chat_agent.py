@@ -2702,16 +2702,18 @@ class ChatAgent:
         followanswer065=research_followanswer065.request(text,a)
         if followanswer065 is not None:
             return self.result(research_followanswer065.answer(a,followanswer065),anchor=a if isinstance(a,dict) and a.get("kind")=="research" else None)
+        # Independent public goals never inherit a previous unrelated source anchor
+        # when their own runner returns no evidence. Continuations below keep their scope.
         import table_research065
         tables065=table_research065.request(text)
         if tables065 is not None:
             answer,evidence=table_research065.run(tables065,progress=progress,preview=preview)
-            return self.result(answer,anchor=evidence if evidence is not None else a)
+            return self.result(answer,anchor=evidence)
         import research_investigation065
         investigation065=research_investigation065.request(text)
         if investigation065 is not None:
             answer,evidence=research_investigation065.run(investigation065,progress=progress,preview=preview)
-            return self.result(answer,anchor=evidence if evidence is not None else a)
+            return self.result(answer,anchor=evidence)
         import research_matrix066
         followmatrix067=research_matrix066.follow(text,a)
         if followmatrix067 is not None:
@@ -2720,22 +2722,22 @@ class ChatAgent:
         naturalmatrix066=research_matrix066.request(text)
         if naturalmatrix066 is not None:
             answer,evidence=research_matrix066.run(naturalmatrix066,progress=progress,preview=preview)
-            return self.result(answer,anchor=evidence if evidence is not None else a)
+            return self.result(answer,anchor=evidence)
         import research_adaptive064
         adaptive=research_adaptive064.request(text)
         if adaptive is not None:
             answer,evidence=research_adaptive064.run(adaptive,progress=progress,preview=preview)
-            return self.result(answer,anchor=evidence if evidence is not None else a)
+            return self.result(answer,anchor=evidence)
         import research_multifacet063
         multi063=research_multifacet063.request(text)
         if multi063 is not None:
             answer,evidence=research_multifacet063.run(multi063,progress=progress,preview=preview)
-            return self.result(answer,anchor=evidence if evidence is not None else a)
+            return self.result(answer,anchor=evidence)
         import research_pair062
         pair062=research_pair062.request(text)
         if pair062 is not None:
             answer,evidence=research_pair062.run(pair062,progress=progress,preview=preview)
-            return self.result(answer,anchor=evidence if evidence is not None else a)
+            return self.result(answer,anchor=evidence)
         import research_measure067
         measure067=research_measure067.request(text,a)
         if measure067 is not None:return self.result(research_measure067.answer(a,measure067),anchor=a)
@@ -3015,7 +3017,7 @@ class ChatAgent:
             claim065=research_claim_natural067.request(text)
         if claim065 is not None:
             answer,evidence=research_claim065.run(claim065,progress=progress,preview=preview)
-            return self.result(answer,anchor=evidence if evidence is not None else a)
+            return self.result(answer,anchor=evidence)
         explicit_research=research.explicit_read_query(text)
         if explicit_research is not None:
             if not explicit_research:return self.result("Podaj publiczny temat bez prywatnych danych i ścieżek plików.")
@@ -3096,7 +3098,7 @@ class ChatAgent:
         twoquestions=research_twoquestions069.request(text) if intent(text)=="chat" and not symptom(text) and not follow and not clarify_local else None
         if twoquestions is not None and (research.new_topic(text) or not isinstance(a,dict) or a.get("kind") not in ("patch","material","writing","project_read")):
             answer,kept=research_twoquestions069.run(twoquestions,progress,preview)
-            return self.result(answer,anchor=kept if kept is not None else a)
+            return self.result(answer,anchor=kept)
         research_query=research.query(text) if intent(text)=="chat" and not symptom(text) and not follow and not clarify_local else None
         if research_query is not None and (research.new_topic(text) or not isinstance(a,dict) or a.get("kind") not in ("patch","material","writing","project_read")):
             from turn_ceiling071 import permits,Effect

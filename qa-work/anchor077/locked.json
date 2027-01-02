@@ -1,0 +1,48 @@
+{
+  "prior": {
+    "query": "masa agregatu Buk",
+    "question": "Przeszukaj internet o masa agregatu Buk",
+    "urls": [
+      "https://spruce-doc.example.org/buk",
+      "https://pike-manual.example.net/buk"
+    ],
+    "body": [
+      "Masa agregatu Buk wynosi 73 kg w obudowie.",
+      "Masa agregatu Buk wynosi 79 kg w obudowie."
+    ]
+  },
+  "failed": {
+    "question": "Porownaj w internecie Rubin i Jaspis pod katem licencji",
+    "queries": [
+      "Rubin license",
+      "Jaspis license"
+    ],
+    "urls": [
+      "https://violet-data.example.org/manual",
+      "https://iris-guide.example.net/manual"
+    ],
+    "body": [
+      "Instrukcja sadzenia róż opisuje podlewanie gleby i sezonowe nawożenie.",
+      "Publiczny poradnik kwiatowy omawia pielęgnację liści i wybór stanowiska."
+    ]
+  },
+  "fresh": {
+    "question": "Porownaj w internecie Korund i Bazalt pod katem licencji",
+    "queries": [
+      "Korund license",
+      "Bazalt license"
+    ],
+    "urls": [
+      "https://aquamarine-doc.example.org/license",
+      "https://onyx-guide.example.net/license"
+    ],
+    "body": [
+      "Korund licencja zezwala na używanie programu w szkolnej pracowni.",
+      "Bazalt licencja zezwala na używanie programu w warsztacie szkolnym."
+    ]
+  },
+  "refresh": "Odswiez zrodlo S2",
+  "follow": "Pokaz odczyt zrodla S1",
+  "follow2": "Pokaz odczyt zrodla S2",
+  "history": "Znajdz w zapisanych stronach Buk"
+}
