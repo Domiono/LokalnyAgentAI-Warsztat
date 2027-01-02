@@ -1,0 +1,122 @@
+--- a/bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java
++++ b/bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java
+@@ -13,14 +13,36 @@
+   Activity activity();String scope()throws Exception;boolean validForeground();boolean claim(boolean cancellable);void release();void worker(Runnable run);
+   void releaseOwnedText()throws Exception;boolean ownedTextIdle();int nextSafCode()throws IOException;void status(String s);void acceptedDraft();
+  }
+- private final Host host;private final GeometryReviewState070 state;private final Handler main=new Handler(Looper.getMainLooper());
++ private final Host host;private GeometryReviewState070 state;private final Handler main=new Handler(Looper.getMainLooper());
++ private static final class SpatialPending{
++  final GeometryReviewState070 old,candidate;final GeometryReviewState070.Review review;final String scope,detail;final byte[] image;final long owner;
++  SpatialPending(GeometryReviewState070 old,GeometryReviewState070 candidate,GeometryReviewState070.Review review,String scope,byte[] image,String detail,long owner){this.old=old;this.candidate=candidate;this.review=review;this.scope=scope;this.image=image.clone();this.detail=detail;this.owner=owner;}
++ }
++ private SpatialPending spatialPending,restoredPending;private long restoredEpoch=-1;
+  private long epoch,formSerial,claimEpoch=-1;private boolean claimed;private OfflineGeometryHost070 running;private final GeometrySafTickets070 picker;
+  GeometryPilotAndroid070(Host h)throws Exception{host=h;picker=new GeometrySafTickets070(h::nextSafCode);byte[] key=new byte[32];new SecureRandom().nextBytes(key);state=new GeometryReviewState070(true,key,()->SystemClock.elapsedRealtime());}
+  private void need(boolean b)throws IOException{if(!b)throw new IOException(GeometryReviewState070.HOLD);}
+  private boolean current(long e,String s){try{return epoch==e&&host.validForeground()&&Objects.equals(s,host.scope());}catch(Exception x){return false;}}
+- private void done(long owner){if(claimed&&claimEpoch==owner){claimed=false;claimEpoch=-1;host.release();}}
++ private void done(long owner){if(claimed&&claimEpoch==owner){claimed=false;claimEpoch=-1;host.release();}scheduleRestored();}
+  private void notice(long owner){if(epoch==owner)host.status(GeometryReviewState070.HOLD);}
+- private void discardOwned(String token,String scope,long owner){if(epoch!=owner)return;try{state.discard(token,scope,true);}catch(Exception ignored){}}
++ private void discardOwned(String token,String scope,long owner){
++  if(epoch!=owner)return;try{state.discard(token,scope,true);}catch(Exception ignored){}rollbackSpatial(owner);
++ }
++ private void rollbackSpatial(long owner){
++  SpatialPending p=spatialPending;if(p==null||p.owner!=owner||state!=p.candidate||epoch!=owner)return;
++  // A failed new candidate never mutates the previous review. Re-open only
++  // with its original, still-live deadline and exact current scope.
++  spatialPending=null;p.candidate.cancel();
++  try{need(current(owner,p.scope));p.old.spatialEdit(p.review,p.scope);state=p.old;restoredEpoch=++epoch;formSerial++;restoredPending=p;host.status("Nie potwierdziłem zmiany. Poprzedni podgląd zachowany w pierwotnym czasie ważności.");scheduleRestored();}
++  catch(Exception ignored){p.old.cancel();}
++ }
++ private void scheduleRestored(){
++  SpatialPending p=restoredPending;if(p==null||claimed)return;long e=restoredEpoch;restoredPending=null;restoredEpoch=-1;
++  main.post(()->{if(spatialLive(p.review,p.scope,e))presentReview(p.review,p.scope,e,true,p.image,p.detail);});
++ }
++ private void retireSpatial(long owner){SpatialPending p=spatialPending;if(p!=null&&p.owner==owner&&state==p.candidate){spatialPending=null;p.old.cancel();}}
++ private boolean spatialLive(GeometryReviewState070.Review review,String scope,long e){if(!current(e,scope)||claimed||picker.pending())return false;try{state.spatialEdit(review,scope);return true;}catch(Exception x){return false;}}
++
+  void open(){if(!host.validForeground()||claimed||picker.pending())return;long serial=++formSerial;GeometryVisualForm070.show(host.activity(),plan->draft(plan,serial));}
+  private void draft(GeometryTypedPlan070 plan,long serial){
+   if(formSerial!=serial||claimed||picker.pending()||!host.validForeground())return;
+@@ -32,7 +54,7 @@
+  void openSpatial(String goal){
+   if(!host.validForeground()||claimed||picker.pending())return;
+   try{String scope=host.scope();long owner=epoch,serial=++formSerial;java.util.function.BooleanSupplier live=()->formSerial==serial&&!claimed&&!picker.pending()&&current(owner,scope);
+-   SpatialAssemblyVisual075.show(host.activity(),goal,scope,live,proposal->{if(!live.getAsBoolean())return;try{GeometryAssemblyTyped071 plan=proposal.reviewed(goal,scope,true);if(!live.getAsBoolean())return;GeometryReviewState070.Draft d=state.offerAssembly(plan,scope,true);showAssemblyDraft(d,scope);}catch(Exception x){host.status(GeometryReviewState070.HOLD);}});
++   SpatialAssemblyVisual075.show(host.activity(),goal,scope,live,proposal->{if(!live.getAsBoolean())return;try{proposal.reviewed(goal,scope,true);if(!live.getAsBoolean())return;GeometryReviewState070.Draft d=state.offerSpatial(proposal,goal,scope,true);showAssemblyDraft(d,scope);}catch(Exception x){host.status(GeometryReviewState070.HOLD);}});
+   }catch(Exception x){host.status(GeometryReviewState070.HOLD);}
+  }
+  void openAssembly(){if(!host.validForeground()||claimed||picker.pending())return;long serial=++formSerial;GeometryAssemblyVisual071.show(host.activity(),plan->draftAssembly(plan,serial));}
+@@ -78,6 +100,36 @@
+    try{GeometryReviewState070.Draft d=state.reviseAssembly(review.token,scope,name,material,pivot,true);showAssemblyDraft(d,scope);return true;}catch(Exception x){notice(e);return false;}
+   },()->discardOwned(review.token,scope,e));}catch(Exception x){notice(e);}
+  }
++ private void reviseSpatial(GeometryReviewState070.Review review,String scope,long e,byte[] image,String detail){
++  if(!spatialLive(review,scope,e)||spatialPending!=null)return;
++  try{
++   SpatialAssembly075.Proposal source=state.spatialEdit(review,scope);long serial=++formSerial;
++   java.util.function.BooleanSupplier live=()->formSerial==serial&&spatialLive(review,scope,e)&&spatialPending==null;
++   Runnable back=()->{if(live.getAsBoolean())presentReview(review,scope,e,true,image,detail);};
++   SpatialAssemblyVisual075.showRevision(host.activity(),source,scope,live,next->{
++    if(!live.getAsBoolean())return;
++    try{
++     GeometryAssemblyTyped071 plan=state.validateSpatialRevision(review,scope,next,true);final boolean[] accepted={false};
++     AlertDialog confirm=new AlertDialog.Builder(host.activity()).setTitle("Uruchomić zmieniony zestaw części?").setMessage(plan.human+"\nPoprzedni podgląd pozostaje do czasu potwierdzenia nowego, o ile nie upłynie jego ważność. Bez zapisu w projekcie i internetu.").setNegativeButton("Wróć",null).setPositiveButton("Uruchom lokalnie",(x,y)->{
++      if(accepted[0]||!live.getAsBoolean())return;
++      try{
++       GeometryReviewState070 old=state;GeometryReviewState070.SpatialStart fork=old.forkSpatialRevision(review,scope,next,true);need(live.getAsBoolean());accepted[0]=true;
++       long nextOwner=++epoch;spatialPending=new SpatialPending(old,fork.candidate,review,scope,image,detail,nextOwner);state=fork.candidate;try{host.acceptedDraft();need(current(nextOwner,scope));startAssembly(fork.draft,scope,nextOwner);}catch(Exception err){discardOwned(fork.draft.token,scope,nextOwner);notice(nextOwner);done(nextOwner);}
++      }catch(Exception err){notice(e);back.run();}
++     }).create();
++     confirm.setOnDismissListener(x->{if(!accepted[0])back.run();});confirm.show();
++    }catch(Exception err){notice(e);back.run();}
++   },back);
++  }catch(Exception x){notice(e);}
++ }
++ private void presentReview(GeometryReviewState070.Review review,String scope,long e,boolean assembly,byte[] image,String detail){
++  if(!current(e,scope)||claimed||picker.pending())return;
++  boolean spatial=assembly&&spatialLive(review,scope,e);
++  GeometryVisualForm070.preview(host.activity(),image,detail,new GeometryVisualForm070.Save(){
++   public void cancel(){if(current(e,scope))discardOwned(review.token,scope,e);}
++   public void save(){export(review,scope,e);}
++  },assembly&&spatialPending==null?(spatial?()->reviseSpatial(review,scope,e,image,detail):()->reviseAssembly(review,scope,e)):null);
++ }
+  private byte[] asset(String n,int limit)throws IOException{try(InputStream in=host.activity().getAssets().open("geometry070/"+n)){return ArtifactPhoto.readBounded(in,limit);}}
+  private void start(GeometryReviewState070.Draft d,String scope,long e){
+   if(!current(e,scope))return;if(!host.claim(true)){discardOwned(d.token,scope,e);notice(e);return;}claimed=true;claimEpoch=e;host.status("Przygotowuję lokalny model 3D…");
+@@ -118,10 +170,7 @@
+     final byte[] image=png;final String detail=report;main.post(()->{
+      done(e);if(!current(e,scope)){discardOwned(review.token,scope,e);return;}if(image==null||detail==null){discardOwned(review.token,scope,e);notice(e);return;}
+      host.status("Model 3D zweryfikowany; możesz obejrzeć i zapisać.");
+-     GeometryVisualForm070.preview(host.activity(),image,detail,new GeometryVisualForm070.Save(){
+-      public void cancel(){if(current(e,scope)){try{state.discard(review.token,scope,true);}catch(Exception ignored){}}}
+-      public void save(){export(review,scope,e);}
+-     },assembly?()->reviseAssembly(review,scope,e):null);
++     presentReview(review,scope,e,assembly,image,detail);
+     });
+    });
+   }catch(Exception x){discardOwned(review.token,scope,e);notice(e);done(e);}
+@@ -131,7 +180,7 @@
+   String issued=null;int request=-1;
+   try{
+    issued=state.beginExport(r.token,r.sha,scope,true);request=picker.issue(issued);
+-   Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("model/gltf-binary");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,"Bob-model-3D.glb");host.activity().startActivityForResult(i,request);
++   Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("model/gltf-binary");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,"Bob-model-3D.glb");host.activity().startActivityForResult(i,request);retireSpatial(e);
+   }catch(Exception x){
+    if(request>=0)picker.take(request);if(issued!=null)discardOwned(issued,scope,e);notice(e);
+   }
+@@ -154,5 +203,11 @@
+  boolean pending(){try{return host.validForeground()&&state.pending(host.scope());}catch(Exception x){return false;}}
+  /** Keep pending picker token only for its explicit external SAF result. */
+  void stop(){if(!picker.pending())cancel();}
+- void cancel(){epoch++;formSerial++;picker.clear();state.cancel();OfflineGeometryHost070 q=running;running=null;if(q!=null)q.cancel();}
++ void cancelWork(){
++  SpatialPending p=spatialPending;long owner=epoch;
++  if(p==null||p.owner!=owner||!claimed||claimEpoch!=owner||state!=p.candidate){cancel();return;}
++  // This is the explicit Stop action, not project/foreground invalidation.
++  OfflineGeometryHost070 q=running;running=null;if(q!=null)q.cancel();rollbackSpatial(owner);
++ }
++ void cancel(){epoch++;formSerial++;picker.clear();state.cancel();restoredPending=null;restoredEpoch=-1;SpatialPending old=spatialPending;spatialPending=null;if(old!=null)old.old.cancel();OfflineGeometryHost070 q=running;running=null;if(q!=null)q.cancel();}
+ }

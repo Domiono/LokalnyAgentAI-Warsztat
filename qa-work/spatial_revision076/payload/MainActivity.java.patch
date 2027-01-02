@@ -1,0 +1,11 @@
+--- a/bob-android/src/pl/localagent/ai/MainActivity.java
++++ b/bob-android/src/pl/localagent/ai/MainActivity.java
+@@ -115,7 +115,7 @@
+         LinearLayout previewNav=new LinearLayout(this);previewContents.addView(previewNav);previewPrev=chatButton("Poprzednia",v->{previewTrace.previous();drawResearchPreview();});previewNext=chatButton("Następna",v->{previewTrace.next();drawResearchPreview();});previewNav.addView(previewPrev,new LinearLayout.LayoutParams(0,-2,1));previewNav.addView(previewNext,new LinearLayout.LayoutParams(0,-2,1));previewCount=label("",12);
+         label("Numer w nawiasie, np. [S1], odpowiada linkowi w odpowiedzi. Pominiętych stron nie cytuję.",12);panel=stream;
+         chatAction=label("",14);chatAction.setTextIsSelectable(true);chatAction.setVisibility(View.GONE);
+-        geometryStop070=chatButton("Przerwij tworzenie 3D",v->{if(geometryPilot070!=null)geometryPilot070.cancel();});geometryStop070.setVisibility(View.GONE);stream.addView(geometryStop070);
++        geometryStop070=chatButton("Przerwij tworzenie 3D",v->{if(geometryPilot070!=null)geometryPilot070.cancelWork();});geometryStop070.setVisibility(View.GONE);stream.addView(geometryStop070);
+         chatActions=new LinearLayout(this);chatActions.setOrientation(LinearLayout.VERTICAL);stream.addView(chatActions);
+         chatActions.addView(chatButton("Zatwierdź zadanie GitHub",v->ghApprove()));
+         chatActions.addView(chatButton("Odrzuć",v->chatDiscard()));
