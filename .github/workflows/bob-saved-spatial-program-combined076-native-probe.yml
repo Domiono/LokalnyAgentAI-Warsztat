@@ -1,0 +1,125 @@
+name: Bob 0.76 saved spatial and program revision Windows native proof only
+on:
+  push:
+    branches: [bob/saved-spatial-program-combined076-native-probe]
+    paths: ['qa-work/saved-spatial-program-combined076-native-probe.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+jobs:
+  geometry-windows:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.ref == 'refs/heads/bob/saved-spatial-program-combined076-native-probe' && github.event.before == 'a7cd0a27b28cfaa49a2629a1b915d90b99583917'
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 5
+      - name: Exact source and owned scratch
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if (Test-Path -LiteralPath result) { throw 'preexisting result HOLD' }
+          New-Item -ItemType Directory result | Out-Null
+          $proof=(Resolve-Path result).Path
+          $scratch="$env:RUNNER_TEMP/saved-spatial-program-combined076"
+          python -c "import subprocess,hashlib; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/saved-spatial-program-combined076/ownership_lifecycle076.py']); assert hashlib.sha256(b).hexdigest()=='3866e09339393cd2d05298dcacb38fb8638846c59884aaeca51ddce6de48ea5f'; exec(compile(b,'exact-scratch-owner','exec'))" create
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git rev-parse HEAD | Tee-Object "$proof/source.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $exact="$scratch/exact"
+          python -c "import subprocess,hashlib; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/saved-spatial-program-combined076/materialize.py']); assert hashlib.sha256(b).hexdigest()=='e59109e30507d2be2ba6299a6d5ead1565fdb3026c9550630102a92579a00db2'; exec(compile(b,'exact-overlay-materializer','exec'))" "$PWD" $exact $env:GITHUB_SHA 'a7cd0a27b28cfaa49a2629a1b915d90b99583917' '40abbcf0554ed2662d02b819c08e203e39b1659f' | Tee-Object "$proof/exact-overlay.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          @'
+          import hashlib,subprocess,sys,pathlib
+          q=pathlib.Path(sys.argv[1]);q.mkdir();pins={'browser_lifecycle076.py':'452261ee6d55dcfd7431a2b12f00cf61f8dae93ea0e7db6ab2ca038fb9d78dcb','locked-third.json':'55ba44e50a26c4cf6925655c58e7a887da5537992de3a0b2426a02c990d5f0ac'}
+          for n,h in pins.items():
+           b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/saved-spatial-program-combined076/'+n]);assert hashlib.sha256(b).hexdigest()==h;(q/n).write_bytes(b)
+          print('PASS exact reviewed QA fixture bytes')
+          '@ | python - "$scratch/qa"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # Fixed installed browser paths only. No browser download or PATH substitution.
+          $candidates=@("${env:ProgramFiles(x86)}/Microsoft/Edge/Application/msedge.exe","$env:ProgramFiles/Microsoft/Edge/Application/msedge.exe","$env:ProgramFiles/Google/Chrome/Application/chrome.exe","${env:ProgramFiles(x86)}/Google/Chrome/Application/chrome.exe")
+          $browser=$null
+          foreach ($candidate in $candidates) { if (Test-Path -LiteralPath $candidate -PathType Leaf) { $browser=(Resolve-Path -LiteralPath $candidate).Path; break } }
+          if (-not $browser) { throw 'HOLD no existing system Edge/Chromium binary; no browser download' }
+          $bi=Get-Item -LiteralPath $browser
+          if (($bi.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'HOLD browser reparse' }
+          @{name=$bi.Name;file_version=$bi.VersionInfo.FileVersion;sha256=(Get-FileHash -Algorithm SHA256 -LiteralPath $browser).Hash.ToLowerInvariant()} | ConvertTo-Json -Compress | Set-Content -Encoding utf8 "$proof/system-browser.txt"
+          $browser | Set-Content -Encoding utf8 "$scratch/browser-path.txt"
+      - name: Exact existing approved geometry package and test harness dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $proof=(Resolve-Path result).Path
+          $scratch="$env:RUNNER_TEMP/saved-spatial-program-combined076"; $exact="$scratch/exact"; $qa="$exact/qa-work/geometry070"
+          python -c "import subprocess,hashlib; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/saved-spatial-program-combined076/ownership_lifecycle076.py']); assert hashlib.sha256(b).hexdigest()=='3866e09339393cd2d05298dcacb38fb8638846c59884aaeca51ddce6de48ea5f'; exec(compile(b,'exact-scratch-owner','exec'))" check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:PYTHONPATH="$exact/bob-python;$exact/qa-work"
+          $archive="$scratch/manifold-3d-4.0.0.tgz"; $nodeZip="$scratch/node-v24.24.0-win-x64.zip"
+          curl.exe --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o $archive
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python "$qa/provision_geometry_ci070.py" desktop "$qa/reference" $archive "$scratch/engine" $exact | Tee-Object "$proof/geometry-assets.log"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          curl.exe --fail --location --proto '=https' --max-time 120 --max-filesize 37858374 'https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip' -o $nodeZip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python "$qa/test_node_pin070.py" $nodeZip | Tee-Object "$proof/node-distribution-proof.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path "$proof/node-distribution-proof.txt" -Pattern '^PASS actual exact official ZIP/exe/full distributed LICENSE provision')) { throw 'missing official distribution proof' }
+          python -m venv "$scratch/venv"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $py="$scratch/venv/Scripts/python.exe"
+          & $py -m pip install --disable-pip-version-check --no-cache-dir playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # No `playwright install` and no downloading Chromium. System path already verified.
+      - name: Actual visible Windows browser saved model lifecycle and DPAPI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $proof=(Resolve-Path result).Path
+          $scratch="$env:RUNNER_TEMP/saved-spatial-program-combined076"; $exact="$scratch/exact"; $py="$scratch/venv/Scripts/python.exe"
+          python -c "import subprocess,hashlib; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/saved-spatial-program-combined076/ownership_lifecycle076.py']); assert hashlib.sha256(b).hexdigest()=='3866e09339393cd2d05298dcacb38fb8638846c59884aaeca51ddce6de48ea5f'; exec(compile(b,'exact-scratch-owner','exec'))" check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:PYTHONPATH="$exact/bob-python;$exact/qa-work"
+          $browser=(Get-Content -Raw -LiteralPath "$scratch/browser-path.txt").Trim();$pin=Get-Content -Raw "$proof/system-browser.txt" | ConvertFrom-Json
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $browser).Hash.ToLowerInvariant() -cne $pin.sha256) { throw 'system browser changed' }
+          New-Item -ItemType Directory "$scratch/qa-runtime","$scratch/temp" | Out-Null
+          $env:TMP="$scratch/temp"; $env:TEMP="$scratch/temp"
+          # Raw process output stays in disposable scratch: never emit token, URL, vault bytes, raw GLB, or browser data.
+          & $py "$scratch/qa/browser_lifecycle076.py" "$scratch/node-v24.24.0-win-x64.zip" "$scratch/engine/geometry.mjs" $browser "$scratch/qa-runtime" '55ba44e50a26c4cf6925655c58e7a887da5537992de3a0b2426a02c990d5f0ac' *> "$scratch/native-private.log"
+          $rc=$LASTEXITCODE
+          if ($rc -ne 0) { throw "HOLD native browser fixture exit $rc (bounded phase evidence only)" }
+          $p=Get-Content -Raw "$proof/native-proof076.json" | ConvertFrom-Json
+          if ($p.status -cne 'PASS_ACTUAL_WINDOWS_DPAPI_MIXED_SAVED_SPATIAL_PROGRAM' -or -not $p.actual_dpapi -or $p.worker_count -ne 7 -or $p.external_requests -ne 0 -or $p.page_errors -ne 0 -or -not $p.project_unchanged -or $p.logical_erased_versions -ne 4 -or $p.logical_erased_scopes -ne 2 -or -not $p.key_envelope_absent -or -not $p.exports_unchanged -or -not $p.other_store_unchanged -or -not $p.no_physical_wipe_claim -or -not $p.program_archive_unchanged -or -not $p.program_dpapi_key_unchanged -or -not $p.program_stale_commit_held -or -not $p.program_erase_peer_clarified -or -not $p.program_after_erase_new_review -or -not $p.program_no_execution -or $p.program_archive_bytes -le 0) { throw 'exact native proof absent' }
+          'PASS actual Windows Chromium mixed protected saved geometry lifecycle + program revision, logical erase4/two scopes and unchanged program/export bytes, child cleanup' | Set-Content -Encoding utf8 "$proof/status.txt"
+      - name: Bounded proof only and unchanged checkout
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          @'
+          import pathlib,hashlib,base64,json
+          p=pathlib.Path('result');assert p.is_dir()
+          names=['source.txt','exact-overlay.txt','system-browser.txt','geometry-assets.log','node-distribution-proof.txt','status.txt','native-proof076.json','first-failure076.json']
+          rows=[]
+          for n in names:
+           q=p/n
+           if not q.exists():continue
+           assert q.is_file() and not q.is_symlink() and q.stat().st_size<=32768
+           b=q.read_bytes();b.decode('utf-8-sig',errors='strict');h=hashlib.sha256(b).hexdigest();rows.append({'path':n,'sha256':h,'bytes':len(b)});print('BOB076_PROOF',n,h,len(b));print(base64.b64encode(b).decode())
+          print('BOB076_MANIFEST',json.dumps(rows,sort_keys=True))
+          '@ | python -
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git diff --exit-code HEAD -- bob-android bob-python creative
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Scoped owned scratch cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          python -c "import subprocess,hashlib; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/saved-spatial-program-combined076/ownership_lifecycle076.py']); assert hashlib.sha256(b).hexdigest()=='3866e09339393cd2d05298dcacb38fb8638846c59884aaeca51ddce6de48ea5f'; exec(compile(b,'exact-scratch-owner','exec'))" cleanup
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
