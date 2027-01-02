@@ -1,0 +1,128 @@
+name: Bob 0.76 reviewed synthetic APK proof R2
+on:
+  push:
+    branches: [bob/qa-portable-apk-proof076-R2]
+    paths: ['qa-work/pracus-portable-apk-proof076-R2-QA.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  host:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-portable-apk-proof076-R2' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == 'ba2d74bd7685517ec4413f3dcd2e0a3c50d34d58'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 4
+      - name: Exact source projection and pinned SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result/native-runtime
+          git rev-parse HEAD | tee result/source.txt
+          git rev-parse HEAD^ | tee result/source-parent.txt
+          python3 - "$PWD" "$GITHUB_EVENT_PATH" "$GITHUB_SHA" 'ba2d74bd7685517ec4413f3dcd2e0a3c50d34d58' 'cec5fd1c9f42458359d9ce3d6696db46ced3611d' <<'PYEXACT' | tee result/source-proof.txt
+          import hashlib,json,pathlib,re,subprocess,sys
+          repo,event,head,parent,tree=sys.argv[1:]
+          base_head='58d49ca268b8c15eec5b6dbc631392db46034c0a';base_tree='efe7a7968930570659938fe6fba625eb30e1af6d';original_parent='a5468ef9fc721b8b818b2d4354dd3c619b15bc38';original_tree='092d63bc63503d5c789c0cda9e0f6cfb84aa2da6'
+          def git(*args):return subprocess.check_output(['git','-C',repo,*args],timeout=90)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def need(v,msg):
+           if not v:raise RuntimeError(msg)
+          for v in (head,parent,tree,base_head,base_tree,original_parent,original_tree):need(re.fullmatch('[a-f0-9]{40}',v),'unbound exact source identity')
+          e=json.loads(pathlib.Path(event).read_text(encoding='utf-8-sig'))
+          need(e['before']==parent and e['after']==head and e['ref']=='refs/heads/bob/qa-portable-apk-proof076-R2' and e['created'] is False and e['forced'] is False and e['deleted'] is False,'exact event mismatch')
+          for ref,val in (('HEAD',head),('HEAD^',parent),('HEAD~2',original_parent),('HEAD~3',base_head),(parent+'^{tree}',tree),(original_parent+'^{tree}',original_tree),(base_head+'^{tree}',base_tree)):need(git('rev-parse',ref).decode().strip()==val,'exact ancestor/tree')
+          def delta(before,after,expected,digest):
+           raw=git('diff','--no-renames','--name-status','-z',before,after);need(sha(raw)==digest,'exact delta SHA')
+           x=raw.split(b'\0');need(x[-1]==b'' and len(x)%2==1,'malformed delta')
+           rows={x[i+1].decode('utf-8','strict'):x[i].decode('ascii','strict') for i in range(0,len(x)-1,2)}
+           need(rows==expected and len(rows)==(len(x)-1)//2,'exact paths/status')
+          delta('HEAD^','HEAD',{'.github/workflows/bob-portable-apk-proof076-R2-QA.yml': 'A', 'qa-work/pracus-portable-apk-proof076-R2-QA.txt': 'A'},'467f1aa5099f5100f8232370ed7874a9277fec5c9b2eeeb911897a526078881b')
+          delta('HEAD~2','HEAD^',{'qa-work/portable_apk_proof076/test_reviewed_apk_verify076.py': 'M', 'qa-work/portable_apk_proof076/reviewed_apk_verify076.py': 'M'},'7ac6be75fe7be6f31792a039d92221b293abf2a2bb466aad4b47ffc169cb075c')
+          delta('HEAD~3','HEAD~2',{'qa-work/portable_apk_proof076/reviewed_apk_verify076.py': 'A', 'qa-work/portable_apk_proof076/test_reviewed_apk_verify076.py': 'A'},'6c3ed66c657a71f531946f35039f14347ab306ee235fd54be4e5f65de2607510')
+          hashes={}
+          for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+           if not row:continue
+           info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+           need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+           f=pathlib.Path(repo).joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and name not in hashes,'exact regular source')
+           b=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()==oid,'source blob mismatch');hashes[name]=sha(b)
+          def manifest(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+          need(len(hashes)==5439 and hashes['qa-work/pracus-portable-apk-proof076-R2-QA.txt']=='861a8a59200802aa02bdd640c9f200229885edec44163e5c9790cf5766e94188','full count/marker')
+          corrected={k:v for k,v in hashes.items() if k not in {'.github/workflows/bob-portable-apk-proof076-R2-QA.yml': 'A', 'qa-work/pracus-portable-apk-proof076-R2-QA.txt': 'A'}}
+          need(len(corrected)==5437 and manifest(corrected)=='3219bbc458093ddbfd3d8fa37211f84879c05932bb68605ff2033b27b7fa4007','exact corrected source projection')
+          source=dict(corrected)
+          for k,v in {'qa-work/portable_apk_proof076/test_reviewed_apk_verify076.py': {'before': 'cd864faa2614b25231e5c77fad4ed9557572e8c8616d4f1f46484a073864e779', 'after': '4dc3ea6959499de8a70405f4043d517a19b20d08cb94bff12d6890c2f9ef05ff'}, 'qa-work/portable_apk_proof076/reviewed_apk_verify076.py': {'before': '20b792afbfc52a4a02d81667e03b1fd357fbbdaeea56e6f388d62d2d9427d66e', 'after': 'b0c2138c7cddfc17ac4a21c77d74c66dd5dec9b958c4fd725a49d0c228c96326'}}.items():
+           need(source[k]==v['after'],'corrected QA source SHA');need(sha(git('cat-file','blob','HEAD~2:'+k))==v['before'],'original QA source SHA');source[k]=v['before']
+          need(len(source)==5437 and manifest(source)=='6906a431cc21f03937201defc1b0dffec41c5212f349ae26827e26b90c730bc8','exact original source projection')
+          for k,v in {'qa-work/portable_apk_proof076/reviewed_apk_verify076.py': '20b792afbfc52a4a02d81667e03b1fd357fbbdaeea56e6f388d62d2d9427d66e', 'qa-work/portable_apk_proof076/test_reviewed_apk_verify076.py': 'cd864faa2614b25231e5c77fad4ed9557572e8c8616d4f1f46484a073864e779'}.items():need(source.pop(k)==v,'reviewed original QA source SHA')
+          need(len(source)==5435 and manifest(source)=='7b9996b65b32a5c8b08a76f2cdf903a1979ce4dcc857051187769db4ebbba6e4','exact unchanged product projection')
+          print(json.dumps({'status':'PASS_EXACT_SOURCE_PROJECTION','head':head,'parent':parent,'tree':tree,'baseline':base_head,'baseline_tree':base_tree,'baseline_map':manifest(source),'original_parent':original_parent,'original_tree':original_tree,'original_source_map':'6906a431cc21f03937201defc1b0dffec41c5212f349ae26827e26b90c730bc8','corrected_source_map':manifest(corrected),'full_map':manifest(hashes),'full_count':len(hashes)},sort_keys=True))
+          PYEXACT
+          test -n "${JAVA_HOME_21_X64:-}" && test -d "$JAVA_HOME_21_X64"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          java -version 2>&1 | tee result/jdk.txt
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit)"
+          test -n "$tool" && test -x "$tool"
+          test -d "$ANDROID_HOME/platforms/android-35" || "$tool" --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || "$tool" --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          b="$ANDROID_HOME/build-tools/36.0.0"
+          {
+            echo '4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b  '"$ANDROID_HOME/platforms/android-35/android.jar" | sha256sum -c
+            echo '4097ff9c46c185c6e7214da7fe9b1befb5adeea5cc9ca349270e0249904f9240  '"$b/lib/d8.jar" | sha256sum -c
+            echo '1a6a396b9cd071f7040071fdd108718cb98c3c9f4960044f373b288993d19eb7  '"$b/aapt2" | sha256sum -c
+            echo 'c5f559e946de5a9e7d58792181db20383b228877812136bc469d97ae00a43b0a  '"$b/zipalign" | sha256sum -c
+            echo '3716d9311e55d2b0918a2fd9d54ba9e406c5f6abeea700b287f11259bc163dec  '"$b/lib/apksigner.jar" | sha256sum -c
+          } | tee result/native-runtime/sdk-pins.txt
+      - name: Actual reviewed synthetic package build and independent verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${RUNNER_TEMP:-}" && test "$RUNNER_TEMP" != / && test -d "$RUNNER_TEMP"
+          scratch="$RUNNER_TEMP/bob-apk-proof076-owned"
+          test ! -e "$scratch" && test ! -L "$scratch"
+          mkdir "$scratch"
+          mkdir -p result/native-runtime
+          printf 'bob-apk-proof076-owned\n' > result/native-runtime/scratch-owner.txt
+          export BOB_SOURCE_ROOT="$PWD" BOB_VERIFIER_SCRATCH="$scratch"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          set +e
+          python3 -B qa-work/portable_apk_proof076/test_reviewed_apk_verify076.py | tee result/native-runtime/host-verifier.txt
+          rc=${PIPESTATUS[0]}
+          set -e
+          printf 'portable-apk-proof076 host=%s\n' "$rc" | tee result/status.txt
+          if test -f "$scratch/proof.json"; then cp "$scratch/proof.json" result/native-runtime/host-proof.txt; fi
+          test "$rc" = 0
+          test -s result/native-runtime/host-proof.txt
+          grep -Fxq 'PASS exact observed three actual locally compiled/signed synthetic packages and no residual signing scratch' result/native-runtime/host-verifier.txt
+      - name: Confirm scoped synthetic signing scratch cleanup
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${RUNNER_TEMP:-}" && test "$RUNNER_TEMP" != / && test -d "$RUNNER_TEMP"
+          mkdir -p result/native-runtime
+          scratch="$RUNNER_TEMP/bob-apk-proof076-owned"
+          test ! -L "$scratch"
+          if test -e "$scratch"; then
+            grep -Fxq 'bob-apk-proof076-owned' result/native-runtime/scratch-owner.txt
+            test -d "$scratch"
+            if test -e "$scratch/owned-tool-scratch"; then
+              echo 'HOLD test ended before proving internal temporary cleanup; removing owned disposable scratch only.'
+              rm -rf -- "$scratch"
+              test ! -e "$scratch" && test ! -L "$scratch"
+              printf 'Owned synthetic scratch removed; test internal cleanup was unconfirmed.\n' > result/native-runtime/cleanup.txt
+              exit 1
+            fi
+            rm -rf -- "$scratch"
+          fi
+          test ! -e "$scratch" && test ! -L "$scratch"
+          printf 'PASS exact owned synthetic signing scratch absent; no APK/key uploaded.\n' > result/native-runtime/cleanup.txt
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result
