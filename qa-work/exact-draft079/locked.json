@@ -1,0 +1,34 @@
+[
+  {
+    "id": "V01",
+    "path": "Scales.gd",
+    "source": "extends Node\nconst BAND = 14\n",
+    "goal": "Zmień stałą BAND z 14 na 19 w pliku Scales.gd",
+    "expected": "extends Node\nconst BAND = 19\n",
+    "mode": "approve"
+  },
+  {
+    "id": "V02",
+    "path": "Rate.json",
+    "source": "{\r\n  \"speed\": 5\r\n}\r\n",
+    "goal": "Ustaw parametr speed w pliku Rate.json na 11",
+    "expected": "{\r\n  \"speed\": 11\r\n}\r\n",
+    "mode": "drift"
+  },
+  {
+    "id": "V03",
+    "path": "Guide.gd",
+    "source": "extends Node\nfunc _ready():\n    $Label.text = \"Czekaj\"\n",
+    "goal": "Zamień napis \"Czekaj\" na \"Jeszcze chwila\" w pliku Guide.gd",
+    "expected": "extends Node\nfunc _ready():\n    $Label.text = \"Jeszcze chwila\"\n",
+    "mode": "cancel"
+  },
+  {
+    "id": "V04",
+    "path": "Widths.json",
+    "source": "{\"span\":4,\"span\":4,\"height\":7}\n",
+    "goal": "Usuń identyczne duplikaty kluczy w pliku Widths.json",
+    "expected": "{\"span\":4,\"height\":7}\n",
+    "mode": "old_clear"
+  }
+]

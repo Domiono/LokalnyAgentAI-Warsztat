@@ -59,6 +59,16 @@ def handle(chat,text,cmd,a):
     chat.add("user",text)
     if cmd=="status":return chat.result(report(rows,running,dormant),anchor=before_anchor)
     if cmd=="hold":return chat.result(HOLD+("\n"+RUN if running else "")+"\n"+report(rows,running,dormant),anchor=before_anchor)
+    # Explicit rejection of the sole current-project durable exact draft
+    # need not read or restore stale bytes. Never infer "this" or remove peers.
+    from patch_draft import EXACT_KEY
+    saved=chat.drafts.load()
+    if dormant and saved and EXACT_KEY in saved[0] and saved[0].get("project")==chat.project_key() and cmd in ("patch","this"):
+        if cmd!="patch" or rows or running:return chat.result(UNCLEAR,anchor=before_anchor)
+        if snapshot(chat)!=(rows,running,dormant) or chat.drafts.load()!=saved:return chat.result(UNCLEAR,anchor=before_anchor)
+        with chat.db:chat.drafts.forget(saved[0]["proposal"])
+        if chat.drafts.load() is not None:return chat.result("Nie potwierdziłem odrzucenia zapisanej wersji.")
+        return chat.result("Odrzuciłem zapisaną wersję roboczą poprawki. Nie zapisano żadnych plików.")
     if cmd=="this":
         picks=[row for row in rows if contextual_patch(chat,a,row)]
         if not picks and isinstance(a,dict) and a==before_anchor and len(rows)==1 and not running and not dormant:picks=rows
