@@ -1,0 +1,128 @@
+name: Bob 0.78 independent native Windows NTFS group signature QA
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  windows:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-patch-signatures078-windows'
+      && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private
+      == false && github.run_attempt == 1 && github.event.created == false && github.event.forced
+      == false && github.event.deleted == false && github.event.before == '45683519db5fb27e53330ddbc3676d56f6a0b0cc'
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      BOB_REVIEWED_PARENT: 45683519db5fb27e53330ddbc3676d56f6a0b0cc
+      BOB_REVIEWED_TREE: a3f5d4f59e55e1d703d2bf413bddb7df716e56b0
+    steps:
+    - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+        fetch-depth: 3
+    - name: Exact source-only projection of independent native QA
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        @'
+        import hashlib,json,os,pathlib,re,subprocess
+        repo=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True);runner=pathlib.Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+        assert runner!=pathlib.Path(runner.anchor) and repo not in runner.parents
+        head=os.environ['GITHUB_SHA'];parent=os.environ['BOB_REVIEWED_PARENT'];tree=os.environ['BOB_REVIEWED_TREE']
+        def git(*a):return subprocess.check_output(['git','-C',str(repo),*a],timeout=90)
+        def sha(b):return hashlib.sha256(b).hexdigest()
+        def need(x,msg):
+         if not x:raise RuntimeError(msg)
+        need(re.fullmatch('[a-f0-9]{40}',head) and re.fullmatch('[a-f0-9]{40}',parent) and re.fullmatch('[a-f0-9]{40}',tree),'unbound reviewed source-only parent')
+        need(json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text(encoding='utf-8-sig'))['before']==parent,'event parent mismatch')
+        need(git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()==parent and git('rev-parse',parent+'^{tree}').decode().strip()==tree,'activation parent/tree mismatch')
+        need(git('rev-parse','HEAD~2').decode().strip()=='2c750f51aa34ff6533d82eca106bad0a263cc271' and git('rev-parse','2c750f51aa34ff6533d82eca106bad0a263cc271^{tree}').decode().strip()=='cf7af867c21ff14112583c1f0c2e18eaa8296e67','exact reviewed stage2 mismatch')
+        def read_delta(before,after,expected):
+         b=git('diff','--no-renames','--name-status','-z',before,after);need(sha(b)==expected,'exact status/path mismatch')
+         x=b.split(b'\0');need(x[-1]==b'' and len(x)%2==1,'malformed delta')
+         rows={x[i+1].decode('utf-8','strict'):x[i].decode('ascii','strict') for i in range(0,len(x)-1,2)}
+         need(len(rows)==(len(x)-1)//2,'duplicate delta path');return rows
+        a=read_delta('HEAD^','HEAD','3bdd4da3429a9fa3fff5ba41684b6b3b35976e3a025746ca0624eaaecfdf2066');need(a=={'.github/workflows/bob-patch-signatures078-windows-QA.yml': 'A', 'qa-work/pracus-patch-signatures078-windows-QA.txt': 'A'},'exact two activation A')
+        s=read_delta('HEAD~2','HEAD^','7dae88c3db4d9745b0f9f49c11ae0a6fe5c517f710b8178c4863979508d5b0fa')
+        modified={'bob-python/project_patch_tests065.py': ('1b53119a1affd38b6c7b5a7413a27afcad355e92710e2b82be40774417c22a8e', 'acc5a47d8c5b415996af6f95ad66887b13472aed88a154af196ba479a6e17abf')};added={'bob-python/project_patch_signatures078.py': 'b9ccde17d0f4626d85d7e1866c3ce473939cf372cfdb9759bee8f97c5f6dfffc', 'qa-work/patch-signatures-independent078/locked-groups.json': '670e4774d72df7d1565d213f7afd3d3113ddb4b413429823d9686cc7e4886318', 'qa-work/patch-signatures-independent078/locked-race.json': '78f9d1c5c478afbc7cc6e895ae430a79b5af41010338157f5e9ed45123657fc1', 'qa-work/patch-signatures-independent078/native_handles078.py': '1eb8c58fdeceffc7f22371261eeb727e4e8e82be7749ef3b5c8b35ae96b45613', 'qa-work/patch-signatures-independent078/windows078.py': '9a65670c86dc74b6aafb586804741a58802467516b76bd0ccadbf778a2a4d68e'}
+        need(s=={**{k:'M' for k in modified},**{k:'A' for k in added}},'exact source-only 1M5A')
+        marker='qa-work/pracus-patch-signatures078-windows-QA.txt';raw=git('cat-file','blob','HEAD:'+marker)
+        need(sha(raw)=='5af749fd37a3a763a91d51d79f0a7b59b056ab36fcd51dd1643a4f911dbc6044','exact marker raw Git blob hash')
+        exact=runner/'bob-patch-signatures078-exact';scratch=runner/'bob-patch-signatures078-scratch'
+        need(not exact.exists() and not exact.is_symlink() and not scratch.exists() and not scratch.is_symlink(),'fresh isolated paths required')
+        proof=repo/'result';proof.mkdir(exist_ok=True);native=proof/'native-runtime';native.mkdir(exist_ok=True)
+        (native/'owned-scratch.txt').write_text('bob-patch-signatures078-owned\n')
+        scratch.mkdir()
+        # Exact preexisting reviewed materializer; raw Git objects, never CRLF checkout.
+        script=git('cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py')
+        need(sha(script)=='5e2d0303c56c3e80448e76e25361909f332bc3ca4e43e87ca81e62de1e9cf9d4','materializer source pin mismatch')
+        ns={'__name__':'reviewed_materializer'};exec(compile(script,'reviewed-materializer','exec'),ns)
+        hashes=ns['materialize'](repo,exact,head)
+        need(len(hashes)==5444,'exact full source count')
+        def manifest(x):return sha((json.dumps(x,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+        parent_map={k:v for k,v in hashes.items() if k not in a}
+        need(len(parent_map)==5442 and manifest(parent_map)=='7ee17348650d8628bd50c3db3a87173b4522ff81d03d29fe5717cfa101023ede','exact parent projection')
+        projected={k:v for k,v in parent_map.items() if k not in s}
+        for k,(before,after) in modified.items():
+         need(parent_map[k]==after,'modified-after SHA mismatch: '+k)
+         raw=git('cat-file','blob','HEAD~2:'+k);need(sha(raw)==before,'modified-before SHA mismatch: '+k);projected[k]=before
+        for k,after in added.items():need(parent_map[k]==after,'added-after SHA mismatch: '+k)
+        need(len(projected)==5437 and manifest(projected)=='0c1df4f88250dc8969d0dabc73027b3b555379165f3a3bd039f7499858954608','restored exact reviewed stage2')
+        (proof/'source.txt').write_bytes((head+'\n').encode());(proof/'source-parent.txt').write_bytes((parent+'\n').encode())
+        record={'status':'PASS_EXACT_SOURCE_PROJECTION','head':head,'parent':parent,'parent_tree':tree,'base_count':len(projected),'base_map_sha256':manifest(projected),'source_only_count':len(parent_map),'source_only_map_sha256':manifest(parent_map),'full_count':len(hashes),'full_map_sha256':manifest(hashes),'source_delta_sha256':'7dae88c3db4d9745b0f9f49c11ae0a6fe5c517f710b8178c4863979508d5b0fa','activation_delta_sha256':'3bdd4da3429a9fa3fff5ba41684b6b3b35976e3a025746ca0624eaaecfdf2066' }
+        (proof/'source-proof.txt').write_bytes((json.dumps(record,sort_keys=True)+'\n').encode())
+        print(json.dumps(record,sort_keys=True))
+
+        '@ | python -
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    - name: Actual Windows NTFS canonical handle group review and stale owner boundary
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $proof=(Resolve-Path result).Path
+        $exact="$env:RUNNER_TEMP/bob-patch-signatures078-exact"
+        $scratch="$env:RUNNER_TEMP/bob-patch-signatures078-scratch"
+        if ((Get-Content "$proof/source-proof.txt" -Raw | ConvertFrom-Json).status -cne 'PASS_EXACT_SOURCE_PROJECTION') { throw 'source proof absent' }
+        $env:BOB_DISPOSABLE_HISTORY='1'
+        $env:PYTHONPATH="$exact/bob-python;$exact/qa-work/patch-signatures-independent078"
+        $env:TMP="$scratch/temp";$env:TEMP=$env:TMP;$env:TMPDIR=$env:TMP
+        New-Item -ItemType Directory -Path $env:TMP | Out-Null
+        Set-Location $scratch
+        python -B "$exact/qa-work/patch-signatures-independent078/windows078.py" "$proof/native-runtime" | Tee-Object "$proof/ui.txt"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        foreach ($case in @('keyword-required-regression','group-coordinated-clean','existing-and-repaired','missing-module-uncertain','dynamic-uncertain','stale-file','old-arithmetic-regression','outside-root','single-file-legacy','project-switch','mid-read-owner-switch')) {
+         if (-not (Test-Path -LiteralPath "$proof/native-runtime/patch-signatures078-$case.txt" -PathType Leaf)) { throw 'missing independent actual receipt' }
+        }
+        if (-not (Select-String -Path "$proof/ui.txt" -SimpleMatch 'PASS actual Windows NTFS structural group review eleven independent cases, exact before/after arithmetic, scoped handle reads and closes, junction excluded, stale and project-switch held; no source writes or execution.')) { throw 'actual native PASS absent' }
+        'patch-signatures078 windows=0' | Set-Content -Encoding utf8 "$proof/status.txt"
+    - name: Exact owned scratch cleanup
+      if: always()
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $proof=Join-Path $env:GITHUB_WORKSPACE 'result/native-runtime'
+        New-Item -ItemType Directory -Force $proof | Out-Null
+        $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+        if ($runner -eq [System.IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+        foreach ($name in @('bob-patch-signatures078-exact','bob-patch-signatures078-scratch')) {
+         $path=Join-Path $runner $name;$item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+         if ($item) {
+          if (-not (Test-Path -LiteralPath "$proof/owned-scratch.txt" -PathType Leaf) -or (Get-Content -LiteralPath "$proof/owned-scratch.txt" -Raw).Trim() -cne 'bob-patch-signatures078-owned') { throw 'no prior fresh path ownership proof' }
+          if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'unexpected reparse point' }
+          if (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1) { throw 'nested reparse point' }
+          Remove-Item -LiteralPath $path -Recurse -Force
+         }
+         if (Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+        }
+        'PASS exact owned patch-signatures078 source and synthetic scratch roots absent.' | Set-Content -Encoding utf8 "$proof/scratch-cleanup.txt"
+    - name: Bounded proof to logs only
+      if: always()
+      run: |
+        python qa-work/emit_final071_proof.py result
+'on':
+  push:
+    branches:
+    - bob/qa-patch-signatures078-windows
+    paths:
+    - qa-work/pracus-patch-signatures078-windows-QA.txt
