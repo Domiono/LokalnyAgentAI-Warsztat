@@ -1,0 +1,1 @@
+Bob 0.74 research only: exact IBM Granite Q4, unchanged 20 blind calls and no-repack guard. Readable QA-only transport; no model authority. Root review required.

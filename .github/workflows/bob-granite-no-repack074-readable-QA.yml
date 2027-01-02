@@ -1,0 +1,87 @@
+name: Bob 0.74 Granite no-repack exact IBM registry blind benchmark (readable transport)
+on:
+  push:
+    branches: [bob/qa-granite-no-repack074-readable]
+    paths: ['qa-work/pracus-granite-no-repack074-readable.txt']
+permissions:
+  contents: read
+jobs:
+  granite-blind:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-granite-no-repack074-readable' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.before == '200818d037f44e101fb945709366925200a1be46' && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - name: Read-only public activation checkout (no persisted credentials)
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Exact source and activation lineage, then unchanged isolated study
+        shell: bash
+        env:
+          REVIEWED_GRANITE_BASE_ABI_073: "yes"
+          REVIEWED_GRANITE_RUNTIME_073: "yes"
+          REVIEWED_GRANITE_TOPOLOGY_073: "yes"
+          REVIEWED_GRANITE_VERSION_RESEARCH_073: "yes"
+          REVIEWED_GRANITE_MODEL_RESEARCH_073: "yes"
+          REVIEWED_OLLAMA_REGISTRY_073: "yes"
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d "$RUNNER_TEMP/bob073-granite-registry.XXXXXXXX")
+          trap 'rm -rf -- "$d"' EXIT
+          python - "$d" <<'PYVERIFY'
+          import hashlib,json,os,pathlib,re,stat,subprocess,sys
+          root=pathlib.Path.cwd(); dest=pathlib.Path(sys.argv[1])
+          base='bb9a813e7617f70026051bad1a55baf434d5a2d0'; base_tree='5301889ce5331c47d252d31ec7c0ce3e9627e6c3'
+          parent='200818d037f44e101fb945709366925200a1be46'; parent_tree='7d615e981fe3a476505caeb0dff87ec0b50d5aa1'
+          src='qa-work/granite-no-repack074-reviewed'; marker='qa-work/pracus-granite-no-repack074-readable.txt'; workflow='.github/workflows/bob-granite-no-repack074-readable-QA.yml'
+          manifest_sha='c834e8ee957e256bc0058ab9cc069cb9d5d5ead2de73fb66aa4f82d89f5552c0'
+          manifests={'qa-work/granite-no-repack074-reviewed/acquire_host.py': {'bytes': 12799, 'sha256': 'da541451f52038796d34b403c4ba6bae6266f8bc5e79e3baa84be18aae1ab2f3', 'git_blob_sha1': '46f77434ffe4af8afb5086d102caabf11384e558'}, 'qa-work/granite-no-repack074-reviewed/acquire_worker.py': {'bytes': 19360, 'sha256': 'a3c64d684ad6ebac2e03a827c05094c4f0de4dfa1861047477c4b7be00e9a136', 'git_blob_sha1': '27ff4f3cb509e6f806b58a9abeb483f20fc8ee80'}, 'qa-work/granite-no-repack074-reviewed/base_host.py': {'bytes': 8987, 'sha256': '093111a316b1b06f7c136a75ab6641a796d52cf9beb79a63ce169dd8a2e1c30b', 'git_blob_sha1': '55bbdef96505018ad953dc69e50d0ae785f0d32c'}, 'qa-work/granite-no-repack074-reviewed/base_worker.py': {'bytes': 14835, 'sha256': '060eaa232b27fbbbce273b41c3f7df8b3e014aced04987a2a9f3b2503da3b6cb', 'git_blob_sha1': '2d6135140323d5b6472af8a308617468a3ddeb2d'}, 'qa-work/granite-no-repack074-reviewed/cold_residency.py': {'bytes': 2226, 'sha256': 'c5abebfb8051747ab68803723968ddcb1e75ab43af7461d0b948c212f245b0da', 'git_blob_sha1': '2f6d2497f957be110199c30be2a6a69f789162a6'}, 'qa-work/granite-no-repack074-reviewed/deb_host.py': {'bytes': 12903, 'sha256': '5d0493b05714ba0134af9969c1bad5a75cdfa129c15100f0e12ceb0f0c90e37e', 'git_blob_sha1': '23795f12847fbc1d07aae9acd82c731752ac6725'}, 'qa-work/granite-no-repack074-reviewed/deb_worker.py': {'bytes': 35016, 'sha256': 'a461c6dec9ee10399c0fff3eb506190de1ea2b17b3d0e67e7d68553477601785', 'git_blob_sha1': '7fda108e367df5f2ddf3dc8043981f76e8be1687'}, 'qa-work/granite-no-repack074-reviewed/driver.py': {'bytes': 6504, 'sha256': '05eb0f93a0ae97927f11dfe18bba3fe3f97fb66a3bff2894a75baea93f478661', 'git_blob_sha1': '0f002e712158ec043210a78e2f6c7c52f86faabe'}, 'qa-work/granite-no-repack074-reviewed/expected-base.json': {'bytes': 8291, 'sha256': '4ce9b113116688f189d12f5573016ab91e0ff07c74ed4efcac098a37a6181bdb', 'git_blob_sha1': '5022886e2dff91c037ddcefee49dba049421943c'}, 'qa-work/granite-no-repack074-reviewed/manifest.json': {'bytes': 4042, 'sha256': 'c834e8ee957e256bc0058ab9cc069cb9d5d5ead2de73fb66aa4f82d89f5552c0', 'git_blob_sha1': '0d549790409a9aea33642b096aae6b286ecb0dae'}, 'qa-work/granite-no-repack074-reviewed/model_acquire_host.py': {'bytes': 14849, 'sha256': 'aaaf0e5c0306a4ecf158dfeaac24ea13ec711166d4d7f866b391e4208e537a91', 'git_blob_sha1': '0f988fa333f1ddfb1e77d37e99cfab4175d15088'}, 'qa-work/granite-no-repack074-reviewed/model_acquire_worker.py': {'bytes': 16003, 'sha256': 'c8e57d8c089c2e9ce90c7590245617f012c46119554a136ca516551d9d779eea', 'git_blob_sha1': 'ecfa65934efdf9b8e4ae053e3794dcf487544b66'}, 'qa-work/granite-no-repack074-reviewed/model_child.py': {'bytes': 2473, 'sha256': '97f16da28e7ab7f921fdbaea706d2af097b9bd89b2fd1a8b85ee3f6c37e5ad57', 'git_blob_sha1': '7e1ab9c15fe9310df0977433108294bfe2e491e7'}, 'qa-work/granite-no-repack074-reviewed/model_host.py': {'bytes': 24586, 'sha256': '90f858b49d9a27799376f0fe4ee29fd5baaaa17c7f825fd78150c73cf6e6286b', 'git_blob_sha1': 'dd10ba1bcb55bd1ce3a077cc162e28a248ad9a79'}, 'qa-work/granite-no-repack074-reviewed/model_parent.py': {'bytes': 96669, 'sha256': 'a2e731f6e7aa79a60d857f8790ff16fb089aeb09fbae994d178b98cf34b03d2d', 'git_blob_sha1': 'b8a2bbf729748b8de2cce76718184f134dbc2529'}, 'qa-work/granite-no-repack074-reviewed/paired-blind.json': {'bytes': 14478, 'sha256': 'c82a2dc3a43e2d25ca8dbc2979a4b8b2feefc6b805a6df134e79c03a491cd495', 'git_blob_sha1': 'c7ee4662d1eae42b2c463d2d941af7cf6f888be3'}, 'qa-work/granite-no-repack074-reviewed/planning-blind.json': {'bytes': 9907, 'sha256': '56ea63801c6adb6b95aa3af7ba7b69f8c80056cb62aae4f78dfb1085d748337f', 'git_blob_sha1': '299b05c1441408d75faa56bb52d2d484c0b557a2'}, 'qa-work/granite-no-repack074-reviewed/version_child.py': {'bytes': 2124, 'sha256': '100d2206dff2b80245b5bf7074dfccbd28be27262250c04b4db1d66336f1ab05', 'git_blob_sha1': '5dcb1f801ed263e3835e3636258d857b4fb32c54'}, 'qa-work/granite-no-repack074-reviewed/version_host.py': {'bytes': 14005, 'sha256': '5244ae9a4e2f70afebbb427949e251913bfdfdd431f6860db519f50786532130', 'git_blob_sha1': '70d9145e6cb2ae20e51b95965fa3a3925d6e81f5'}, 'qa-work/granite-no-repack074-reviewed/version_parent.py': {'bytes': 82234, 'sha256': '8cc40c25f90276ff96233be1d732f507317dbfe8857ab8948dd454bbb61e5d5f', 'git_blob_sha1': '4373fa3314387e8080a4c175a31f10006271f1e7'}}
+          def need(v,m):
+              if not v:raise RuntimeError(m)
+          def git(*args):
+              return subprocess.check_output(['git',*args])
+          def txt(*args):return git(*args).decode('ascii').strip()
+          def parents(rev):
+              return txt('rev-list','--parents','-n1',rev).split()[1:]
+          def delta(a,b):
+              raw=git('diff','--no-renames','--name-status','-z',a,b)
+              return raw
+          def additions(paths):
+              return b''.join(b'A\0'+p.encode()+b'\0' for p in sorted(paths))
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          blob=lambda b:hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+          head=txt('rev-parse','HEAD')
+          need(head==os.environ['GITHUB_SHA'] and parents(head)==[parent],'exact activation head/parent')
+          need(parents(parent)==[base] and txt('rev-parse',parent+'^{tree}')==parent_tree and txt('rev-parse',base+'^{tree}')==base_tree,'exact source-only ancestry/trees')
+          need(delta(base,parent)==additions(manifests),'exact source-only additions')
+          need(delta(parent,head)==additions([workflow,marker]),'exact activation additions')
+          need(not git('status','--porcelain','--untracked-files=all'),'clean trusted checkout')
+          need(not subprocess.run(['git','config','--local','--get-regexp',r'^http\..*\.extraheader$'],capture_output=True).stdout,'no persisted checkout auth header')
+          need(sha(git('show',head+':'+marker))=='cbf6eab6b1b0f2173efa6d458bee028a05d8324f4999bb5ac24c90de7d2cb9bf','exact marker blob')
+          sub=root/src
+          need(sub.is_dir() and not sub.is_symlink() and sub.resolve()==sub,'exact source directory')
+          need(set(x.name for x in sub.iterdir())==set(pathlib.PurePosixPath(x).name for x in manifests),'exact file set')
+          for path,row in sorted(manifests.items()):
+              member=root/path
+              need(member.is_file() and not member.is_symlink() and member.resolve()==member,'ordinary source file')
+              st=member.stat(); need(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and st.st_size==row['bytes'],'exact ordinary source size')
+              b=member.read_bytes()
+              need(sha(b)==row['sha256'] and blob(b)==row['git_blob_sha1'],'exact source bytes')
+              need(txt('rev-parse',parent+':'+path)==row['git_blob_sha1'] and txt('rev-parse',head+':'+path)==row['git_blob_sha1'],'exact source Git blob')
+              if path!=src+'/manifest.json':
+                  with (dest/pathlib.PurePosixPath(path).name).open('xb') as f:f.write(b)
+          manifest=(sub/'manifest.json').read_bytes()
+          need(sha(manifest)==manifest_sha,'exact manifest')
+          m=json.loads(manifest)
+          need(m['schema']=='bob-granite-readable-source-v1' and len(m['members'])==19,'reviewed member count')
+          for n,row in m['members'].items():
+              need(row==manifests[src+'/'+n],'reviewed manifest row')
+              need(sha((dest/n).read_bytes())==row['sha256'],'exact copied reviewed source')
+          need(set(x.name for x in dest.iterdir())==set(m['members']),'exact isolated execution source')
+          print(json.dumps({'status':'PASS_EXACT_READABLE_SOURCE_TRANSPORT','head':head,'parent':parent,'parent_tree':parent_tree,'source_members':19,'manifest_sha256':manifest_sha,'activation_delta_sha256':sha(delta(parent,head))},sort_keys=True),flush=True)
+          PYVERIFY
+          python "$d/driver.py"
