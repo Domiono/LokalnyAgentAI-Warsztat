@@ -1,0 +1,459 @@
+name: Bob 0.75 unresolved no-output goal choice exact synthetic Android and Windows QA
+on:
+  push:
+    branches: [bob/qa-unmet-choice075]
+    paths: ['qa-work/pracus-unmet-choice075-QA.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  android:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-unmet-choice075' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      BOB_DISPOSABLE_HISTORY: "1"
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Exact source and ephemeral Android QA APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          git rev-parse HEAD^ | tee result/source-parent.txt
+          parent='339bcdea8df0b05f48880f9b1d660c3a33e6c71e'
+          tree='7479a8531894a416da742dc819c427cb611286c2'
+          python3 - "$PWD" "$PWD" "$GITHUB_EVENT_PATH" "$GITHUB_SHA" "$parent" "$tree" <<'PYEXACT' | tee result/source-proof.txt
+          import hashlib,json,pathlib,re,subprocess,sys
+          repo,source,event,head,expected_parent,expected_tree=sys.argv[1:]
+          def git(*a):return subprocess.check_output(['git','-C',repo,*a],timeout=90)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def need(x,msg):
+           if not x:raise RuntimeError(msg)
+          need(re.fullmatch('[a-f0-9]{40}',expected_parent) and re.fullmatch('[a-f0-9]{40}',expected_tree),'unbound reviewed source-only parent')
+          need(json.loads(pathlib.Path(event).read_text(encoding='utf-8-sig'))['before']==expected_parent,'event parent mismatch')
+          need(git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()==expected_parent and git('rev-parse',expected_parent+'^{tree}').decode().strip()==expected_tree,'activation source-only parent/tree mismatch')
+          need(git('rev-parse','HEAD~2').decode().strip()=='b98621ed7a4008696f5ab4602bcc1284b9463a6d' and git('rev-parse','b98621ed7a4008696f5ab4602bcc1284b9463a6d^{tree}').decode().strip()=='e9c9ab0fe65a625ea7da886ad5f464e144a30879','exact combined 0.75 base source mismatch')
+          def delta(before,after,expected):
+           b=git('diff','--no-renames','--name-status','-z',before,after)
+           need(sha(b)==expected,'exact status/path delta mismatch')
+           x=b.split(b'\0');need(x[-1]==b'' and len(x)%2==1,'malformed delta')
+           rows={x[i+1].decode('utf-8','strict'):x[i].decode('ascii','strict') for i in range(0,len(x)-1,2)}
+           need(len(rows)==(len(x)-1)//2,'duplicate delta path')
+           return rows
+          a=delta('HEAD^','HEAD','0a7dc55a118397ce30c79da0357d52f5f4829f9318b8a64831861fc21cd856d0')
+          need(a=={'.github/workflows/bob-unmet-choice075-QA.yml': 'A', 'qa-work/pracus-unmet-choice075-QA.txt': 'A'},'two activation A only')
+          s=delta('HEAD~2','HEAD^','953a066b18bf5c649fdd561660ade5564fc7a0074c553b5d61b883291f868df1')
+          expected_modified={'bob-android/src/pl/localagent/ai/MainActivity.java': ('3d29935ae6a543f88d947319e41413c508bc193be23bd2d52bafa4bd94ceca86', '6f8c49c9070920233776d17404ffbe96fb8c2eb4a3defc7e6725666d2f7eecfc'), 'bob-android/src/pl/localagent/ai/UnfulfilledGoal073.java': ('c5f1eb0053c12e15371ecfef18d54f16d5a943ce8de933f7267d80472c8d6983', '0004ebe6864e0cb47ff1c383d03afaa76d556a0516df3c05e7aedad56b3d72ee'), 'bob-python/chat_agent.py': ('612da2ee502f8eb1540407dceea3f47a6ca088d8d8f66d4a56b2ccfaf428376d', 'e552bad6a2786ec13f7015f327d44c9a0b9e4632f41e76f1a63f3e241578a6fc'), 'bob-python/gui.py': ('1e0e3ada51cb3d9915d8b7d86acb69141ff604b85a03f79f983e7ba22f6a5cce', '6f64d47a1d027b6c332809e6c5c2c690812827dc8f133005e5f6f9846cf2f8c5'), 'bob-python/unfulfilled_goal073.py': ('396cd91e5496ae448f8392fdb8eaebfbe40f8056ad8d4bd7244fb5f8ee036d35', '141510aa1f4909cac21f21696298c2824d558bf85143b46a3b59526c0e6ddc44')}
+          expected_added=['bob-android/src/pl/localagent/ai/UnmetChoice075.java', 'bob-python/unmet_choice075.py', 'qa-work/unmet-choice075/actual.py', 'qa-work/unmet-choice075/android075.py', 'qa-work/unmet-choice075/cases.json', 'qa-work/unmet-choice075/fixture074.py', 'qa-work/unmet-choice075/inject074.py', 'qa-work/unmet-choice075/locked.json', 'qa-work/unmet-choice075/windows075.py']
+          need(s=={'bob-android/src/pl/localagent/ai/MainActivity.java': 'M', 'bob-android/src/pl/localagent/ai/UnfulfilledGoal073.java': 'M', 'bob-android/src/pl/localagent/ai/UnmetChoice075.java': 'A', 'bob-python/chat_agent.py': 'M', 'bob-python/gui.py': 'M', 'bob-python/unfulfilled_goal073.py': 'M', 'bob-python/unmet_choice075.py': 'A', 'qa-work/unmet-choice075/actual.py': 'A', 'qa-work/unmet-choice075/android075.py': 'A', 'qa-work/unmet-choice075/cases.json': 'A', 'qa-work/unmet-choice075/fixture074.py': 'A', 'qa-work/unmet-choice075/inject074.py': 'A', 'qa-work/unmet-choice075/locked.json': 'A', 'qa-work/unmet-choice075/windows075.py': 'A'},'exact source-only reviewed delta')
+          base=pathlib.Path(source).resolve(strict=True);hashes={}
+          for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+           if not row:continue
+           info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+           need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+           f=base.joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and name not in hashes,'exact regular source file needed')
+           b=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(b)).encode('ascii')+b'\0'+b).hexdigest()==oid,'source blob mismatch: '+name);hashes[name]=sha(b)
+          def manifest(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+          need(len(hashes)==5429 and set(a).issubset(hashes) and set(s).issubset(hashes),'full source count')
+          parent={k:v for k,v in hashes.items() if k not in a}
+          need(len(parent)==5427 and manifest(parent)=='3a6744d4869cfc94ef5bb7720afeb3141b9daee999df315a13e58a9cedb2c0f2','exact source-only parent projection')
+          product={k:v for k,v in parent.items() if k not in ['qa-work/unmet-choice075/actual.py', 'qa-work/unmet-choice075/android075.py', 'qa-work/unmet-choice075/cases.json', 'qa-work/unmet-choice075/fixture074.py', 'qa-work/unmet-choice075/inject074.py', 'qa-work/unmet-choice075/locked.json', 'qa-work/unmet-choice075/windows075.py']}
+          need(len(product)==5420 and manifest(product)=='83310db2e5fb054136e612b0571be318d2f40cdf53180fc3233c714de00c9bb1','exact candidate product projection')
+          weight_suffixes=('.gguf','.safetensors','.litertlm','.onnx','.pt','.pth','.bin')
+          need(not any(k.lower().endswith(weight_suffixes) for k in hashes),'unexpected model weight asset')
+          projected={k:v for k,v in parent.items() if k not in s}
+          for k,(before,after) in expected_modified.items():
+           need(parent[k]==after,'reviewed modified-after SHA mismatch: '+k)
+           original=git('cat-file','blob','HEAD~2:'+k);need(sha(original)==before,'reviewed modified-before SHA mismatch: '+k);projected[k]=before
+          need(len(projected)==5418 and manifest(projected)=='38bbe7b50cf18c5d5a6b5967f2db25563a09006c1541665015a6d23df4ad29b5','restored exact combined 0.75 base projection')
+          print(json.dumps({'status':'PASS_EXACT_SOURCE_PROJECTION','head':head,'parent':expected_parent,'parent_tree':expected_tree,'released_count':len(projected),'released_map_sha256':manifest(projected),'source_only_count':len(parent),'source_only_map_sha256':manifest(parent),'product_count':len(product),'product_map_sha256':manifest(product),'no_weight_files_in_tracked_source':True,'full_count':len(hashes),'full_map_sha256':manifest(hashes),'source_delta_sha256':'953a066b18bf5c649fdd561660ade5564fc7a0074c553b5d61b883291f868df1','activation_delta_sha256':'0a7dc55a118397ce30c79da0357d52f5f4829f9318b8a64831861fc21cd856d0','restored_modified_count':5,'excluded_source_added_count':9,'excluded_activation_added_count':2},sort_keys=True))
+          PYEXACT
+          echo '6f8c49c9070920233776d17404ffbe96fb8c2eb4a3defc7e6725666d2f7eecfc  bob-android/src/pl/localagent/ai/MainActivity.java' | sha256sum -c - | tee -a result/source-proof.txt
+          echo '0004ebe6864e0cb47ff1c383d03afaa76d556a0516df3c05e7aedad56b3d72ee  bob-android/src/pl/localagent/ai/UnfulfilledGoal073.java' | sha256sum -c - | tee -a result/source-proof.txt
+          echo '319e90c2ccbd29973a255e8ab9f5142e57896cf908f40cead4c3c085fc3d3d11  bob-android/src/pl/localagent/ai/UnmetChoice075.java' | sha256sum -c - | tee -a result/source-proof.txt
+          echo 'e552bad6a2786ec13f7015f327d44c9a0b9e4632f41e76f1a63f3e241578a6fc  bob-python/chat_agent.py' | sha256sum -c - | tee -a result/source-proof.txt
+          echo '6f64d47a1d027b6c332809e6c5c2c690812827dc8f133005e5f6f9846cf2f8c5  bob-python/gui.py' | sha256sum -c - | tee -a result/source-proof.txt
+          echo '141510aa1f4909cac21f21696298c2824d558bf85143b46a3b59526c0e6ddc44  bob-python/unfulfilled_goal073.py' | sha256sum -c - | tee -a result/source-proof.txt
+          echo 'fe1ef0f753183ce0e90d7a975bb289ab65d3baef253d034bbafab974774c0d3e  bob-python/unmet_choice075.py' | sha256sum -c - | tee -a result/source-proof.txt
+          echo 'a9c19f2cd7b53b52670b51b46823c865ae5d3d974a8137af6a42b16790d42b79  qa-work/pracus-unmet-choice075-QA.txt' | sha256sum -c - | tee -a result/source-proof.txt
+          echo 'ae65f44347b8c38984d99c560495c70c68b52b3cd62e90f39bad95e3a5970cae  qa-work/unmet-choice075/actual.py' | sha256sum -c - | tee -a result/source-proof.txt
+          echo '44d0c5418030040e7cb5fd937ce6ed24ce1340b9cef1298b6bc18f73552b7c26  qa-work/unmet-choice075/android075.py' | sha256sum -c - | tee -a result/source-proof.txt
+          echo 'a46cb5f240dfb475c2e95604ff4a59b598ebe2ba1ae7f8569f1adf74b0cc483c  qa-work/unmet-choice075/cases.json' | sha256sum -c - | tee -a result/source-proof.txt
+          echo '6a523a0c16671d0ec507c88c2796b66d742430ff14d6ba0fdabed4bf1e009bdd  qa-work/unmet-choice075/fixture074.py' | sha256sum -c - | tee -a result/source-proof.txt
+          echo '487fed61fdbfa20ad8f91934545adab731f8cc50943080aa70b2593e2c237488  qa-work/unmet-choice075/inject074.py' | sha256sum -c - | tee -a result/source-proof.txt
+          echo '25aab09a1907a967d889ac6c53371612dd4383e6130ded2ea26de61a1acc027d  qa-work/unmet-choice075/locked.json' | sha256sum -c - | tee -a result/source-proof.txt
+          echo 'ac3b64a73effc6362b1f77c6938a87806a2fbdbc56ccb68256deed7bd89760a1  qa-work/unmet-choice075/windows075.py' | sha256sum -c - | tee -a result/source-proof.txt
+          test -n "${RUNNER_TEMP:-}" && test "$RUNNER_TEMP" != / && test -d "$RUNNER_TEMP"
+          build="$RUNNER_TEMP/unmet-choice075-build"
+          test ! -e "$build" && test ! -L "$build"
+          mkdir "$build"
+          mkdir -p result/native-runtime
+          printf 'unmet-choice075-build-owned\n' > result/native-runtime/build-owner.txt
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$build/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$build/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$build/cmdline-tools.zip" -d "$build/bob-tools"
+            tool="$build/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          archive="$build/manifold-3d-4.0.0.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$build/final-geometry-assets" "$PWD" | tee result/geometry-assets.log
+          printf 'Synthetic localhost lower injection only\n' | tee result/qa-injections.txt
+          sha256sum bob-android/src/pl/localagent/ai/{PublicWeb,PublicSearchTransport071,MainActivity}.java | tee -a result/qa-injections.txt
+          BOB_DISPOSABLE_HISTORY=1 python3 qa-work/unmet-choice075/inject074.py --test-only
+          sha256sum bob-android/src/pl/localagent/ai/{PublicWeb,PublicSearchTransport071,MainActivity}.java | tee -a result/qa-injections.txt
+          echo '6f8c49c9070920233776d17404ffbe96fb8c2eb4a3defc7e6725666d2f7eecfc  bob-android/src/pl/localagent/ai/MainActivity.java' | sha256sum -c - | tee -a result/qa-injections.txt
+          echo '68d266c228bed1807f0761d51570c2139c21764b88c9d74108517acf49f4ba19  bob-android/src/pl/localagent/ai/PublicSearchTransport071.java' | sha256sum -c - | tee -a result/qa-injections.txt
+          echo '9112bb0ba07e538fa1229dabbc3ebc3b6f3cce1d4b2c4fac682c22db0762fcbd  bob-android/src/pl/localagent/ai/PublicWeb.java' | sha256sum -c - | tee -a result/qa-injections.txt
+          cd bob-android
+          # Update version metadata only in disposable emulator build.
+          test "$(grep -o 'versionCode="50"' AndroidManifest.xml | wc -l)" = 1
+          test "$(grep -o 'versionName="0.50"' AndroidManifest.xml | wc -l)" = 1
+          sed -i 's/versionCode="50"/versionCode="75"/;s/versionName="0.50"/versionName="0.75"/' AndroidManifest.xml
+          grep -q 'versionCode="75"' AndroidManifest.xml
+          grep -q 'versionName="0.75"' AndroidManifest.xml
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' AndroidManifest.xml
+          mkdir -p result ../result
+          git diff --stat | tee -a ../result/qa-injections.txt
+          sha256sum AndroidManifest.xml src/pl/localagent/ai/MainActivity.java | tee -a ../result/qa-injections.txt
+          bash build-unsigned.sh > "$build/bob-build.log" 2>&1 || { cp "$build/bob-build.log" ../result/; tail -100 "$build/bob-build.log"; exit 1; }
+          ephemeral=$(openssl rand -hex 18)
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$build/ephemeral-qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$build/ephemeral-qa.p12" --ks-pass pass:"$ephemeral" --ks-key-alias qa --out "$build/QA-ONLY.apk" Bob-AI-unsigned.apk
+          rm -f "$build/ephemeral-qa.p12"
+          cd ..
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$build/QA-ONLY.apk"
+          sha256sum "$build/QA-ONLY.apk" > result/qa-apk-proof.txt
+          python3 - "$build/QA-ONLY.apk" <<'PYGEOMETRY' | tee result/geometry-apk-assets.txt
+          import hashlib,json,zipfile,sys
+          from pathlib import Path
+          m=json.loads(Path('qa-work/geometry070/asset-manifest.json').read_text())['android']
+          with zipfile.ZipFile(sys.argv[1]) as z:
+           for n,h in m.items():
+            if n.startswith('geometry070/'):
+             b=z.read('assets/'+n);assert hashlib.sha256(b).hexdigest()==h,n
+             print(n,h,len(b))
+          PYGEOMETRY
+          python3 - "$build/QA-ONLY.apk" <<'PYMODEL' | tee result/native-runtime/model-free.txt
+          import sys,zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+           names=z.namelist()
+           assert not any(n.lower().endswith(('.gguf','.safetensors','.litertlm','.onnx','.pt','.pth','.bin')) for n in names)
+           assert not any(n.startswith('lib/') for n in names)
+          print('PASS QA APK has no model weights and no packaged native model engine; actual UI is model-free.')
+          PYMODEL
+      - name: Actual API35 unresolved no-output goal choice UI
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          proof="$PWD/result"
+          build="$RUNNER_TEMP/unmet-choice075-build"
+          test -d "$build" && test ! -L "$build"
+          cp "$build/bob-build.log" "$proof/"
+          mkdir -p "$proof/native-runtime"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/unmet-choice075-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/unmet-choice075-android-avd"
+          test ! -e "$ANDROID_USER_HOME" && test ! -L "$ANDROID_USER_HOME" && test ! -e "$ANDROID_AVD_HOME" && test ! -L "$ANDROID_AVD_HOME"
+          test ! -e "$RUNNER_TEMP/unmet-choice075-emulator.log" && test ! -L "$RUNNER_TEMP/unmet-choice075-emulator.log"
+          serial=emulator-5554
+          devices="$(timeout 20 adb devices)"
+          test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          printf 'unmet-choice075-guest-scratch-owned\n' > "$proof/native-runtime/guest-scratch-owner.txt"
+          echo 'no' | avdmanager create avd --force -n bobunmetqa075 -p "$ANDROID_AVD_HOME/bobunmetqa075.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          test -f "$ANDROID_AVD_HOME/bobunmetqa075.ini"
+          emulator -list-avds | grep -Fx bobunmetqa075
+          # Recheck sole-device boundary immediately before launch as well.
+          devices="$(timeout 20 adb devices)"
+          test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"
+          export ANDROID_SERIAL="$serial"
+          setsid emulator -avd bobunmetqa075 -port 5554 -memory 4096 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/unmet-choice075-emulator.log" 2>&1 &
+          ep=$!
+          owned=0
+          guest_identity() {
+            local name
+            name="$(timeout 20 adb -s "$serial" emu avd name | tr -d '\r')" || return 1
+            test "$name" = "$(printf 'bobunmetqa075\nOK')"
+          }
+          guest_stopped() {
+            local devices processes
+            devices="$(timeout 10 adb devices)" || return 2
+            processes="$(ps -eo pgid=,stat=)" || return 2
+            if printf '%s\n' "$devices" | awk -v target="$serial" 'NR>1 && $1==target{found=1} END{exit !found}'; then return 1; fi
+            if printf '%s\n' "$processes" | awk -v target="$ep" '$1==target && $2 !~ /^Z/{found=1} END{exit !found}'; then return 1; fi
+            if kill -0 "$ep" 2>/dev/null; then return 1; fi
+            return 0
+          }
+          cleanup_guest() {
+            local prior=$? code=0 requested=0 stopped=0 wait_status=0 test_status=0
+            trap - EXIT
+            if [ "$owned" != 1 ] || [ "$serial" != emulator-5554 ] || [ "${ANDROID_SERIAL:-}" != "$serial" ] || [ "$ANDROID_USER_HOME" != "$RUNNER_TEMP/unmet-choice075-android-user" ] || [ "$ANDROID_AVD_HOME" != "$RUNNER_TEMP/unmet-choice075-android-avd" ]; then
+              echo 'HOLD: no confirmed owned emulator process group' >&2
+              code=1
+            elif guest_stopped; then
+              stopped=1
+            elif guest_identity && ps -eo pgid=,stat= | awk -v target="$ep" '$1==target && $2 !~ /^Z/{found=1} END{exit !found}'; then
+              # This is the exact launched serial and AVD, never bare adb emu kill.
+              if timeout 20 adb -s "$serial" emu kill; then requested=1; else code=1; fi
+            else
+              echo 'HOLD: own emulator identity unavailable; no unscoped kill' >&2
+              code=1
+            fi
+            if [ "$code" = 0 ] && [ "$stopped" = 0 ]; then
+              for i in $(seq 1 60); do
+                if guest_stopped; then stopped=1; break; else test_status=$?; fi
+                if [ "$test_status" != 1 ]; then code=1; break; fi
+                sleep 1
+              done
+            fi
+            if [ "$stopped" != 1 ]; then code=1; fi
+            if [ "$code" = 0 ]; then
+              # Reap exactly the launched child; require clean wait=0 for this gate.
+              if wait "$ep"; then wait_status=0; else wait_status=$?; fi
+              if [ "$wait_status" != 0 ]; then code=1; fi
+            fi
+            if ! tail -100 "$RUNNER_TEMP/unmet-choice075-emulator.log" > "$proof/emulator.log"; then code=1; fi
+            if [ "$code" = 0 ]; then
+              if [ "$ANDROID_USER_HOME" != "$RUNNER_TEMP/unmet-choice075-android-user" ] || [ "$ANDROID_AVD_HOME" != "$RUNNER_TEMP/unmet-choice075-android-avd" ]; then code=1
+              elif ! guest_stopped; then code=1
+              elif ! rm -rf -- "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"; then code=1
+              elif [ -e "$ANDROID_USER_HOME" ] || [ -L "$ANDROID_USER_HOME" ] || [ -e "$ANDROID_AVD_HOME" ] || [ -L "$ANDROID_AVD_HOME" ]; then code=1
+              fi
+            fi
+            if [ "$code" = 0 ]; then
+              printf 'PASS exact own emulator serial %s process group %s exited and reaped (wait=%s), disposable guest paths absent\n' "$serial" "$ep" "$wait_status" > "$proof/native-runtime/cleanup.txt"
+              cat "$proof/native-runtime/cleanup.txt"
+            else
+              echo 'HOLD: scoped emulator cleanup not confirmed' >&2
+            fi
+            if [ "$prior" != 0 ]; then exit "$prior"; fi
+            exit "$code"
+          }
+          trap cleanup_guest EXIT
+          for i in $(seq 1 40); do
+            pg="$(ps -o pgid= -p "$ep" | tr -d ' ')" || pg=''
+            if [ "$pg" = "$ep" ]; then owned=1; break; fi
+            sleep .1
+          done
+          test "$owned" = 1
+          timeout 150 adb -s "$serial" wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial"
+          devices="$(timeout 20 adb devices)"
+          test "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')" = "$serial"
+          guest_identity
+          adb -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r' | tee "$proof/native-runtime/api.txt"
+          adb -s "$serial" shell getprop ro.product.cpu.abi | tr -d '\r' | tee "$proof/native-runtime/abi.txt"
+          grep -qx 35 "$proof/native-runtime/api.txt"; grep -qx x86_64 "$proof/native-runtime/abi.txt"
+          adb -s "$serial" shell input keyevent 82
+          sleep 12
+          adb -s "$serial" shell settings put global window_animation_scale 0
+          adb -s "$serial" shell settings put global transition_animation_scale 0
+          adb -s "$serial" shell settings put global animator_duration_scale 0
+          if adb -s "$serial" shell pm path pl.localagent.ai.bob | grep -q '^package:'; then echo 'HOLD unexpected preexisting app'; exit 1; fi
+          adb -s "$serial" install "$build/QA-ONLY.apk"
+          export BOB_DISPOSABLE_HISTORY=1
+          test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial"
+          adb -s "$serial" shell pm clear pl.localagent.ai.bob | grep -q Success
+          adb -s "$serial" logcat -c
+          export PYTHONPATH="$PWD/bob-python:$PWD/qa-work:$PWD/qa-work/unmet-choice075"
+          set +e
+          python3 qa-work/unmet-choice075/android075.py 2>&1 | tee result/ui.txt
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [[ "$rc" = 0 ]]; then
+            grep -q '^PASS actual Android UI unresolved goal choice, draft hold, continue/discard, 3 restarts, 7 turns, zero synthetic GET.' result/ui.txt || rc=1
+            if [[ -f result/unmet-choice075-evidence.txt && -f result/unmet-choice075-trace.txt ]]; then
+              cp result/unmet-choice075-evidence.txt result/native-runtime/unmet-choice075-evidence.txt
+              cp result/unmet-choice075-trace.txt result/native-runtime/unmet-choice075-trace.txt
+            else rc=1; fi
+          fi
+          adb -s "$serial" logcat -d -s AndroidRuntime:E > result/android-runtime.log || true
+          echo "unmet-choice075 ui=$rc" | tee result/status.txt
+          test "$rc" = 0
+          adb -s "$serial" uninstall pl.localagent.ai.bob | grep -q '^Success'
+      - name: Confirm scoped Android guest and scratch cleanup
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          proof="$PWD/result"
+          mkdir -p "$proof/native-runtime"
+          test -n "${RUNNER_TEMP:-}" && test "$RUNNER_TEMP" != / && test -d "$RUNNER_TEMP"
+          for name in unmet-choice075-android-user unmet-choice075-android-avd; do
+            test ! -e "$RUNNER_TEMP/$name" && test ! -L "$RUNNER_TEMP/$name"
+          done
+          if [ -f "$proof/status.txt" ]; then
+            grep -q '^PASS exact own emulator serial emulator-5554 process group .* exited and reaped (wait=0), disposable guest paths absent$' "$proof/native-runtime/cleanup.txt"
+          fi
+          build="$RUNNER_TEMP/unmet-choice075-build"
+          test ! -L "$build"
+          if [ -e "$build" ]; then
+            grep -qx 'unmet-choice075-build-owned' "$proof/native-runtime/build-owner.txt"
+            rm -rf -- "$build"
+          fi
+          test ! -e "$build" && test ! -L "$build"
+          emulog="$RUNNER_TEMP/unmet-choice075-emulator.log"
+          test ! -L "$emulog"
+          if [ -e "$emulog" ]; then
+            grep -qx 'unmet-choice075-guest-scratch-owned' "$proof/native-runtime/guest-scratch-owner.txt"
+            grep -q '^PASS exact own emulator serial emulator-5554 process group .* exited and reaped (wait=0), disposable guest paths absent$' "$proof/native-runtime/cleanup.txt"
+            rm -- "$emulog"
+          fi
+          test ! -e "$emulog" && test ! -L "$emulog"
+          printf 'PASS exact unmet-choice075 disposable build and guest scratch paths absent; owned guest reaped wait=0 required for UI proof.\n' > "$proof/native-runtime/scratch-cleanup.txt"
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result
+  windows:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-unmet-choice075' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Exact source, actual host retrieval and actual Windows Chromium chat continuity
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Force result | Out-Null
+          $proof=(Resolve-Path result).Path
+          $parent='339bcdea8df0b05f48880f9b1d660c3a33e6c71e'
+          $tree='7479a8531894a416da742dc819c427cb611286c2'
+          git rev-parse HEAD | Tee-Object "$proof/source.txt"
+          git rev-parse 'HEAD^' | Tee-Object "$proof/source-parent.txt"
+          $exactRoot="$env:RUNNER_TEMP/bob-unmet-choice075-exact"
+          $browserRoot="$env:RUNNER_TEMP/bob-unmet-choice075-browser"
+          if ((Get-Item -LiteralPath $exactRoot -Force -ErrorAction SilentlyContinue) -or (Get-Item -LiteralPath $browserRoot -Force -ErrorAction SilentlyContinue)) { throw 'reviewed disposable paths must be absent' }
+          New-Item -ItemType Directory -Force "$proof/cleanup" | Out-Null
+          'unmet-choice075-Windows-scratch-owned' | Set-Content -Encoding utf8 "$proof/cleanup/owned-scratch.txt"
+          python -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          @'
+          import hashlib,json,pathlib,re,subprocess,sys
+          repo,source,event,head,expected_parent,expected_tree=sys.argv[1:]
+          def git(*a):return subprocess.check_output(['git','-C',repo,*a],timeout=90)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def need(x,msg):
+           if not x:raise RuntimeError(msg)
+          need(re.fullmatch('[a-f0-9]{40}',expected_parent) and re.fullmatch('[a-f0-9]{40}',expected_tree),'unbound reviewed source-only parent')
+          need(json.loads(pathlib.Path(event).read_text(encoding='utf-8-sig'))['before']==expected_parent,'event parent mismatch')
+          need(git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()==expected_parent and git('rev-parse',expected_parent+'^{tree}').decode().strip()==expected_tree,'activation source-only parent/tree mismatch')
+          need(git('rev-parse','HEAD~2').decode().strip()=='b98621ed7a4008696f5ab4602bcc1284b9463a6d' and git('rev-parse','b98621ed7a4008696f5ab4602bcc1284b9463a6d^{tree}').decode().strip()=='e9c9ab0fe65a625ea7da886ad5f464e144a30879','exact combined 0.75 base source mismatch')
+          def delta(before,after,expected):
+           b=git('diff','--no-renames','--name-status','-z',before,after)
+           need(sha(b)==expected,'exact status/path delta mismatch')
+           x=b.split(b'\0');need(x[-1]==b'' and len(x)%2==1,'malformed delta')
+           rows={x[i+1].decode('utf-8','strict'):x[i].decode('ascii','strict') for i in range(0,len(x)-1,2)}
+           need(len(rows)==(len(x)-1)//2,'duplicate delta path')
+           return rows
+          a=delta('HEAD^','HEAD','0a7dc55a118397ce30c79da0357d52f5f4829f9318b8a64831861fc21cd856d0')
+          need(a=={'.github/workflows/bob-unmet-choice075-QA.yml': 'A', 'qa-work/pracus-unmet-choice075-QA.txt': 'A'},'two activation A only')
+          s=delta('HEAD~2','HEAD^','953a066b18bf5c649fdd561660ade5564fc7a0074c553b5d61b883291f868df1')
+          expected_modified={'bob-android/src/pl/localagent/ai/MainActivity.java': ('3d29935ae6a543f88d947319e41413c508bc193be23bd2d52bafa4bd94ceca86', '6f8c49c9070920233776d17404ffbe96fb8c2eb4a3defc7e6725666d2f7eecfc'), 'bob-android/src/pl/localagent/ai/UnfulfilledGoal073.java': ('c5f1eb0053c12e15371ecfef18d54f16d5a943ce8de933f7267d80472c8d6983', '0004ebe6864e0cb47ff1c383d03afaa76d556a0516df3c05e7aedad56b3d72ee'), 'bob-python/chat_agent.py': ('612da2ee502f8eb1540407dceea3f47a6ca088d8d8f66d4a56b2ccfaf428376d', 'e552bad6a2786ec13f7015f327d44c9a0b9e4632f41e76f1a63f3e241578a6fc'), 'bob-python/gui.py': ('1e0e3ada51cb3d9915d8b7d86acb69141ff604b85a03f79f983e7ba22f6a5cce', '6f64d47a1d027b6c332809e6c5c2c690812827dc8f133005e5f6f9846cf2f8c5'), 'bob-python/unfulfilled_goal073.py': ('396cd91e5496ae448f8392fdb8eaebfbe40f8056ad8d4bd7244fb5f8ee036d35', '141510aa1f4909cac21f21696298c2824d558bf85143b46a3b59526c0e6ddc44')}
+          expected_added=['bob-android/src/pl/localagent/ai/UnmetChoice075.java', 'bob-python/unmet_choice075.py', 'qa-work/unmet-choice075/actual.py', 'qa-work/unmet-choice075/android075.py', 'qa-work/unmet-choice075/cases.json', 'qa-work/unmet-choice075/fixture074.py', 'qa-work/unmet-choice075/inject074.py', 'qa-work/unmet-choice075/locked.json', 'qa-work/unmet-choice075/windows075.py']
+          need(s=={'bob-android/src/pl/localagent/ai/MainActivity.java': 'M', 'bob-android/src/pl/localagent/ai/UnfulfilledGoal073.java': 'M', 'bob-android/src/pl/localagent/ai/UnmetChoice075.java': 'A', 'bob-python/chat_agent.py': 'M', 'bob-python/gui.py': 'M', 'bob-python/unfulfilled_goal073.py': 'M', 'bob-python/unmet_choice075.py': 'A', 'qa-work/unmet-choice075/actual.py': 'A', 'qa-work/unmet-choice075/android075.py': 'A', 'qa-work/unmet-choice075/cases.json': 'A', 'qa-work/unmet-choice075/fixture074.py': 'A', 'qa-work/unmet-choice075/inject074.py': 'A', 'qa-work/unmet-choice075/locked.json': 'A', 'qa-work/unmet-choice075/windows075.py': 'A'},'exact source-only reviewed delta')
+          base=pathlib.Path(source).resolve(strict=True);hashes={}
+          for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+           if not row:continue
+           info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+           need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+           f=base.joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and name not in hashes,'exact regular source file needed')
+           b=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(b)).encode('ascii')+b'\0'+b).hexdigest()==oid,'source blob mismatch: '+name);hashes[name]=sha(b)
+          def manifest(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+          need(len(hashes)==5429 and set(a).issubset(hashes) and set(s).issubset(hashes),'full source count')
+          parent={k:v for k,v in hashes.items() if k not in a}
+          need(len(parent)==5427 and manifest(parent)=='3a6744d4869cfc94ef5bb7720afeb3141b9daee999df315a13e58a9cedb2c0f2','exact source-only parent projection')
+          product={k:v for k,v in parent.items() if k not in ['qa-work/unmet-choice075/actual.py', 'qa-work/unmet-choice075/android075.py', 'qa-work/unmet-choice075/cases.json', 'qa-work/unmet-choice075/fixture074.py', 'qa-work/unmet-choice075/inject074.py', 'qa-work/unmet-choice075/locked.json', 'qa-work/unmet-choice075/windows075.py']}
+          need(len(product)==5420 and manifest(product)=='83310db2e5fb054136e612b0571be318d2f40cdf53180fc3233c714de00c9bb1','exact candidate product projection')
+          weight_suffixes=('.gguf','.safetensors','.litertlm','.onnx','.pt','.pth','.bin')
+          need(not any(k.lower().endswith(weight_suffixes) for k in hashes),'unexpected model weight asset')
+          projected={k:v for k,v in parent.items() if k not in s}
+          for k,(before,after) in expected_modified.items():
+           need(parent[k]==after,'reviewed modified-after SHA mismatch: '+k)
+           original=git('cat-file','blob','HEAD~2:'+k);need(sha(original)==before,'reviewed modified-before SHA mismatch: '+k);projected[k]=before
+          need(len(projected)==5418 and manifest(projected)=='38bbe7b50cf18c5d5a6b5967f2db25563a09006c1541665015a6d23df4ad29b5','restored exact combined 0.75 base projection')
+          print(json.dumps({'status':'PASS_EXACT_SOURCE_PROJECTION','head':head,'parent':expected_parent,'parent_tree':expected_tree,'released_count':len(projected),'released_map_sha256':manifest(projected),'source_only_count':len(parent),'source_only_map_sha256':manifest(parent),'product_count':len(product),'product_map_sha256':manifest(product),'no_weight_files_in_tracked_source':True,'full_count':len(hashes),'full_map_sha256':manifest(hashes),'source_delta_sha256':'953a066b18bf5c649fdd561660ade5564fc7a0074c553b5d61b883291f868df1','activation_delta_sha256':'0a7dc55a118397ce30c79da0357d52f5f4829f9318b8a64831861fc21cd856d0','restored_modified_count':5,'excluded_source_added_count':9,'excluded_activation_added_count':2},sort_keys=True))
+          '@ | python - "$PWD" $exactRoot $env:GITHUB_EVENT_PATH $env:GITHUB_SHA $parent $tree | Tee-Object "$proof/source-proof.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/MainActivity.java").Hash.ToLowerInvariant() -ne '6f8c49c9070920233776d17404ffbe96fb8c2eb4a3defc7e6725666d2f7eecfc') { throw 'source pin mismatch bob-android/src/pl/localagent/ai/MainActivity.java' }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/UnfulfilledGoal073.java").Hash.ToLowerInvariant() -ne '0004ebe6864e0cb47ff1c383d03afaa76d556a0516df3c05e7aedad56b3d72ee') { throw 'source pin mismatch bob-android/src/pl/localagent/ai/UnfulfilledGoal073.java' }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/UnmetChoice075.java").Hash.ToLowerInvariant() -ne '319e90c2ccbd29973a255e8ab9f5142e57896cf908f40cead4c3c085fc3d3d11') { throw 'source pin mismatch bob-android/src/pl/localagent/ai/UnmetChoice075.java' }
+          if ((Get-FileHash "$exactRoot/bob-python/chat_agent.py").Hash.ToLowerInvariant() -ne 'e552bad6a2786ec13f7015f327d44c9a0b9e4632f41e76f1a63f3e241578a6fc') { throw 'source pin mismatch bob-python/chat_agent.py' }
+          if ((Get-FileHash "$exactRoot/bob-python/gui.py").Hash.ToLowerInvariant() -ne '6f64d47a1d027b6c332809e6c5c2c690812827dc8f133005e5f6f9846cf2f8c5') { throw 'source pin mismatch bob-python/gui.py' }
+          if ((Get-FileHash "$exactRoot/bob-python/unfulfilled_goal073.py").Hash.ToLowerInvariant() -ne '141510aa1f4909cac21f21696298c2824d558bf85143b46a3b59526c0e6ddc44') { throw 'source pin mismatch bob-python/unfulfilled_goal073.py' }
+          if ((Get-FileHash "$exactRoot/bob-python/unmet_choice075.py").Hash.ToLowerInvariant() -ne 'fe1ef0f753183ce0e90d7a975bb289ab65d3baef253d034bbafab974774c0d3e') { throw 'source pin mismatch bob-python/unmet_choice075.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/pracus-unmet-choice075-QA.txt").Hash.ToLowerInvariant() -ne 'a9c19f2cd7b53b52670b51b46823c865ae5d3d974a8137af6a42b16790d42b79') { throw 'source pin mismatch qa-work/pracus-unmet-choice075-QA.txt' }
+          if ((Get-FileHash "$exactRoot/qa-work/unmet-choice075/actual.py").Hash.ToLowerInvariant() -ne 'ae65f44347b8c38984d99c560495c70c68b52b3cd62e90f39bad95e3a5970cae') { throw 'source pin mismatch qa-work/unmet-choice075/actual.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/unmet-choice075/android075.py").Hash.ToLowerInvariant() -ne '44d0c5418030040e7cb5fd937ce6ed24ce1340b9cef1298b6bc18f73552b7c26') { throw 'source pin mismatch qa-work/unmet-choice075/android075.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/unmet-choice075/cases.json").Hash.ToLowerInvariant() -ne 'a46cb5f240dfb475c2e95604ff4a59b598ebe2ba1ae7f8569f1adf74b0cc483c') { throw 'source pin mismatch qa-work/unmet-choice075/cases.json' }
+          if ((Get-FileHash "$exactRoot/qa-work/unmet-choice075/fixture074.py").Hash.ToLowerInvariant() -ne '6a523a0c16671d0ec507c88c2796b66d742430ff14d6ba0fdabed4bf1e009bdd') { throw 'source pin mismatch qa-work/unmet-choice075/fixture074.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/unmet-choice075/inject074.py").Hash.ToLowerInvariant() -ne '487fed61fdbfa20ad8f91934545adab731f8cc50943080aa70b2593e2c237488') { throw 'source pin mismatch qa-work/unmet-choice075/inject074.py' }
+          if ((Get-FileHash "$exactRoot/qa-work/unmet-choice075/locked.json").Hash.ToLowerInvariant() -ne '25aab09a1907a967d889ac6c53371612dd4383e6130ded2ea26de61a1acc027d') { throw 'source pin mismatch qa-work/unmet-choice075/locked.json' }
+          if ((Get-FileHash "$exactRoot/qa-work/unmet-choice075/windows075.py").Hash.ToLowerInvariant() -ne 'ac3b64a73effc6362b1f77c6938a87806a2fbdbc56ccb68256deed7bd89760a1') { throw 'source pin mismatch qa-work/unmet-choice075/windows075.py' }
+          Set-Location $exactRoot
+          $env:PYTHONPATH="$exactRoot/bob-python;$exactRoot/qa-work/unmet-choice075"
+          New-Item -ItemType Directory -Force "$proof/host","$proof/browser" | Out-Null
+          $env:BOB_DISPOSABLE_HISTORY='1'
+          python -B qa-work/unmet-choice075/actual.py | Tee-Object "$proof/host/ui.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $rows=Get-Content "$proof/host/ui.txt" -Raw | ConvertFrom-Json
+          if ($rows.Count -ne 8 -or ($rows | Where-Object { -not $_.verified })) { throw 'actual State proof absent' }
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:PLAYWRIGHT_BROWSERS_PATH="$env:RUNNER_TEMP/bob-unmet-choice075-browser"
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B qa-work/unmet-choice075/windows075.py | Tee-Object "$proof/browser/ui.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path "$proof/browser/ui.txt" -SimpleMatch 'PASS actual authenticated Chromium unresolved goal choice, no automatic dispatch, restart and stale owner.')) { throw 'actual browser proof absent' }
+          "unmet-choice075 host=0 chromium=0" | Tee-Object "$proof/status.txt"
+      - name: Confirm exact Windows disposable source and browser scratch cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $proof=Join-Path $PWD 'result/cleanup'
+          New-Item -ItemType Directory -Force $proof | Out-Null
+          if (-not $env:RUNNER_TEMP -or -not (Test-Path -LiteralPath $env:RUNNER_TEMP -PathType Container)) { throw 'runner temp unavailable' }
+          $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+          if ($runner -eq [System.IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+          foreach ($name in @('bob-unmet-choice075-exact','bob-unmet-choice075-browser')) {
+            $path=Join-Path $runner $name
+            $item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+            if ($item) {
+              if (-not (Test-Path -LiteralPath "$proof/owned-scratch.txt" -PathType Leaf) -or (Get-Content -LiteralPath "$proof/owned-scratch.txt" -Raw).Trim() -cne 'unmet-choice075-Windows-scratch-owned') { throw 'no prior fresh path ownership proof; leave path unchanged' }
+              if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'unexpected reparse point' }
+              if (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1) { throw 'unexpected nested reparse point' }
+              Remove-Item -LiteralPath $path -Recurse -Force
+            }
+            if (Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+          }
+          'PASS exact unmet-choice075 Windows materialized source and browser scratch absent.' | Set-Content -Encoding utf8 "$proof/ui-result.log"
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result

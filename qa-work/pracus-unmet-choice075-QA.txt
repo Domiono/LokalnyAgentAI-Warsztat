@@ -1,0 +1,1 @@
+QA-only unresolved-goal choices, exact reviewed source parent; no weights or product activation.
