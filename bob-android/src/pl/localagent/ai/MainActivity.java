@@ -58,6 +58,7 @@ public class MainActivity extends Activity {
     private NativeBrowserReview070 openBrowserReview071(long expectedEpoch)throws Exception{if(busy||appHidden||closed||expectedEpoch!=browserReviewEpoch071.get()||browserPage==null||browserPage.getVisibility()!=View.VISIBLE)throw new IOException();final long epoch=expectedEpoch;return new NativeBrowserReview070(true,BrowserReviewKeys071.explicitOpen(),session->epoch==browserReviewEpoch071.get()&&!appHidden&&!closed,System::currentTimeMillis);}
     private LinearLayout nativeFramePanel070;
     private long nativeFrameEpoch070=0;
+    private DocxAttachmentUi076 docxUi076;
     private Button resumePatchButton;private JSONArray chatHistory=new JSONArray();private final ChatFlow chatFlow=new ChatFlow();
     private String chatLastUrl;private final android.os.Handler chatTimer=new android.os.Handler(android.os.Looper.getMainLooper());
     private volatile boolean appHidden;private volatile boolean criticalMemory;
@@ -169,6 +170,22 @@ public class MainActivity extends Activity {
         ceilingButton071=chatButton("Ta wiadomość: standardowo",v->{if(busy){showChatStatus("Trwa zadanie. Zakres nowej wiadomości wybierz po jego zakończeniu.");return;}nextCeiling071=nextCeiling071==TurnCeiling071.Mode.STANDARD?TurnCeiling071.Mode.LOCAL_ONLY:TurnCeiling071.Mode.STANDARD;drawCeiling071();});
         ceilingButton071.setContentDescription("Dostęp tej wiadomości");composer.addView(ceilingButton071);
         ceilingStatus071=labelCeiling071();composer.addView(ceilingStatus071);
+        docxUi076=new DocxAttachmentUi076(new DocxAttachmentUi076.Host(){
+            public Activity activity(){return MainActivity.this;}
+            public boolean available(){return !closed&&!appHidden&&chatPage!=null&&chatPage.getVisibility()==View.VISIBLE;}
+            public boolean peerClear(){return docxPeerClear076();}
+            public boolean busy(){return busy;}
+            public boolean claim(){if(busy||closed||appHidden||!docxPeerClear076())return false;busy=true;return true;}
+            public void release(){busy=false;}
+            public String project()throws Exception{return hash(tree==null?"docx-no-project":tree.toString());}
+            public String history()throws Exception{return hash(chatHistory.toString());}
+            public String draft(){return chatInput==null?"":chatInput.getText().toString();}
+            public void worker(Runnable run){submitScoped071(run);}
+            public void ui(Runnable run){MainActivity.this.ui(run);}
+            public void status(String text){showChatStatus(text);}
+            public void hideKeyboard(){MainActivity.this.hideKeyboard();}
+        });
+        docxUi076.install(composer);
         LinearLayout inputRow=new LinearLayout(this);inputRow.setOrientation(LinearLayout.HORIZONTAL);inputRow.setGravity(android.view.Gravity.BOTTOM);composer.addView(inputRow);
         final Button quickSetup059=chatButton("⋯",v->showCompactChatOptions());
         quickSetup059.setContentDescription("Projekt i model rozmowy");
@@ -177,6 +194,8 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams setupParams059=new LinearLayout.LayoutParams(dp(46),dp(48));
         setupParams059.rightMargin=dp(6);
         inputRow.addView(quickSetup059,setupParams059);
+        Button docxChoose076=chatButton("+",v->{if(docxUi076!=null)docxUi076.open();});docxChoose076.setContentDescription("Dodaj dokument DOCX");docxChoose076.setTextSize(20);
+        LinearLayout.LayoutParams docxParams076=new LinearLayout.LayoutParams(dp(42),dp(48));docxParams076.rightMargin=dp(6);inputRow.addView(docxChoose076,docxParams076);
         chatInput=new EditText(this);chatInput.setHint("Napisz wiadomość");chatInput.setTextColor(Color.WHITE);chatInput.setHintTextColor(Color.rgb(154,158,165));chatInput.setMinLines(1);chatInput.setMaxLines(4);chatInput.setTextSize(16);chatInput.setGravity(android.view.Gravity.TOP);chatInput.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);chatInput.setPadding(dp(14),dp(12),dp(14),dp(12));chatInput.setBackground(round(Color.rgb(45,46,50),20));inputRow.addView(chatInput,new LinearLayout.LayoutParams(0,-2,1));
         Button send=chatButton("↑",v->chatSend());send.setContentDescription("Wyślij wiadomość");send.setTextSize(23);send.setTextColor(Color.rgb(20,21,24));send.setBackground(round(Color.WHITE,24));LinearLayout.LayoutParams sendParams=new LinearLayout.LayoutParams(dp(48),dp(48));sendParams.leftMargin=dp(8);inputRow.addView(send,sendParams);
         final TextView chatSize059=new TextView(this);
@@ -609,7 +628,7 @@ public class MainActivity extends Activity {
     }
     private boolean methodsExist070(){return new File(getNoBackupFilesDir(),"bob-experience070.sqlite").isFile();}
     private void showNativeMethods070(){
-        if(busy)return;showChat();final String[] state={"disabled"};
+        if(busy)return;retireDocx076();showChat();final String[] state={"disabled"};
         job("Sprawdzam pamięć metod…",()->{
             if(methodsExist070())try(NativeMethod070 m=openMethods070(true)){state[0]=m.status();}
             else if(PilotKeys070.exists(PilotKeys070.BANK))state[0]="unavailable";
@@ -749,7 +768,7 @@ public class MainActivity extends Activity {
         return programEpoch070==epoch&&!busy&&!appHidden&&!closed&&prefs.getBoolean(ProgramReceipt070.ENABLED,false)&&folder!=null&&folder.equals(tree)&&projectGrantValid()&&before.equals(chatHistory.toString());
     }
     private void showProgramPilot070(){
-        if(busy)return;showChat();
+        if(busy)return;retireDocx076();showChat();
         if(!prefs.getBoolean(ProgramReceipt070.ENABLED,false)){
             new AlertDialog.Builder(this).setTitle("Włączyć tworzenie programu (test lokalny)?").setMessage("Jawnie wybrane obliczenia, dokumenty lub rejestry i widoki offline, bez zapisu projektu i instalacji.").setNegativeButton("Nie",null).setPositiveButton("Włącz",(d,w)->{
                 try{boolean retained=false;for(int z=0;z<chatHistory.length();z++){JSONObject row=chatHistory.optJSONObject(z);if(row!=null&&row.has(ProgramReceipt070.KEY))retained=true;}ProgramReceipt070.auth(!prefs.contains(ProgramReceipt070.EVER)&&!retained);if(!prefs.edit().putBoolean(ProgramReceipt070.ENABLED,true).putBoolean(ProgramReceipt070.EVER,true).commit())throw new IOException();showProgramPilot070();}
@@ -885,7 +904,7 @@ public class MainActivity extends Activity {
     }
     private void showNativeFrameSettings070(){
         hideNativeFrame070();
-        if(busy)return;showChat();checkProjectGrant();
+        if(busy)return;retireDocx076();showChat();checkProjectGrant();
         if(!nativeFrameEnabled070()){
             if(!prefs.getBoolean(NativeReadPilot070.ENABLED,false)||tree==null){showChatStatus("Najpierw wybierz projekt i włącz test planu lokalnego.");return;}
             new AlertDialog.Builder(this).setTitle("Włączyć doprecyzowanie rozmowy?")
@@ -948,7 +967,7 @@ public class MainActivity extends Activity {
         });
     }
     private void showGeometryPilot070(){
-        if(busy)return;showChat();
+        if(busy)return;retireDocx076();showChat();
         if(!prefs.getBoolean(GEOMETRY_OPT070,false)){
             new AlertDialog.Builder(this).setTitle("Włączyć lokalny warsztat 3D?")
               .setMessage("Ręczny wybór brył, wymiarów i materiału. Bez modelu tekstowego, internetu i automatycznego zapisu.")
@@ -986,7 +1005,7 @@ public class MainActivity extends Activity {
     }
     private void showNativePilot070(){
         hideNativeFrame070();
-        if(busy)return;showChat();
+        if(busy)return;retireDocx076();showChat();
         if(!prefs.getBoolean(NativeReadPilot070.ENABLED,false)){
             new AlertDialog.Builder(this).setTitle("Włączyć test planu lokalnego?")
                 .setMessage("Tylko odczyt wybranych plików i jawnych warunków. Bez internetu, zapisów w projekcie i automatycznych poleceń modelu.")
@@ -1204,7 +1223,7 @@ public class MainActivity extends Activity {
     private ResearchStop059 publicPilotActive070;
     private void showPublicPilot070(){
         hideNativeFrame070();
-        if(busy)return;checkProjectGrant();showChat();
+        if(busy)return;retireDocx076();checkProjectGrant();showChat();
         new PublicPilotUi070(this,prefs,new PublicPilotUi070.Host(){
             public boolean busy(){return busy;}
             public boolean visible(){return !closed&&!appHidden;}
@@ -1314,9 +1333,9 @@ public class MainActivity extends Activity {
         final File source=materialToolsSource068;
         job("Odtwarzam podgląd mapy…",()->{android.graphics.Bitmap image=MaterialToolsPreview068.decode(source);ui(()->{selectMaterialToolsPreview068(source,image);status.setText("Mapa: "+source.getName());});});
     }
-    private void showTools(){hideKeyboard();if(browserPage!=null){if(browserPage.getVisibility()==View.VISIBLE)resetBrowserReview071();browserPage.setVisibility(View.GONE);}chatPage.setVisibility(View.GONE);suspendChatPreviews065();toolsScroll.setVisibility(View.VISIBLE);resumeMaterialToolsPreview068();}
+    private void showTools(){retireDocx076();hideKeyboard();if(browserPage!=null){if(browserPage.getVisibility()==View.VISIBLE)resetBrowserReview071();browserPage.setVisibility(View.GONE);}chatPage.setVisibility(View.GONE);suspendChatPreviews065();toolsScroll.setVisibility(View.VISIBLE);resumeMaterialToolsPreview068();}
     private void showChat(){hideKeyboard();if(browserPage!=null){if(browserPage.getVisibility()==View.VISIBLE)resetBrowserReview071();browserPage.setVisibility(View.GONE);}toolsScroll.setVisibility(View.GONE);suspendMaterialToolsPreview068();chatPage.setVisibility(View.VISIBLE);resumeChatPreviews065();scrollChatBottom();}
-    private void showBrowser(){hideKeyboard();if(browserPage==null)return;chatPage.setVisibility(View.GONE);suspendChatPreviews065();toolsScroll.setVisibility(View.GONE);suspendMaterialToolsPreview068();browserPage.setVisibility(View.VISIBLE);browserPage.refreshCeiling072();}
+    private void showBrowser(){retireDocx076();hideKeyboard();if(browserPage==null)return;chatPage.setVisibility(View.GONE);suspendChatPreviews065();toolsScroll.setVisibility(View.GONE);suspendMaterialToolsPreview068();browserPage.setVisibility(View.VISIBLE);browserPage.refreshCeiling072();}
     @Override public void onBackPressed(){if(browserPage!=null&&browserPage.getVisibility()==View.VISIBLE){if(!browserPage.goBack())showChat();return;}if(toolsScroll!=null&&toolsScroll.getVisibility()==View.VISIBLE)showChat();else super.onBackPressed();}
     private void refreshChatActions(){
         if(chatActions==null)return;boolean remote=ghPlan!=null,local=proposal!=null||groupProposal!=null,running=chatFlow.hasRun();
@@ -1491,8 +1510,10 @@ public class MainActivity extends Activity {
         chatTimer.removeCallbacks(chatTick);
         chatTimer.postDelayed(chatTick,returning?0:30000);
     }
+    @Override protected void onResume(){super.onResume();if(docxUi076!=null)docxUi076.resume();}
+    @Override protected void onPause(){if(docxUi076!=null)docxUi076.pause();super.onPause();}
     @Override protected void onStop(){
-        super.onStop();nativeReadForeground071.revoke();setupForeground072.incrementAndGet();resetBrowserReview071();programEpoch070++;appHidden=true;hiddenSince=idleNow065();if(publicPilotActive070!=null)publicPilotActive070.request();cancelHiddenSetup072();
+        super.onStop();if(docxUi076!=null)docxUi076.stop();nativeReadForeground071.revoke();setupForeground072.incrementAndGet();resetBrowserReview071();programEpoch070++;appHidden=true;hiddenSince=idleNow065();if(publicPilotActive070!=null)publicPilotActive070.request();cancelHiddenSetup072();
         if(geometryPilot070!=null)geometryPilot070.stop();
         chatTimer.removeCallbacks(chatTick);
         suspendChatPreviews065();suspendMaterialToolsPreview068();scheduleIdleRelease065();
@@ -1539,7 +1560,7 @@ public class MainActivity extends Activity {
             });
         }else if(delay>0){scheduleIdleRelease065();}
     }
-    @Override protected void onDestroy(){if(geometryPilot070!=null)geometryPilot070.cancel();chatPreviews.clear();suspendMaterialToolsPreview068();closed=true;chatTimer.removeCallbacks(idleRelease);chatTimer.removeCallbacks(chatTick);stopEngine();worker.shutdownNow();if(browserPage!=null)browserPage.close();super.onDestroy();}
+    @Override protected void onDestroy(){if(docxUi076!=null){docxUi076.close();docxUi076=null;}if(geometryPilot070!=null)geometryPilot070.cancel();chatPreviews.clear();suspendMaterialToolsPreview068();closed=true;chatTimer.removeCallbacks(idleRelease);chatTimer.removeCallbacks(chatTick);stopEngine();worker.shutdownNow();if(browserPage!=null)browserPage.close();super.onDestroy();}
     private long profileBytes(ModelProfiles p){File f=new File(getFilesDir(),p.filename);return f.isFile()?f.length():-1;}
     private long availableRam(){
         android.app.ActivityManager am=(android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE);
@@ -1652,6 +1673,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==DocxPickerBroker076.HOST_REQUEST){if(docxUi076!=null)docxUi076.result(result,data);return;}
         if(GeometryPilotAndroid070.exportRequest(request)){if(geometryPilot070!=null)geometryPilot070.onResult(request,result,data);return;}
         if(request==BrowserPanel.VISUAL_REQUEST){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&browserPage!=null){showBrowser();browserPage.openFromVisual(data.getData().toString());}return;}
         if(request==SketchGlb060.EXPORT){
@@ -2306,7 +2328,7 @@ public class MainActivity extends Activity {
         }
     }
     private void chooseProjectFolder(){
-        if(busy)return;methodEpoch070.incrementAndGet();
+        if(busy)return;retireDocx076();methodEpoch070.incrementAndGet();
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(i,PICK_TREE);
     }
     private Uri rootDoc(){if(tree==null)throw new IllegalStateException("Wybierz folder projektu.");return DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree));}
@@ -3055,6 +3077,13 @@ public class MainActivity extends Activity {
     }
     private UnmetChoice075.Offer unmetOffer075;
     private long unmetRenderEpoch075=0;
+    private void retireDocx076(){if(docxUi076!=null)docxUi076.retire();}
+    private boolean docxPeerClear076(){
+        return !closed&&(tree==null||projectGrantValid())&&ghPlan==null&&proposal==null&&groupProposal==null&&!chatFlow.hasRun()
+            &&!AndroidReadState070.retained(prefs)&&!PublicUiScope070.retained(prefs)
+            &&(geometryPilot070==null||!geometryPilot070.pending())
+            &&(nativeFramePanel070==null||nativeFramePanel070.getVisibility()!=View.VISIBLE);
+    }
     private boolean unmetPeerClear075(){
         return !busy&&!closed&&!appHidden&&chatPage!=null&&chatPage.getVisibility()==View.VISIBLE
             &&(tree==null||projectGrantValid())&&ghPlan==null&&proposal==null&&groupProposal==null&&!chatFlow.hasRun()
@@ -3097,7 +3126,7 @@ public class MainActivity extends Activity {
             chatHistory=next;unmetOffer075=null;renderChat();showChatStatus("continue".equals(action)?UnfulfilledGoal073.SELECTED_NOTICE:UnfulfilledGoal073.DISCARDED_NOTICE);
         }catch(Exception e){unmetOffer075=null;renderChat();showChatStatus(UnmetChoice075.HOLD);}
     }
-    private void renderChat(){unmetOffer075=null;unmetRenderEpoch075++;renderedHistory065=null;if(starterPanel!=null){starterPanel.setVisibility(View.GONE);starterPanel.removeAllViews();}if(chatPanel==null)return;if(!chatPreviewVisible065()||previewMemoryLow065())chatPreviews.clear();else chatPreviews.releaseViews();chatPanel.removeAllViews();int start=Math.max(0,chatHistory.length()-24);
+    private void renderChat(){if(docxUi076!=null)docxUi076.historyChanged();unmetOffer075=null;unmetRenderEpoch075++;renderedHistory065=null;if(starterPanel!=null){starterPanel.setVisibility(View.GONE);starterPanel.removeAllViews();}if(chatPanel==null)return;if(!chatPreviewVisible065()||previewMemoryLow065())chatPreviews.clear();else chatPreviews.releaseViews();chatPanel.removeAllViews();int start=Math.max(0,chatHistory.length()-24);
         if(chatHistory.length()==0){TextView welcome=new TextView(this);welcome.setText("Cześć! W czym mogę pomóc?");welcome.setTextColor(Color.WHITE);welcome.setTextSize(24);welcome.setGravity(android.view.Gravity.CENTER);welcome.setPadding(dp(12),dp(28),dp(12),dp(28));chatPanel.addView(welcome);}
         int previewFloor = chatHistory.length(), previewCount = 0;
         for (int z=chatHistory.length()-1; z>=start && previewCount<PreviewBudget059.MAX_OPEN; --z) {
@@ -4426,6 +4455,7 @@ public class MainActivity extends Activity {
     }
     private void chatSend(){try(TurnCeiling071.Scope ignored=TurnCeiling071.enter(nextCeiling071)){chatSendScoped071();}}
     private void chatSendScoped071(){if(busy){if(pilotStop070!=null){String next=chatInput.getText().toString().trim();try{ChatProtocol.validateText(next);if(nativeFrameEnabled070()&&GoalFlow068.validText(next)&&ConversationFailure070.unresolvedReference(next)){showChatStatus("Trwa odczyt. Pytanie czeka w polu rozmowy; poczekaj lub użyj przycisku Przerwij odczyt.");return;}if(!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");pilotNext070=next;pilotNextCeiling071=TurnCeiling071.current();pilotStop070.set(true);showChatStatus("Wstrzymuję plan i przejdę do nowej wiadomości.");}catch(Exception e){showChatStatus(e.getMessage());}return;}showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}
+        retireDocx076();
         String recoveryBoundary070=ConversationFailure070.boundary(chatHistory);
         final boolean frameEnabled070=nativeFrameEnabled070();
         if(frameEnabled070&&"orphan".equals(recoveryBoundary070)&&runOrphanRecovery070(text))return;
