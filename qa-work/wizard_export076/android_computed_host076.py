@@ -201,6 +201,8 @@ def mark(label):assert at(PKG,label,contains=True) is not None
 def new_field(empty,state,label):assert label not in state;empty[label]=label;state[label]=label
 def edit(label,value,empty,state):enter(PKG,label,value,empty,state)
 from picker_scope import inspect as inspect_picker,PKGS,ROOTS
+DEVICE_LABEL=adb('shell','getprop','ro.product.model').decode('utf-8','strict').strip()
+assert re.fullmatch(r'[A-Za-z0-9._ -]{1,80}',DEVICE_LABEL)
 def open_short(spec):
  goal,title=spec['request'],spec['title']
  choose_program_modal('Nowy program rejestru')
@@ -226,12 +228,12 @@ def open_short(spec):
  if comp:mark('Kwadrat = (Pomiar * Pomiar)')
  return goal
 def file_names(directory):
- assert directory in ('/sdcard/Download','/sdcard/Documents')
+ assert directory in ('/sdcard/Download','/sdcard/Documents',DATA)
  raw=adb('shell','find',directory,'-maxdepth','1','-type','f','-print').decode('utf-8','strict').splitlines()
  assert all(x.startswith(directory+'/') and re.fullmatch(r'[A-Za-z0-9._ -]+',x[len(directory)+1:]) for x in raw), 'unexpected owned directory filename'
  assert len(raw)==len(set(raw));return set(raw)
 def exact_bytes(path):
- assert any(path.startswith(x+'/') and re.fullmatch(r'[A-Za-z0-9._ -]+',path[len(x)+1:]) for x in ('/sdcard/Download','/sdcard/Documents'))
+ assert any(path.startswith(x+'/') and re.fullmatch(r'[A-Za-z0-9._ -]+',path[len(x)+1:]) for x in ('/sdcard/Download','/sdcard/Documents',DATA))
  n=int(adb('shell','stat','-c','%s',path).strip());assert 0<n<=65536
  b=adb('exec-out','cat',path);assert len(b)==n;return b
 def provision_markers(arm):
@@ -256,7 +258,7 @@ def provision_markers(arm):
 def scope_now(marker,required=True):
  owner=foreground_owner();rr=root()
  if owner not in PKGS:return None
- scope=inspect_picker(ET.tostring(rr,encoding='utf-8'),owner,marker)
+ scope=inspect_picker(ET.tostring(rr,encoding='utf-8'),owner,marker,device=DEVICE_LABEL)
  if scope is None or required and not scope.marker_verified:return None
  return scope
 def wait_scope(marker):
@@ -268,14 +270,25 @@ def wait_scope(marker):
  (proof/'picker-last.xml').write_bytes(ET.tostring(root(),encoding='utf-8'))
  raise AssertionError('No unique visible owned root marker and filename/save control; no effect')
 def check_state(state):
+ allowed={'/sdcard/Download','/sdcard/Documents','/sdcard/Documents/BobQA'}
+ assert set(state)==allowed
  for directory,files in state.items():
+  assert adb('shell','readlink','-f',directory).decode().strip()=='/storage/emulated/0/'+directory[len('/sdcard/'):]
   assert file_names(directory)==set(files)
-  for path,raw in files.items():assert exact_bytes(path)==raw
-def edit_picker(marker,initial,name):
+  for path,raw in files.items():
+   assert exact_bytes(path)==raw,'owned directory file bytes changed'
+def check_selected(scope,marker,state):
+ directory='/sdcard/'+scope.public_dir;assert directory in state and scope.marker_verified
+ expected_marker='original.txt' if scope.root=='BobQA' else marker
+ assert directory+'/'+expected_marker in state[directory]
+ check_state(state)
+ assert exact_bytes(directory+'/'+expected_marker)==state[directory][directory+'/'+expected_marker]
+ return directory
+def edit_picker(marker,initial,name,state):
  assert re.fullmatch(r'Bob-wizard-export076-(legacy|computed)-[12]\.zip',name)
  def same(require_marker=False,want=None,focus=False):
   rr=root();owner=foreground_owner()
-  scope=inspect_picker(ET.tostring(rr,encoding='utf-8'),owner,marker,typing=focus)
+  scope=inspect_picker(ET.tostring(rr,encoding='utf-8'),owner,marker,typing=focus,device=DEVICE_LABEL)
   if scope is None or (scope.owner,scope.root,scope.public_dir)!=(initial.owner,initial.root,initial.public_dir) or require_marker and not scope.marker_verified:return None
   nodes=[n for n in rr.iter('node') if n.get('package')==owner and n.get('class')=='android.widget.EditText' and n.get('resource-id')=='android:id/title' and visible(n) and n.get('enabled')=='true']
   if len(nodes)!=1 or tuple(bounds(nodes[0]))!=scope.edit or focus and nodes[0].get('focused')!='true' or want is not None and nodes[0].get('text')!=want:return None
@@ -290,7 +303,8 @@ def edit_picker(marker,initial,name):
  if 'mInputShown=true' in ime:
   assert same(want=name,focus=True) is not None;adb('shell','input','keyevent','4');time.sleep(.35)
  ready=same(require_marker=True,want=name);assert ready is not None
- rr=root();owner=foreground_owner();scope=inspect_picker(ET.tostring(rr,encoding='utf-8'),owner,marker)
+ check_selected(ready[0],marker,state)
+ rr=root();owner=foreground_owner();scope=inspect_picker(ET.tostring(rr,encoding='utf-8'),owner,marker,device=DEVICE_LABEL)
  saves=[n for n in rr.iter('node') if n.get('package')==owner and n.get('resource-id')=='android:id/button1' and n.get('class')=='android.widget.Button' and n.get('enabled')=='true' and visible(n)]
  assert scope==ready[0] and len(saves)==1 and tuple(bounds(saves[0]))==scope.save
  (proof/'picker-last.xml').write_bytes(ET.tostring(rr,encoding='utf-8'));tap(saves[0]);return scope
@@ -299,9 +313,8 @@ def export(name,row,marker,state):
  assert len([r for r in h if r.get('archive')==row.get('archive') and r.get('anchor')==row.get('anchor')])==1
  assert all(not any(x.endswith('/'+name) for x in files) for files in state.values())
  tap(at(PKG,'Zapisz źródła programu offline (ZIP)','android.widget.Button'));scope=wait_scope(marker)
- directory='/sdcard/'+scope.public_dir;assert directory in state and marker in [x.rsplit('/',1)[1] for x in state[directory]]
- assert exact_bytes(directory+'/'+marker)==state[directory][directory+'/'+marker]
- selected=edit_picker(marker,scope,name);assert selected.public_dir==scope.public_dir
+ directory=check_selected(scope,marker,state)
+ selected=edit_picker(marker,scope,name,state);assert selected.public_dir==scope.public_dir
  end=time.monotonic()+45;new=None
  while time.monotonic()<end:
   observed=file_names(directory);delta=observed-set(state[directory])
@@ -322,6 +335,7 @@ def cancel_export(marker,state,h):
  check_state(state);tap(at(PKG,'Zapisz źródła programu offline (ZIP)','android.widget.Button'));scope=wait_scope(marker)
  assert scope.owner==foreground_owner() and scope_now(marker)==scope
  ime=adb('shell','dumpsys','input_method').decode(errors='replace');assert 'mInputShown=true' not in ime
+ check_selected(scope,marker,state);assert scope_now(marker)==scope and foreground_owner()==scope.owner
  adb('shell','input','keyevent','4')
  wait(lambda rr:True if foreground_owner()==PKG else None)
  mark('Anulowano wybór miejsca zapisu. Nie potwierdzono nowego zapisu.')
@@ -331,7 +345,11 @@ def run():
  assert sys.argv[1:] in (['--legacy'],['--computed'])
  arm=sys.argv[1][2:];spec=next(x for x in json.loads((Path(__file__).parent/'native_spec076.json').read_text(encoding='utf-8')) if x['mode']==arm)
  marker,state=provision_markers(arm)
- adb('shell','mkdir','-p',DATA);f=OUT/'original.txt';f.write_bytes(b'untouched');adb('push',str(f),DATA+'/original.txt')
+ adb('shell','mkdir','-p',DATA);assert adb('shell','readlink','-f',DATA).decode().strip()=='/storage/emulated/0/Documents/BobQA'
+ assert file_names(DATA)==set(),'unexpected preexisting synthetic project files'
+ f=OUT/'original.txt';f.write_bytes(b'untouched');adb('push',str(f),DATA+'/original.txt')
+ assert file_names(DATA)=={DATA+'/original.txt'} and exact_bytes(DATA+'/original.txt')==b'untouched'
+ state[DATA]={DATA+'/original.txt':b'untouched'}
  adb('shell','am','start','-W','-n',ACT);time.sleep(5)
  tap(at(PKG,'Projekt:',contains=True))
  tap(wait(lambda rr:next((n for n in rr.iter('node') if 'documentsui' in n.get('package','') and 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None)))
