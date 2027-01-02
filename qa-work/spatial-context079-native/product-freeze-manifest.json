@@ -1,0 +1,78 @@
+{
+  "README.md": {
+    "bytes": 4364,
+    "sha256": "90637e293f9ca56f150345ca86c58e8110ab7adba02cc87040c6181895d00b64"
+  },
+  "TestSpatialContext079.java": {
+    "bytes": 2801,
+    "sha256": "0d62c25251b43bf4ebc7662e82f9700384e4e720db6a7690a1120dd79ee06093"
+  },
+  "copy-map.json": {
+    "bytes": 2160,
+    "sha256": "98e348523a63507d5d971f954a1a5f3d7478390548928902f1bd4377c9c11faa"
+  },
+  "exact-delta.patch": {
+    "bytes": 20108,
+    "sha256": "9f651df3a364db7e4e0b488d75cdc3fba559f2a3712c174ea159dbae338b2c22"
+  },
+  "gui-proof.json": {
+    "bytes": 138,
+    "sha256": "56c28c0f8f9fcf40933613fae41b49769ec4d0c8669171a8ba190f46b3f9ac50"
+  },
+  "gui_test.cjs": {
+    "bytes": 1869,
+    "sha256": "c233fa7e262a5e50200a25dd6c7a6e54ffef96cfcd60eefecb498822d1dafa4c"
+  },
+  "jvm-proof.json": {
+    "bytes": 437,
+    "sha256": "b1f0ad31f053c6e821602d892d0d86e0d11fc0bb1ccd0f59519284cad9f7e097"
+  },
+  "overlay/bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java": {
+    "bytes": 14007,
+    "sha256": "c45194a8800c565120e1420b0ceaeb01b26aeec4f07c9fd549b10bd66254c54a"
+  },
+  "overlay/bob-android/src/pl/localagent/ai/MainActivity.java": {
+    "bytes": 1127611,
+    "sha256": "1377a361f98b7e3cde96705213b573a1f2722cc78299cc200b61f030d577186f"
+  },
+  "overlay/bob-android/src/pl/localagent/ai/SpatialAssemblyVisual075.java": {
+    "bytes": 13737,
+    "sha256": "05327b0d12f976d31a6d5b224c2a0ca205d670e23e23cef165ecbf1d1c09ba77"
+  },
+  "overlay/bob-android/src/pl/localagent/ai/SpatialContext079.java": {
+    "bytes": 1123,
+    "sha256": "8cca9b5b34c403c76c41cc72b3fcc7e9b425554a30d67834b5ee226753bd0884"
+  },
+  "overlay/bob-python/geometry_gui070.py": {
+    "bytes": 8837,
+    "sha256": "6afac4aa21f71848b73fc9b3a06f2a7ccfaa776bd88abe7e9b69a36efb7bad50"
+  },
+  "overlay/bob-python/gui.py": {
+    "bytes": 216922,
+    "sha256": "fd76ed911c8cd682a588c492acd8d60f2940fe4415231add1fa30f2f72380f5f"
+  },
+  "projected-map.json": {
+    "bytes": 615216,
+    "sha256": "30bd8067dd4cea30d1047ceb3e1fc13d50ce95d912ccb99d4720ff8b79e1255d"
+  },
+  "sdk-compile.log": {
+    "bytes": 307,
+    "sha256": "0e28f26a1dd1837e7fb33bca5b78d04e97a969093fac6a1caeecf4b7bb32480f"
+  },
+  "sdk-sources.txt": {
+    "bytes": 75062,
+    "sha256": "abb18ca5578ab8ee4af92331af9afb3dd681301e855a366224e7f259a60aea9b"
+  },
+  "state-baseline.json": {
+    "bytes": 314,
+    "sha256": "e84f03a97b0564d95046e2ad09506212461c676a274469716b0ea82e1d468eb8"
+  },
+  "state-candidate.json": {
+    "bytes": 657,
+    "sha256": "627f119745110bfdb55015c269db5a87ca755fefd892b81f3e17dde41c49c1b9"
+  },
+  "state_test.py": {
+    "bytes": 4920,
+    "sha256": "70b3180e00e6ee05f6ca4ec9c221384289ba54758fe3d20ed3fad45e504e877a"
+  }
+}

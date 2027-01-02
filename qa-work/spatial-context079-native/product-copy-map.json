@@ -1,0 +1,56 @@
+[
+  {
+    "after_sha256": "c45194a8800c565120e1420b0ceaeb01b26aeec4f07c9fd549b10bd66254c54a",
+    "before_sha256": "5ecee7c402960233785f322b65718f4d5bd3dbf667d76f6ba5601e01c5ab2c93",
+    "bytes": 14007,
+    "git_blob_sha": "d7dc57971f5567921c9add354d32ef211afb84e5",
+    "mode": "100644",
+    "path": "bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java",
+    "type": "M"
+  },
+  {
+    "after_sha256": "1377a361f98b7e3cde96705213b573a1f2722cc78299cc200b61f030d577186f",
+    "before_sha256": "a86d44e2da5f7b035b8fe7fb9225030f9de588db7cfffb294fcdd534ed8227c6",
+    "bytes": 1127611,
+    "git_blob_sha": "55311b621b405b85e6897d0b9b0534b169efdab8",
+    "mode": "100644",
+    "path": "bob-android/src/pl/localagent/ai/MainActivity.java",
+    "type": "M"
+  },
+  {
+    "after_sha256": "05327b0d12f976d31a6d5b224c2a0ca205d670e23e23cef165ecbf1d1c09ba77",
+    "before_sha256": "65b0b4acd29cf857c31b8f3d044bdc96668c724ecd1b7f7c264d3975ef861440",
+    "bytes": 13737,
+    "git_blob_sha": "406d9c6b0e399e819a57e7758eacb05ef7d2f47e",
+    "mode": "100644",
+    "path": "bob-android/src/pl/localagent/ai/SpatialAssemblyVisual075.java",
+    "type": "M"
+  },
+  {
+    "after_sha256": "8cca9b5b34c403c76c41cc72b3fcc7e9b425554a30d67834b5ee226753bd0884",
+    "before_sha256": null,
+    "bytes": 1123,
+    "git_blob_sha": "d74cab32fc26b31a9dfb9e4d318d57627ee72788",
+    "mode": "100644",
+    "path": "bob-android/src/pl/localagent/ai/SpatialContext079.java",
+    "type": "A"
+  },
+  {
+    "after_sha256": "6afac4aa21f71848b73fc9b3a06f2a7ccfaa776bd88abe7e9b69a36efb7bad50",
+    "before_sha256": "d7a78ea91bff0f7dee868ae067340658f06d2007201afacb11b56f4e9d09dab7",
+    "bytes": 8837,
+    "git_blob_sha": "ebe161df4d9fd9d577c880e6aaeecb3d253cbe9d",
+    "mode": "100644",
+    "path": "bob-python/geometry_gui070.py",
+    "type": "M"
+  },
+  {
+    "after_sha256": "fd76ed911c8cd682a588c492acd8d60f2940fe4415231add1fa30f2f72380f5f",
+    "before_sha256": "e967ee0e44354f7a462a5d1d446a0b36cc10ca556a1090d3c5a33f753bc24fd2",
+    "bytes": 216922,
+    "git_blob_sha": "c04aa64d7e35d3dd3d4bd6aca8473e277b5e454f",
+    "mode": "100644",
+    "path": "bob-python/gui.py",
+    "type": "M"
+  }
+]
