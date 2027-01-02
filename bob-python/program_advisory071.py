@@ -35,7 +35,9 @@ def validate(raw,profile,objective,operations):
     if advice.objective(objective)!=objective:raise ValueError('Niepotwierdzony cel.')
     v=json.loads(raw,object_pairs_hook=_pairs,parse_constant=lambda _:(_ for _ in ()).throw(ValueError('number')))
     if type(v)is not dict or set(v)!={'graph','evidence'} or type(v['graph']) is not dict or v['graph'].get('platform')!=PROFILES[profile]['platform']:raise ValueError('Niepotwierdzony profil planu.')
-    graph=v['graph'];backend.compile_goal(graph);advice.preview(graph)
+    graph=v['graph']
+    if 'computed' in graph:raise ValueError('Pola wyliczane wymagają jawnego formularza użytkownika.')
+    backend.compile_goal(graph);advice.preview(graph)
     if tuple(sorted({n['op'] for n in graph['nodes'] if n['op']!='file'}))!=selected:raise ValueError('Plan nie odpowiada wybranym działaniom.')
     expected=refs(graph);seen={};ev=v['evidence']
     if type(ev)is not list or len(ev)!=len(expected):raise ValueError('Brak kompletnych odniesień do celu.')

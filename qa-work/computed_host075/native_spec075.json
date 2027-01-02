@@ -1,0 +1,149 @@
+[
+  {
+    "form": {
+      "fields": [
+        {
+          "label": "Oplata",
+          "type": "liczba"
+        }
+      ],
+      "operations": [
+        {
+          "field": "f1",
+          "input": "records",
+          "op": "sum"
+        }
+      ],
+      "outputs": [
+        {
+          "export": "txt",
+          "label": "Lacznie",
+          "ref": "r1"
+        }
+      ],
+      "parameters": [],
+      "profile": "collection",
+      "title": "Rejestr oplat"
+    },
+    "goal": {
+      "fields": [
+        {
+          "id": "f1",
+          "label": "Oplata",
+          "type": "liczba"
+        }
+      ],
+      "network": "none",
+      "nodes": [
+        {
+          "field": "f1",
+          "id": "r1",
+          "input": "records",
+          "op": "sum"
+        }
+      ],
+      "outputs": [
+        {
+          "export": "txt",
+          "label": "Lacznie",
+          "ref": "r1"
+        }
+      ],
+      "parameters": [],
+      "platform": "android_records",
+      "title": "Rejestr oplat"
+    },
+    "mode": "legacy"
+  },
+  {
+    "form": {
+      "computed": [
+        {
+          "label": "Koszt",
+          "tokens": [
+            {
+              "kind": "field",
+              "value": "f1"
+            },
+            {
+              "kind": "operator",
+              "value": "*"
+            },
+            {
+              "kind": "field",
+              "value": "f2"
+            }
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "label": "Metry",
+          "type": "liczba"
+        },
+        {
+          "label": "Stawka",
+          "type": "liczba"
+        }
+      ],
+      "operations": [
+        {
+          "field": "c1",
+          "input": "records",
+          "op": "sum"
+        }
+      ],
+      "outputs": [
+        {
+          "export": "txt",
+          "label": "Lacznie",
+          "ref": "r1"
+        }
+      ],
+      "parameters": [],
+      "profile": "collection",
+      "title": "Karta kosztow"
+    },
+    "goal": {
+      "computed": [
+        {
+          "formula": "f1 * f2",
+          "id": "c1",
+          "label": "Koszt"
+        }
+      ],
+      "fields": [
+        {
+          "id": "f1",
+          "label": "Metry",
+          "type": "liczba"
+        },
+        {
+          "id": "f2",
+          "label": "Stawka",
+          "type": "liczba"
+        }
+      ],
+      "network": "none",
+      "nodes": [
+        {
+          "field": "c1",
+          "id": "r1",
+          "input": "records",
+          "op": "sum"
+        }
+      ],
+      "outputs": [
+        {
+          "export": "txt",
+          "label": "Lacznie",
+          "ref": "r1"
+        }
+      ],
+      "parameters": [],
+      "platform": "android_records",
+      "title": "Karta kosztow"
+    },
+    "mode": "computed"
+  }
+]

@@ -17,7 +17,7 @@ def build_archive(raw):
  return built
 def inspect_built(built,expected_source,tc=None):
  return inspect_fixed_built(built,expected_source,tc,source_goal,package_for,KIND,STEM,"pl.localagent.ai.DocumentFlowActivity")
-def inspect_fixed_built(built,expected_source,tc,source_check,package_check,kind,stem,activity):
+def inspect_fixed_built(built,expected_source,tc,source_check,package_check,kind,stem,activity,*,asset_check=None):
  # Independent signed/badging verification uses locally configured trusted
  # tools only; metadata from a ZIP alone is not considered cryptographic proof.
  try:
@@ -36,7 +36,7 @@ def inspect_fixed_built(built,expected_source,tc,source_check,package_check,kind
   if type(proof['java_version'])is not str or not 1<=len(proof['java_version'])<=200 or type(proof['certificate_sha'])is not str or not re.fullmatch('[a-fA-F0-9]{64}',proof['certificate_sha']):return None
   with zipfile.ZipFile(io.BytesIO(apk)) as app:
    if len(set(app.namelist()))!=len(app.namelist()) or not {'AndroidManifest.xml','classes.dex','assets/goal.json'}.issubset(app.namelist()):return None
-   if app.getinfo('assets/goal.json').file_size>8192 or app.read('assets/goal.json')!=g.canonical(goal):return None
+   if app.getinfo('assets/goal.json').file_size>8192 or app.read('assets/goal.json')!=(g.canonical(goal) if asset_check is None else asset_check(goal)):return None
    if any(n.endswith('.jar') or n.endswith('.java') or n.startswith('lib/') for n in app.namelist()):return None
   with tempfile.TemporaryDirectory(prefix='bob-document-check-') as td:
    path=Path(td)/'app.apk';path.write_bytes(apk)
