@@ -1,0 +1,1 @@
+074 Android-only validator correction; identical product and QA source; no deploy.
