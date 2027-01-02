@@ -1,0 +1,102 @@
+{
+  "commit": "7b923e60af99239b876f33c192b736623ab573cf",
+  "source_only": true,
+  "api_source": [
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/blob/7b923e60af99239b876f33c192b736623ab573cf/tools/server/server.cpp",
+      "raw_connector_sha256": "8dcd6b7d8f4242f59699d924f3351903571f81b379893736caba1bad960ed3ef",
+      "raw_connector_bytes": 42288,
+      "line_ranges": "198-234",
+      "source_fact": "Exact GET /health, /props and POST /v1/chat/completions, /input_tokens routes"
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/blob/7b923e60af99239b876f33c192b736623ab573cf/tools/server/server-http.cpp",
+      "raw_connector_sha256": "7f3bff91d13a629d25e95fa7f7cbad11fc3de736a0988855525828dd36ab9e26",
+      "raw_connector_bytes": 45306,
+      "line_ranges": "394-415",
+      "source_fact": "Loading middleware exact 503 error schema"
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/blob/7b923e60af99239b876f33c192b736623ab573cf/tools/server/server-context.cpp",
+      "raw_connector_sha256": "c8d80b62f4f61a1eaa1cd9c5d9a7316e77f9f92ec1decbbe687e23d2b9bf1d16",
+      "raw_connector_bytes": 312056,
+      "line_ranges": "5239-5259,5350-5368,5690-5741,5771-5781,5921-5931,6047-6069,7280-7314,2436-2455,4127-4144,4322-4327,5128-5139",
+      "source_fact": "Props fields, model metadata, health, same token counting and completion prompt, actual usage and cache counters"
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/blob/7b923e60af99239b876f33c192b736623ab573cf/tools/server/server-task.cpp",
+      "raw_connector_sha256": "f61009b9467411b50b850a7d8562697dae09d08472deb1f72dac28e4a2f84fbb",
+      "raw_connector_bytes": 66217,
+      "line_ranges": "30-85,366-372,415-460",
+      "source_fact": "Default task params, usage and completion schema including optional timings"
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/blob/7b923e60af99239b876f33c192b736623ab573cf/tools/server/server-common.cpp",
+      "raw_connector_sha256": "7e8fdb9c7e30eed0087b7f75c766756e6c3d9976317b09bcf112311ad79e5f39",
+      "raw_connector_bytes": 89556,
+      "line_ranges": "148-168,1130-1155,1656-1682,1715-1762,2449-2462",
+      "source_fact": "Timing counters, identical text tokenization, reasoning settings and request passthrough, model alias"
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/blob/7b923e60af99239b876f33c192b736623ab573cf/tools/server/server-common.h",
+      "raw_connector_sha256": "513ca5b2b6f784d0cba49380099ed0034b20ef4c065dc22661057ff9d9281d60",
+      "raw_connector_bytes": 33167,
+      "line_ranges": "439-523",
+      "source_fact": "Stats fields and is_set predicate"
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/blob/7b923e60af99239b876f33c192b736623ab573cf/tools/server/server-schema.cpp",
+      "raw_connector_sha256": "a142e3ee190802f8afccf020185d8126a2c1c349fed4edd208e2618a9eb00c99",
+      "raw_connector_bytes": 33603,
+      "line_ranges": "33-50,118-126,179-182,216-220,494-501",
+      "source_fact": "Cache/output/seed/temp, source-supported explicit speculative.type none override, default base params"
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/blob/7b923e60af99239b876f33c192b736623ab573cf/common/chat.cpp",
+      "raw_connector_sha256": "298d719cc904144b3b3fc26836c451a72174000e28a3adbcaf28df7b3440b1f3",
+      "raw_connector_bytes": 96017,
+      "line_ranges": "158-240,2235-2244",
+      "source_fact": "Content string/parts and optional reasoning or tool calls, chat capabilities"
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/blob/7b923e60af99239b876f33c192b736623ab573cf/common/chat.h",
+      "raw_connector_sha256": "03ed13cee4fe7e69fd6e4a8c878ab9ebc8a4b2e7a4957084d8974a9e29a3d531",
+      "raw_connector_bytes": 23635,
+      "line_ranges": "90-101",
+      "source_fact": "Chat message JSON serialization"
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/blob/7b923e60af99239b876f33c192b736623ab573cf/common/common.h",
+      "raw_connector_sha256": "28fb4594c67cb0226e80a0bb86cd9bd228151bac285c6648e8fa71a5493f6cce",
+      "raw_connector_bytes": 61867,
+      "line_ranges": "399-406,710-718",
+      "source_fact": "Spec default none; endpoint UI default flags"
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/blob/7b923e60af99239b876f33c192b736623ab573cf/common/speculative.cpp",
+      "raw_connector_sha256": "65913dabd7c0b16e917f1d9a4a22ffadb56995c0c4286c4acfecdffee10264db",
+      "raw_connector_bytes": 155006,
+      "line_ranges": "2953-2963,2979,3402-3409",
+      "source_fact": "Default none string and no speculative implementation for none"
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/blob/7b923e60af99239b876f33c192b736623ab573cf/common/arg.cpp",
+      "raw_connector_sha256": "3eaac30a14be34f8696b6742fea15c178bc8119bd58f504adbfd4e6ecacc34dd",
+      "raw_connector_bytes": 230441,
+      "line_ranges": "344,567-594,1442-1445,3641-3648,3783-3819,4376-4384",
+      "source_fact": "No draft sidecar path auto types, version printing, cache/reasoning flags, optional CLI spec override"
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/blob/7b923e60af99239b876f33c192b736623ab573cf/common/build-info.cpp.in",
+      "raw_connector_sha256": "e5157603f0dbaf1dc61a6be530a2ea5124644baed3170d32ea4bbcc645ef7ea6",
+      "raw_connector_bytes": 959,
+      "line_ranges": "26-33",
+      "source_fact": "Exact version line and build fingerprint from same commit/build values"
+    }
+  ],
+  "actual_prior_key_error": "Actual R1 KeyError before case; source proves default_generation_settings only params/n_ctx; no guessed missing runtime value",
+  "speculative_contract": "Nested default task type is none, not actual global state. Exact unchanged runtime command contains no draft or HF, no speculative override, exact clean env; request field speculative.type=none is supported but not added because it is already default. Actual if timings present no draft fields; absence of timings does not independently prove draft count.",
+  "reasoning_contract": "CLI and body configured off/false/budget0; missing reasoning content is not proof model never reasoned. Raw hidden fields not emitted.",
+  "template_contract": "Selected runtime template hash only, no claim proven embedded source.",
+  "fixture_status": "synthetic source-derived API structure, not server response or model inference"
+}
