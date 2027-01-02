@@ -1,0 +1,147 @@
+"""Inert synthetic native Windows direct 75->76, actual DPAPI only."""
+import os,sys,sqlite3,tempfile,json,hashlib
+from pathlib import Path
+from contextlib import closing
+from test_native_methods_windows070 import seed,server,bankrow,wav
+from test_native_methods_http070 import prepare,run
+from test_gui_browser070 import api,stop
+
+def snap(db,private):
+    with closing(sqlite3.connect(db)) as c:
+        rows=c.execute("SELECT name,value FROM chat_options WHERE name IN ('local_goal_pilot_active070_HOLD','local_goal_pilot_opt_in070') OR name GLOB 'local_goal_pilot070_*' ORDER BY name").fetchall()
+    assert len(rows)==3 and dict(rows)['local_goal_pilot_opt_in070']=='enabled'
+    assert bankrow(db) is None
+    keys=[]
+    for name in ('read-pilot.sqlite','experience.sqlite'):
+        with closing(sqlite3.connect(private/name)) as c:
+            phase,blob=c.execute('SELECT phase,envelope FROM key_state WHERE id=1').fetchone()
+            assert phase=='enabled' and isinstance(blob,bytes)
+            keys.append(hashlib.sha256(blob).hexdigest())
+    assert keys[0]!=keys[1]
+    bank=bankrow(private/'experience.sqlite')[0]
+    return rows,keys,bank
+
+def main():
+    assert sys.platform=='win32' and os.getenv('BOB_DISPOSABLE_HISTORY')=='1'
+    assert not os.getenv('BOB_METHOD_QA_LINUX')
+    old,new=(Path(x).resolve(strict=True) for x in sys.argv[1:])
+    assert old!=new
+    one=('Glos.wav','Widok.png','Rejestr.csv');two=('Echo.wav','Kadr.png','Wiersze.csv')
+    with tempfile.TemporaryDirectory() as td:
+        w=Path(td).resolve(strict=True);root=w/'project';root.mkdir();app=w/'app';app.mkdir();orig=seed(root);db=w/'chat.sqlite'
+        private=app/'LocalAgentAI'/'private-agent070'
+        # Exact source and executable selected independently by reviewed workflow.
+        def start(source):
+            os.environ['PYTHONPATH']=os.pathsep.join((str(source/'bob-python'),str(source/'qa-work')))
+            os.environ['HOME']=str(app);os.environ['USERPROFILE']=str(app)
+            os.environ['PYTHONDONTWRITEBYTECODE']='1'
+            old_cwd=Path.cwd()
+            try:
+                os.chdir(w)
+                return server(root,db,app,None,False)
+            finally:os.chdir(old_cwd)
+        p,url=start(old)
+        try:
+            assert api(url,'pilot070_read_status',{})==(200,{'enabled':False,'retained':False})
+            assert api(url,'experience070_status',{})==(200,{'state':'disabled'})
+            assert api(url,'pilot070_read_enable',{'confirmation':True})==(200,{'enabled':True})
+            r=run(url,prepare(url,one));assert 'Warunki: 3 spełnionych, 0 niespełnionych.' in r['answer']
+            assert api(url,'experience070_enable',{'confirmation':True})==(200,{'enabled':True,'state':'enabled'})
+            code,m=api(url,'experience070_offer',{});assert code==200 and m['state']=='confirm'
+            code,x=api(url,'experience070_learn',{'challenge':m['challenge'],'confirmation':True})
+            assert code==200 and x['receipt_id'];rid=x['receipt_id']
+            before=snap(db,private);assert all(n not in before[2] for n in orig)
+        finally:stop(p)
+        p,url=start(new)
+        try:
+            assert api(url,'pilot070_read_status',{})==(200,{'enabled':True,'retained':True})
+            code,r2=api(url,'pilot070_read_progress',{});assert code==200
+            assert r2=={k:r[k] for k in r2} and r2['status']=='verified' and r2['verified_count']==6
+            assert api(url,'experience070_status',{})==(200,{'state':'enabled'})
+            code,m=api(url,'experience070_list',{});assert code==200 and any(x['id']==rid and x['status']=='active' for x in m['rows'])
+            assert snap(db,private)==before
+            second=prepare(url,two)
+            code,m=api(url,'experience070_suggest',{});assert code==200 and m['state']=='advisory_only' and m['receipt_id']==rid
+            assert bankrow(private/'experience.sqlite')[0]==before[2]
+            orig['Echo.wav']=wav(22050,2);(root/'Echo.wav').write_bytes(orig['Echo.wav'])
+            r3=run(url,second);assert '22050 Hz' in r3['answer'] and 'Warunki: 1 spełnionych, 2 niespełnionych.' in r3['answer']
+            assert {f.name:f.read_bytes() for f in root.iterdir()}==orig
+            assert snap(db,private)[1:]==before[1:] # no key regeneration or automatic teach
+        finally:stop(p)
+        # New health mode uses the migrated, actually protected same-account key.
+        # The seeded old comparison has no health receipt. Keep old comparison chat as historical.
+        from playwright.sync_api import sync_playwright,expect
+        from goal_contract068 import digest
+        active='local_goal_pilot_active070_HOLD'
+        def signed_history():
+            with closing(sqlite3.connect(db)) as con:
+                opts=dict(con.execute("SELECT name,value FROM chat_options WHERE name=? OR name GLOB ?",(active,'local_goal_pilot070_*')))
+                h=con.execute("SELECT id,role,content FROM chat_messages ORDER BY id").fetchall()
+                a=con.execute("SELECT * FROM chat_anchors ORDER BY 1").fetchall()
+            scope=json.loads(opts[active]);receipt=json.loads(opts['local_goal_pilot070_'+scope['payload']['session']])
+            assert set(scope)==set(receipt)=={'format','payload','mac'}
+            assert len(scope['mac'])==len(receipt['mac'])==64
+            return scope['payload'],receipt['payload'],h,a
+        old_legacy=signed_history()
+        valid=orig['Widok.png'];(root/'Widok.png').write_bytes(b'bad PNG')
+        q='Sprawdź poprawność plików Widok.png, Glos.wav i Rejestr.csv.'
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(headless=True)
+            def page_for(url):
+                page=browser.new_page();errors=[]
+                page.on('pageerror',lambda e:errors.append(str(e)))
+                page.on('dialog',lambda d:d.accept())
+                page.goto(url);page.locator('#pilot070-read summary').click()
+                return page,errors
+            p,url=start(new)
+            try:
+                page,errors=page_for(url)
+                page.locator('#pilot070-goal').fill(q);page.locator('#pilot074-health').click()
+                page.locator('#pilot070-select').wait_for()
+                # Windows review creates the new user turn and revokes the old
+                # active scope (without dispatch). Preserve exact old evidence.
+                reviewed=signed_history()
+                assert reviewed[0]=={**old_legacy[0],'phase':'revoked'}
+                assert reviewed[1]==old_legacy[1]
+                assert reviewed[2][:-1]==old_legacy[2] and reviewed[2][-1][1:]==('user',q)
+                assert reviewed[3]==old_legacy[3]
+                expect(page.locator('#pilot070-status')).to_contain_text('Jeszcze niczego nie odczytałem')
+                assert snap(db,private)[1:]==before[1:]
+                page.locator('#pilot070-select').click()
+                expect(page.locator('#pilot074-pending')).to_be_visible(timeout=20000)
+                expect(page.locator('#pilot070-status')).to_contain_text('Jeszcze nie zapisano')
+                pending=signed_history()
+                a,r,h,anchors=pending
+                assert a['binding_mode']=='exact_health074' and 'health_final_sha074' not in a
+                assert r['phase']=='done' and [x['status'] for x in r['steps']].count('verified')==2
+                assert h[:-1]==old_legacy[2] and h[-1][1:]==('user',q) and anchors==old_legacy[3]
+                assert h==reviewed[2] and anchors==reviewed[3] and a['session']!=old_legacy[0]['session']
+                with closing(sqlite3.connect(db)) as con:
+                    assert con.execute("SELECT 1 FROM chat_options WHERE name=?",('local_goal_pilot070_'+old_legacy[0]['session'],)).fetchone() is None
+                assert snap(db,private)[1:]==before[1:] and not errors
+                page.close()
+            finally:stop(p)
+            (root/'Widok.png').write_bytes(valid)
+            p,url=start(new)
+            try:
+                page,errors=page_for(url)
+                expect(page.locator('#pilot074-pending')).to_be_visible(timeout=20000)
+                assert signed_history()==pending and snap(db,private)[1:]==before[1:]
+                page.locator('#pilot074-failed').select_option('s1')
+                page.locator('#pilot074-retry').click();page.locator('#pilot074-confirm').wait_for()
+                page.locator('#pilot074-confirm').click()
+                expect(page.locator('#pilot070-status')).to_contain_text('Wynik zapisany',timeout=20000)
+                final=signed_history();af,rf,hf,aa=final
+                assert af['health_final_sha074']==digest(rf) and rf['steps'][1:]==r['steps'][1:]
+                assert rf['steps'][0]['attempts']==r['steps'][0]['attempts']+1
+                assert all(x['status']=='verified' for x in rf['steps']) and hf[:-1]==h and len(aa)==len(anchors)+1
+                assert 'historyczne' in hf[-1][2] and snap(db,private)[1:]==before[1:]
+                page.locator('#pilot070-resume').click()
+                expect(page.locator('#pilot070-status')).to_contain_text('Wynik zapisany')
+                assert signed_history()==final and not errors
+                page.close()
+            finally:stop(p);browser.close()
+        assert {f.name:f.read_bytes() for f in root.iterdir()}==orig
+        print('PASS migrated native Windows protected key + bank: real Chromium pending restart, failed receipt replaced once, previous observation rows unchanged, one final marker and immutable replay',flush=True)
+        print('PASS native Windows DPAPI direct 75->76: retained signed old receipt, active method, unchanged envelopes and bank, advisory fresh read after update')
+if __name__=='__main__':main()
