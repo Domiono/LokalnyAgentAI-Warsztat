@@ -6,6 +6,8 @@ import document_program070 as document
 import docx_program069
 import collection_graph071 as collection_graph
 import collection_program071 as collection
+import computed_record075 as computed_graph
+import computed_record_program075 as computed
 from personal_memory import sensitive
 from project_read import scrub
 KIND_DOC=document.KIND
@@ -26,7 +28,8 @@ def compile_goal(goal):
     if type(goal) is not dict:raise ValueError('Niepotwierdzony program.')
     if goal.get('platform')=='offline_browser':return numeric.g.compile_goal(goal)
     if goal.get('platform')=='android':return document_fields(goal)
-    if goal.get('platform')=='android_records':collection_graph.compile_goal(goal);return {'title':goal['title']}
+    if goal.get('platform')=='android_records':
+        (computed_graph.compile_goal if 'computed' in goal else collection_graph.compile_goal)(goal);return {'title':goal['title']}
     raise ValueError('Niepotwierdzona platforma programu.')
 class Graph:
     @staticmethod
@@ -34,22 +37,24 @@ class Graph:
 g=Graph()
 def source_archive(goal):
     compile_goal(goal)
-    if goal['platform']=='android_records':return collection.source_archive(goal)
+    if goal['platform']=='android_records':return (computed if 'computed' in goal else collection).source_archive(goal)
     return document_graph.source_archive(goal) if goal['platform']=='android' else numeric.source_archive(goal)
 def source_goal(raw):
     # Every provider proves exact generated member contents independently.
     try:
-        results=[(provider,provider.source_goal(raw)) for provider in (numeric,document,collection)]
+        results=[(provider,provider.source_goal(raw)) for provider in (numeric,document,collection,computed)]
         matches=[(provider,goal) for provider,goal in results if goal is not None]
         if len(matches)!=1:return None
         provider,goal=matches[0]
         if provider is document:document_fields(goal)
         if provider is collection:collection_graph.compile_goal(goal)
+        if provider is computed:computed_graph.compile_goal(goal)
         return goal
     except (ValueError,TypeError,KeyError,OSError,zipfile.BadZipFile,zlib.error,RecursionError):return None
 def backend(raw):
     goal=source_goal(raw)
     if goal is None:raise ValueError('Niepotwierdzone źródło programu.')
+    if goal['platform']=='android_records' and 'computed' in goal:return computed
     return {'android':document,'android_records':collection,'offline_browser':numeric}[goal['platform']]
 def anchor(raw,state,source=None):
     if type(raw) is not bytes or state not in ('source_ready','apk_ready'):raise ValueError('Niepotwierdzony wynik.')
@@ -60,8 +65,8 @@ def anchor(raw,state,source=None):
     return {'kind':provider.KIND,'source_sha':digest(source),'archive_sha':digest(raw),'build_state':state}
 def _fixed_built(raw,a):
     try:
-        if type(a) is not dict or set(a)!={'kind','source_sha','archive_sha','build_state'} or a['kind'] not in (document.KIND,collection.KIND) or a['build_state']!='apk_ready' or type(raw) is not bytes or not 22<=len(raw)<=8*1024*1024 or a['archive_sha']!=digest(raw):return None
-        provider={document.KIND:document,collection.KIND:collection}[a['kind']]
+        if type(a) is not dict or set(a)!={'kind','source_sha','archive_sha','build_state'} or a['kind'] not in (document.KIND,collection.KIND,computed.KIND) or a['build_state']!='apk_ready' or type(raw) is not bytes or not 22<=len(raw)<=8*1024*1024 or a['archive_sha']!=digest(raw):return None
+        provider={document.KIND:document,collection.KIND:collection,computed.KIND:computed}[a['kind']]
         with zipfile.ZipFile(io.BytesIO(raw)) as z:
             if len(z.namelist())!=3 or set(z.namelist())!={provider.STEM+'.apk',provider.STEM+'-source.zip','build-proof.json'} or any(i.file_size>2*1024*1024 or i.is_dir() or stat.S_ISLNK(i.external_attr>>16) for i in z.infolist()):return None
             source=z.read(provider.STEM+'-source.zip')
@@ -71,7 +76,7 @@ def _fixed_built(raw,a):
 def valid_archive(raw,a):
     if type(a) is not dict:return False
     if a.get('kind')==numeric.KIND:return numeric.valid_archive(raw,a)
-    if a.get('kind') not in (document.KIND,collection.KIND):return False
+    if a.get('kind') not in (document.KIND,collection.KIND,computed.KIND):return False
     try:
         if a.get('build_state')=='source_ready':return a==anchor(raw,'source_ready')
         return _fixed_built(raw,a) is not None
@@ -89,6 +94,7 @@ def build_unavailable():return numeric.build_unavailable()
 def message(goal):
     compile_goal(goal)
     if goal['platform']=='offline_browser':return numeric.message(goal)
+    if goal['platform']=='android_records' and 'computed' in goal:return ('Zachowałem zweryfikowane źródła programu Android (ZIP). '+goal['title']+'. Lokalne wpisy, pola wyliczane, filtry i wyniki; eksport osobnym wyborem. To źródła, nie APK.')
     if goal['platform']=='android_records':return ('Zachowałem zweryfikowane źródła programu Android (ZIP). '+goal['title']+'. Lokalne dopisywanie wpisów, wybrane filtry, widoki i wyniki; eksport osobnym wyborem. To źródła, nie APK.')
     return ('Zachowałem zweryfikowane źródła programu Android (ZIP). '+goal['title']+
             '. Program przetwarza tylko wybrane lokalne dokumenty; nie zawiera żadnych Twoich plików. '
