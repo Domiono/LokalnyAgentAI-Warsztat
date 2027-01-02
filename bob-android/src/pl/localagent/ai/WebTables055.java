@@ -9,7 +9,8 @@ final class WebTables055{
  static final int MAX_TABLES=2,MAX_ROWS=8,MAX_COLS=6,MAX_CELL=80;
  static JSONObject json(VisibleEvidence.TableCapture c)throws JSONException{
   JSONArray tables=new JSONArray();for(List<List<String>> table:c.tables){JSONArray rows=new JSONArray();for(List<String> cell:table)rows.put(new JSONArray(cell));tables.put(rows);}
-  return new JSONObject().put("tables",tables).put("skipped",c.skipped).put("limited",c.limited);
+  JSONObject out=new JSONObject().put("tables",tables).put("skipped",c.skipped).put("limited",c.limited);
+  if(!c.headerScope075.isEmpty())out.put("header_scope075",new JSONArray(c.headerScope075));return out;
  }
  static boolean requested(String text){return Arrays.asList("pokaz tabele z tej strony","pokaz tabele odczytanej strony","odczytaj tabelki z tej strony").contains(NaturalChat.fold(text).replaceFirst("(?<![ ?!.])[ ?!.]+$",""));}
  static String result(JSONObject a)throws Exception{
