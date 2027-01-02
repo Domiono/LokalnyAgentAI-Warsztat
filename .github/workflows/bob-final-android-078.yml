@@ -1,0 +1,370 @@
+name: Bob 0.78 Android full regression QA only
+on:
+  push:
+    branches: [bob/pracus-0.78-final-android-probe]
+    paths: ['qa-work/pracus-android078-probe.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  android:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/pracus-0.78-final-android-probe' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == '3b1c3493067037a35b79b280d9ca4f6cf6ba3e4b'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 95
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          # Each injection is isolated from other synthetic network/tool boundaries.
+          - id: local-goals
+            cases: goal_flow068 goal_repair_follow068 wav_trim_follow068 goal_report068
+            injection: none
+            runtime: goal
+          - id: legacy-local-read
+            cases: legacy_read_compat069
+            injection: none
+            runtime: none
+          - id: local-creative
+            cases: presetlocal066 modelmaterial067 scenegoal068 radialgoal068 local_chair_save068 parametricrevision069 glbfitdims069
+            injection: none
+            runtime: creative
+          - id: local-programming
+            cases: task_status067 copytests067 codinggoal068 javagraph069 godotstart069
+            injection: none
+            runtime: coding
+          - id: legacy-web
+            cases: web_capability066
+            injection: inject_webcapability066.py
+            runtime: none
+          - id: legacy-workshop
+            cases: workshop_generator066
+            injection: inject_workshop_generator066.py
+            runtime: none
+          - id: public-research
+            cases: goal_public068
+            injection: inject_goal_public068.py
+            runtime: none
+          - id: research-report
+            cases: research_report068
+            injection: inject_research_report068.py
+            runtime: none
+          - id: local-memory069
+            cases: file_choice_memory069 branch_transfer069 goal_selective_recheck069
+            injection: none
+            runtime: memory
+          - id: web-recovery069
+            cases: research_recovery_body069
+            injection: inject_research_recovery_body069.py
+            runtime: none
+          - id: review-revision069
+            cases: reviewrevision069
+            injection: none
+            runtime: none
+          - id: web-twoquestions069
+            cases: research_twoquestions069
+            injection: inject_research_twoquestions069.py
+            runtime: none
+          - id: native-apps069
+            cases: app_intent069 native_compose_intent069
+            injection: none
+            runtime: apps
+          - id: browser-scope072
+            cases: browser_scope072
+            injection: none
+            runtime: none
+          - id: browser-pin-memory072
+            cases: browser_pin072
+            injection: none
+            runtime: none
+          - id: own-name072
+            cases: own_name072
+            injection: none
+            runtime: none
+          - id: context072
+            cases: required_context072
+            injection: inject_required_context072.py
+            runtime: none
+          - id: model-import072
+            cases: model_import072
+            injection: none
+            runtime: none
+          - id: model-setup072
+            cases: model_setup072
+            injection: none
+            runtime: none
+          - id: combined-continuity073
+            cases: combined073
+            injection: none
+            runtime: none
+          - id: web-dialog073
+            cases: dialog073
+            injection: none
+            runtime: none
+          - id: certainty074
+            cases: certainty074
+            injection: none
+            runtime: none
+          - id: owner074
+            cases: owner074
+            injection: none
+            runtime: none
+          - id: details074
+            cases: details074
+            injection: none
+            runtime: none
+          - id: model-label074
+            cases: model-label074
+            injection: none
+            runtime: none
+          - id: model-stop074
+            cases: model-stop074
+            injection: none
+            runtime: none
+          - id: health074
+            cases: health074
+            injection: none
+            runtime: none
+          - id: arithmetic074
+            cases: arithmetic074
+            injection: none
+            runtime: none
+          - id: aspect074
+            cases: aspect074
+            injection: none
+            runtime: none
+          - id: context-handoff075
+            cases: context-handoff075
+            injection: none
+            runtime: none
+          - id: unmet-choice075
+            cases: unmet-choice075
+            injection: none
+            runtime: none
+          - id: dated-table075
+            cases: dated-table075
+            injection: none
+            runtime: none
+          - id: spatialworkshop075
+            cases: spatialworkshop075
+            injection: none
+            runtime: none
+          - id: research-combined076
+            cases: research-combined076
+            injection: none
+            runtime: none
+          - id: table-identity076
+            cases: table-identity076
+            injection: none
+            runtime: none
+          - id: sample077-document
+            cases: sample077-document
+            injection: none
+            runtime: none
+          - id: sample077-collection
+            cases: sample077-collection
+            injection: none
+            runtime: none
+          - id: sample077-numeric
+            cases: sample077-numeric
+            injection: none
+            runtime: none
+          - id: lateral077
+            cases: lateral077
+            injection: none
+            runtime: none
+          - id: independent-anchor078
+            cases: independent-anchor078
+            injection: none
+            runtime: none
+          - id: claim-copy078
+            cases: claim-copy078
+            injection: none
+            runtime: none
+    env:
+      BOB_CASES: ${{ matrix.cases }}
+      BOB_INJECTS: ${{ matrix.injection }}
+      BOB_RUNTIME: ${{ matrix.runtime }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 4
+      - name: Verify exact source and provision KVM/SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          parent='3b1c3493067037a35b79b280d9ca4f6cf6ba3e4b'
+          [[ "$parent" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-parse HEAD^)" = "$parent"
+          test "$(git diff --name-status HEAD^ HEAD -- qa-work/pracus-android078-probe.txt)" = "$(printf 'A\tqa-work/pracus-android078-probe.txt')"
+          mkdir -p result
+          test "$(git rev-parse "${parent}^{tree}")" = ce4cb48e35342b54c0985c7d9f3e76ec347cd419
+          git rev-parse HEAD^ | tee result/source-parent.txt
+          echo "aacf359a1130f8ec0eee7cb2fee71839f3f033cae802a9271ac06a0a671d6612  qa-work/pracus-android078-probe.txt" | sha256sum -c
+          python3 - "$PWD" "$PWD" 9c8e96b052a7560754b66ded5866d0fda43bfe4b39c845a9d403b4e6299df658 f628bc86ff706408c5345d0413898cebf03cc37fefb5ad137d1f18a52daacb1d 5596 <<'PYEXACT' | tee result/exact-projection.txt
+          import hashlib,json,pathlib,re,subprocess,sys
+          repo,source,expected_delta,expected_projection,expected_count= sys.argv[1:]
+          def git(*a):return subprocess.check_output(['git','-C',repo,*a],timeout=90)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def need(x,msg):
+           if not x:raise RuntimeError(msg)
+          need(re.fullmatch('[a-f0-9]{64}',expected_delta) and re.fullmatch('[a-f0-9]{64}',expected_projection) and expected_count.isascii() and expected_count.isdecimal(),'unresolved exact release pins')
+          raw_delta=git('diff','--no-renames','--name-status','-z','HEAD^','HEAD')
+          need(sha(raw_delta)==expected_delta,'reviewed exact delta status/path list mismatch')
+          parts=raw_delta.split(b'\0');need(parts[-1]==b'' and len(parts)%2==1,'activation malformed')
+          statuses={parts[i+1].decode('utf-8','strict'):parts[i].decode('ascii','strict') for i in range(0,len(parts)-1,2)}
+          need(statuses=={'.github/workflows/bob-final-android-078.yml': 'A', 'qa-work/pracus-android078-probe.txt': 'A'},'exact Android QA activation A2')
+          changed=set(statuses)
+          base=pathlib.Path(source).resolve(strict=True)
+          hashes={}
+          for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+           if not row:continue
+           info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+           need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+           f=base.joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and name not in hashes,'exact regular source file required')
+           b=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(b)).encode('ascii')+b'\0'+b).hexdigest()==oid,'source blob mismatch: '+name);hashes[name]=sha(b)
+          def manifest(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+          projected={k:v for k,v in hashes.items() if k not in changed}
+          need(len(projected)==int(expected_count) and manifest(projected)==expected_projection,'unchanged source projection mismatch')
+          product_head='60022c0f52a8b45c0b4be4b6fb82e69e92852a4a';product_tree='706241ee3d2a612792960de3cec400e82e8388b4';product_map='4cff092c1e819f96a0ef562db58b0162ebcf1a201aa730a3d3f6b232c35494dd';product_count='5438'
+          need(re.fullmatch('[a-f0-9]{40}',product_head) and re.fullmatch('[a-f0-9]{40}',product_tree) and re.fullmatch('[a-f0-9]{64}',product_map) and product_count.isdecimal(),'unbound product review pins')
+          need(git('rev-parse','HEAD~2').decode().strip()==product_head and git('rev-parse',product_head+'^{tree}').decode().strip()==product_tree,'exact product grandparent mismatch')
+          change=git('diff','--no-renames','--name-status','-z','HEAD~2','HEAD^');need(sha(change)=='ba3f8f02ce7065a730dec0a76f7fbe076c1f4f014895bfa31ebefc189151dfaf','source-only QA delta mismatch')
+          rows=change.split(b'\0');need(rows[-1]==b'' and len(rows)%2==1,'malformed QA delta')
+          qa={rows[i+1].decode('utf-8','strict'):rows[i].decode('ascii','strict') for i in range(0,len(rows)-1,2)}
+          need(len(qa)==(len(rows)-1)//2 and set(qa.values())<={'A','M'} and all(k.startswith('qa-work/') for k in qa),'QA-only source delta required')
+          orig={k:v for k,v in projected.items() if k not in qa}
+          for k,v in qa.items():
+           if v=='M':orig[k]=sha(git('cat-file','blob','HEAD~2:'+k))
+          need(len(orig)==int(product_count) and manifest(orig)==product_map,'restored exact product projection mismatch')
+          product_proof={'product_head':product_head,'product_tree':product_tree,'product_count':len(orig),'product_map':manifest(orig),'source_only_delta_sha256':sha(change)}
+          print(json.dumps({**product_proof,'status':'PASS_EXACT_RELEASE_PROJECTION','delta_sha256':sha(raw_delta),'projected_count':len(projected),'projected_sha256':manifest(projected),'tracked_count':len(hashes),'full_source_manifest_sha256':manifest(hashes)},sort_keys=True))
+          PYEXACT
+          cp result/exact-projection.txt result/source-proof.txt
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$RUNNER_TEMP/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$RUNNER_TEMP/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/bob-tools"
+            tool="$RUNNER_TEMP/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          {
+            echo '4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b  '"$ANDROID_HOME/platforms/android-35/android.jar" | sha256sum -c
+            echo '4097ff9c46c185c6e7214da7fe9b1befb5adeea5cc9ca349270e0249904f9240  '"$ANDROID_HOME/build-tools/36.0.0/lib/d8.jar" | sha256sum -c
+            echo '1a6a396b9cd071f7040071fdd108718cb98c3c9f4960044f373b288993d19eb7  '"$ANDROID_HOME/build-tools/36.0.0/aapt2" | sha256sum -c
+            echo 'c076aeeee8bd3ce58395a093747202265ab80c6c12e59358f598a30a81fde13b  '"$ANDROID_HOME/build-tools/36.0.0/aapt" | sha256sum -c
+            echo 'c5f559e946de5a9e7d58792181db20383b228877812136bc469d97ae00a43b0a  '"$ANDROID_HOME/build-tools/36.0.0/zipalign" | sha256sum -c
+            echo '3716d9311e55d2b0918a2fd9d54ba9e406c5f6abeea700b287f11259bc163dec  '"$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" | sha256sum -c
+            echo '4aa6f1b6a99d3fdc5e7585df6970cfa3598868c0ee590104bbed1d82f64b0de6  bob-android/build-unsigned.sh' | sha256sum -c
+            echo 'fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0367cedde2950d7097c  bob-android/vendor/jsoup-1.24.1.jar' | sha256sum -c
+          } | tee result/pinned-qa-dependency.txt
+          archive="$RUNNER_TEMP/manifold-3d-4.0.0.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$RUNNER_TEMP/final-geometry-assets" "$PWD" | tee result/geometry-assets.log
+      - name: Compile isolated test-only APK
+        shell: bash
+        env:
+          BOB_MATRIX_ID: ${{ matrix.id }}
+        run: |
+          set -euo pipefail
+          test -f qa-work/final077-android/compile_test_apk.sh && test ! -L qa-work/final077-android/compile_test_apk.sh
+          echo "438897c888053379f80eb87b3cd092273820b8276a4484aee3c2789c3d5084ad  qa-work/final077-android/compile_test_apk.sh" | sha256sum -c
+          bash qa-work/final077-android/compile_test_apk.sh
+      - name: Link, dex and ephemeral sign exact disposable QA APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          cd bob-android
+          if [[ "${{ matrix.id }}" != model-label074 && "${{ matrix.id }}" != model-stop074 && "${{ matrix.id }}" != context-handoff075 && "${{ matrix.id }}" != unmet-choice075 && "${{ matrix.id }}" != dated-table075 && "${{ matrix.id }}" != spatialworkshop075 && "${{ matrix.id }}" != research-combined076 && "${{ matrix.id }}" != table-identity076 && "${{ matrix.id }}" != lateral077 && "${{ matrix.id }}" != independent-anchor078 && "${{ matrix.id }}" != claim-copy078 ]]; then
+          python3 - <<'PY2'
+          from pathlib import Path
+          p=Path('src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          n='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(n)==1
+          p.write_text(s.replace(n,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags('))
+          PY2
+          else
+            echo "PASS exact original SAF picker; no QA initial URI override" | tee -a ../result/qa-injections.txt
+          fi
+          # Update version metadata only in disposable emulator build.
+          test "$(grep -o 'versionCode="50"' AndroidManifest.xml | wc -l)" = 1
+          test "$(grep -o 'versionName="0.50"' AndroidManifest.xml | wc -l)" = 1
+          sed -i 's/versionCode="50"/versionCode="78"/;s/versionName="0.50"/versionName="0.78"/' AndroidManifest.xml
+          grep -q 'versionCode="78"' AndroidManifest.xml
+          grep -q 'versionName="0.78"' AndroidManifest.xml
+          if [[ "${{ matrix.id }}" != lateral077 ]]; then
+            sed -i 's/<application android:label/<application android:debuggable="true" android:label/' AndroidManifest.xml
+          fi
+          mkdir -p result ../result
+          git diff --stat | tee -a ../result/qa-injections.txt
+          sha256sum AndroidManifest.xml src/pl/localagent/ai/MainActivity.java | tee -a ../result/qa-injections.txt
+          for fresh in Bob-AI-unsigned.apk /tmp/bob-build.log /tmp/QA-ONLY.apk /tmp/ephemeral-qa.p12; do
+            test ! -e "$fresh" && test ! -L "$fresh"
+          done
+          bash build-unsigned.sh > /tmp/bob-build.log 2>&1 || { cp /tmp/bob-build.log result/; tail -100 /tmp/bob-build.log; exit 1; }
+          ephemeral=$(openssl rand -hex 18)
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:"$ephemeral" --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
+          rm -f /tmp/ephemeral-qa.p12
+          cd ..
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify /tmp/QA-ONLY.apk
+          sha256sum /tmp/QA-ONLY.apk > result/qa-apk-proof.txt
+          python3 - <<'PYGEOMETRY' | tee result/geometry-apk-assets.txt
+          import hashlib,json,zipfile
+          from pathlib import Path
+          m=json.loads(Path('qa-work/geometry070/asset-manifest.json').read_text())['android']
+          with zipfile.ZipFile('/tmp/QA-ONLY.apk') as z:
+           for n,h in m.items():
+            if n.startswith('geometry070/'):
+             b=z.read('assets/'+n);assert hashlib.sha256(b).hexdigest()==h,n
+             print(n,h,len(b))
+          PYGEOMETRY
+          if [[ "${{ matrix.id }}" = context-handoff075 || "${{ matrix.id }}" = unmet-choice075 || "${{ matrix.id }}" = dated-table075 || "${{ matrix.id }}" = spatialworkshop075 || "${{ matrix.id }}" = research-combined076 || "${{ matrix.id }}" = table-identity076 || "${{ matrix.id }}" = lateral077 || "${{ matrix.id }}" = sample077-document || "${{ matrix.id }}" = sample077-collection || "${{ matrix.id }}" = sample077-numeric || "${{ matrix.id }}" = independent-anchor078 || "${{ matrix.id }}" = claim-copy078 ]]; then
+            python3 - <<'PYMODEL' | tee result/model-free075.txt
+          import zipfile
+          with zipfile.ZipFile('/tmp/QA-ONLY.apk') as z:
+           assert not any(n.lower().endswith(('.gguf','.safetensors','.litertlm','.onnx','.pt','.pth','.bin')) or n.startswith('lib/') for n in z.namelist())
+          print('PASS no model weights or native model engine in ephemeral QA APK')
+          PYMODEL
+          fi
+      - name: Actual native runtime and isolated representative emulator UI cases
+        shell: bash
+        env:
+          BOB_MATRIX_ID: ${{ matrix.id }}
+        run: |
+          set -euo pipefail
+          test -f qa-work/final077-android/native_runtime.sh && test ! -L qa-work/final077-android/native_runtime.sh
+          echo "d7beb81c9dfdf9ff8770be227e211d076e8e6025230afc2e076be6b71d2b08b3  qa-work/final077-android/native_runtime.sh" | sha256sum -c
+          bash qa-work/final077-android/native_runtime.sh
+      - name: Verify exact scoped emulator cleanup
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f result/status.txt ]; then
+            grep -q '^PASS exact own emulator serial emulator-5554 process group .* exited and reaped (wait=0), disposable guest paths absent$' result/android-runtime.log
+            test ! -e "$RUNNER_TEMP/bob-android-user" && test ! -e "$RUNNER_TEMP/bob-android-avd"
+          fi
+          if [[ "${{ matrix.id }}" = spatialworkshop075 || "${{ matrix.id }}" = research-combined076 || "${{ matrix.id }}" = table-identity076 ]]; then
+            bash qa-work/spatial-workshop075-final/check_scoped_cleanup075.sh result
+          fi
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result
