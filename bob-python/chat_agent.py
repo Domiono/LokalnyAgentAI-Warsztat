@@ -194,6 +194,10 @@ class ChatAgent:
                             ready=[n for n,u in links if browser_source067.snapshot(a,n,u) is not None]
                             if ready:row["saved_browser067"]=ready;row["saved_browser_message067"]=raw[0]
                     if raw[0]==rows[-1][0] and raw[0]>reset_floor:
+                        if a.get("kind") in ("app_intent069","native_calc_plan069","native_timer_plan069","native_form_plan069","native_compose_plan069"):
+                            import plan_accept077
+                            offer=plan_accept077.view(self)
+                            if offer:row["plan_accept077"]=offer
                         if a.get("kind")=="interrupted_generation" and "unmet_goal073" in a:
                             import unmet_choice075
                             choice=unmet_choice075.view(self)
@@ -404,6 +408,8 @@ class ChatAgent:
             if anchor:
                 self.db.execute("INSERT INTO chat_anchors VALUES(?,?)",(mid,json.dumps(anchor,ensure_ascii=False)))
                 if anchor.get("kind")=="patch":self.drafts.stash(anchor,self.s.w)
+        import plan_accept077
+        plan_accept077.capture(self,mid,anchor,text)
         if media_bytes069 is not None:
             import media_result069
             if media_result069.wants_inline():
@@ -681,6 +687,9 @@ class ChatAgent:
             if progress:progress(manager.warning or "Przywrócono profil rozmowy.")
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
+        import plan_accept077
+        continuation=plan_accept077.clarify(self,public_demo_text(text.strip()))
+        if continuation is not None:return continuation
         import conversation_failure070,turn_frame_gui070,unfulfilled_goal073
         frame_enabled=turn_frame_gui070.enabled(self.s)
         if frame_enabled:

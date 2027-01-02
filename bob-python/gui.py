@@ -661,6 +661,14 @@ function chatRender(rows){
   if(sources.length){for(const [i,url] of sources.entries()){const number=Number.isInteger(row.source_numbers?.[i])&&row.source_numbers[i]>0?row.source_numbers[i]:i+1;const button=document.createElement("button");button.className="secondary";button.textContent="Otwórz źródło "+number+" · "+new URL(url).hostname;button.title=url;button.onclick=async()=>{if(busy)return;busy=true;el("chat-send").disabled=true;status("Odczytuję źródło…");resetPreview();try{const r=await api("chat_send",{text:"Otwórz "+url});await chatResult(r);status("Gotowe.")}catch(e){status(e.message)}finally{busy=false;el("chat-send").disabled=false}};node.append(button);const visual=document.createElement("a");visual.textContent="Zobacz stronę S"+number+" (nowa karta)";visual.href=url;visual.target="_blank";visual.rel="noopener noreferrer";visual.referrerPolicy="no-referrer";visual.title=url;node.append(visual);if(Array.isArray(row.saved_browser067)&&row.saved_browser067.includes(number)&&Number.isInteger(row.saved_browser_message067)){const saved=document.createElement("button");saved.className="secondary";saved.textContent="Zachowany odczyt S"+number+" w WWW";saved.onclick=()=>{if(busy||node!==box.lastElementChild)return;browser066ShowPanel();browser066Act("source067",{message:row.saved_browser_message067,number,url})};node.append(saved);}}}
   if(Array.isArray(row.unread_feed_links)){for(const entry of row.unread_feed_links.slice(0,5)){if(!Number.isInteger(entry.number)||entry.number<1||entry.number>5||typeof entry.url!=="string"||!entry.url.startsWith("https://"))continue;const visual=document.createElement("a");visual.textContent="Zobacz artykuł "+entry.number+" (nieodczytany, nowa karta)";visual.href=entry.url;visual.target="_blank";visual.rel="noopener noreferrer";visual.referrerPolicy="no-referrer";visual.title=entry.url;visual.onclick=ev=>{if(busy||node!==box.lastElementChild)ev.preventDefault()};node.append(visual);}}
   if(Array.isArray(row.tool_catalog058)){for(const entry of row.tool_catalog058.slice(0,8)){if(typeof entry.label!=="string"||typeof entry.message!=="string"||entry.message.length>300)continue;const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=entry.label;button.onclick=()=>{if(busy||node!==box.lastElementChild)return;const input=el("chat-input");if(input.value.trim()){status("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}input.value=entry.message;input.focus();status("Przykład w polu wiadomości. Dostosuj i wyślij, kiedy chcesz.");};node.append(button);}}
+  if(row.plan_accept077){
+   const item=row.plan_accept077,note=document.createElement("div"),go=document.createElement("button"),no=document.createElement("button");note.setAttribute("role","status");
+   if(item.source_only===true&&typeof item.token==="string"&&Number.isSafeInteger(item.epoch)&&typeof item.goal==="string"){
+    note.textContent="Ustalony cel: "+item.goal+" · Tylko źródła ZIP, bez kompilacji i instalacji.";go.type=no.type="button";go.textContent="Przygotuj źródła";no.textContent="Nie teraz";no.className="secondary";
+    const decide=async(choice)=>{if(busy||expired059||!node.isConnected||node!==box.lastElementChild)return;const input=el("chat-input");if(input.value.trim()){note.textContent="Masz rozpoczętą wiadomość. Najpierw ją wyślij lub usuń z pola.";return;}if(item.epoch!==chatEpoch068){note.textContent="Ten wybór nie jest już aktualny.";return;}busy=true;go.disabled=no.disabled=true;el("chat-send").disabled=true;input.disabled=true;try{await chatResult(await api("chat_plan_accept077",{token:item.token,choice,confirmation:true,draft:"",turn_epoch068:item.epoch}));}catch(e){note.textContent=e.message;}finally{busy=false;go.disabled=no.disabled=false;el("chat-send").disabled=false;input.disabled=false;}};
+    go.onclick=()=>decide("source");no.onclick=()=>decide("dismiss");node.append(note,go,no);
+   }
+  }
   if(row.unmet_choice075){
    const item=row.unmet_choice075,note=document.createElement("div");note.setAttribute("role","status");
    if(item.state==="choice"&&typeof item.token==="string"&&Number.isSafeInteger(item.epoch)){
@@ -1318,6 +1326,9 @@ class State:
             items.append({"id":key,"group":True,"path":"GRUPA: "+", ".join(r["path"] for r in rows),"diff":diff})
         return items
     def action(self,name,data):
+        import plan_accept077
+        if name=="chat_plan_accept077":return plan_accept077.choose(self.chat,data)
+        plan_accept077.before_event(self.chat,name)
         import docx_review076
         if name in docx_review076.ACTIONS:return docx_review076.action(self,name,data)
         try:return self._action076(name,data)

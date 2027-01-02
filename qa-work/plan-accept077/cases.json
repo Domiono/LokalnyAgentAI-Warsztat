@@ -1,0 +1,18 @@
+[
+{"id":"P01","goal":"Czy potrafisz przygotować program do czytania plików DOXC na Androidzie?","follow":"Co dalej?","type":"docx","accept":true},
+{"id":"P02","goal":"Czy możesz zrobić kalkulator na Androida: masa razy cena minus rabat?","follow":"Dopracuj to","type":"calc","accept":true},
+{"id":"P03","goal":"Czy możesz zrobić minutnik na Androida: Studzenie 7 min, Pieczenie 19 min?","follow":"Kontynuuj","type":"timer","accept":true},
+{"id":"P04","goal":"Czy możesz zrobić formularz na Androida: Przesyłka tekst, Waga liczba, Termin data?","follow":"No to co dalej?","type":"form","accept":true},
+{"id":"P05","goal":"Czy możesz zrobić formularz z obliczeniami na Androida: Towar, Długość, Stawka; Cena = dlugosc razy stawka?","follow":"Spróbuj ponownie","type":"composed_form","accept":true},
+{"id":"P06","goal":"Czy dasz radę stworzyć stoper na Androida?","follow":"Rozwiń to","type":"timer","accept":true},
+{"id":"N01","goal":"Czy możesz zrobić kalkulator na Androida bez podania wzoru?","follow":"Kontynuuj","hold":true},
+{"id":"N02","goal":"Czy możesz zrobić aplikację na Androida do sterowania szklarnią?","follow":"Dopracuj to","hold":true},
+{"id":"N03","goal":"Wyjaśnij zdanie „Czy możesz zrobić kalkulator na Androida: cena razy dni?”","follow":"Kontynuuj","hold":true},
+{"id":"N04","goal":"Czy możesz zrobić formularz na Androida: Nazwa, Koszt i wyślij na GitHub?","follow":"Spróbuj ponownie","hold":true},
+{"id":"N05","goal":"Czy możesz zrobić kalkulator na Androida: dystans przez czas?","follow":"Oblicz 7 razy 9","arithmetic":true},
+{"id":"N06","goal":"Czy możesz zrobić formularz na Androida: Magazyn tekst, Pojemność liczba?","scope":true},
+{"id":"N07","goal":"Czy możesz zrobić minutnik na Androida: Ładowanie 11 min?","restart":true},
+{"id":"N08","goal":"Czy możesz zrobić kalkulator na Androida: stawka razy godziny?","peer":true},
+{"id":"N09","goal":"Czy możesz zrobić program do odczytu plików DOCX na Androidzie?","clear":true},
+{"id":"N10","goal":"Czy możesz zrobić formularz na Androida: Kategoria tekst, Suma liczba?","follow":"Zrób kalkulator na Androida: suma przez czas","new_goal":true}
+]
