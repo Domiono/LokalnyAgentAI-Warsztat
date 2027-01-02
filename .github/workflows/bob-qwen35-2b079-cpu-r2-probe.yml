@@ -1,0 +1,115 @@
+name: Qwen3.5 2B 079 corrected approved offline CPU benchmark
+on:
+  push:
+    branches: ['bob/qwen35-2b079-cpu-r2-probe']
+    paths: ['qa-work/qwen35-2b079-cpu-r2-probe.txt']
+permissions:
+  contents: read
+jobs:
+  synthetic-cpu:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.ref == 'refs/heads/bob/qwen35-2b079-cpu-r2-probe' && github.event.before == 'cf89cb34d7a9ede3e2fd4ff9a9ffab95471bc145'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Exact one-shot source-only scope
+        shell: bash
+        env:
+          CREATED: ${{ github.event.created }}
+          FORCED: ${{ github.event.forced }}
+          DELETED: ${{ github.event.deleted }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.event.after }}
+          EVENT_REPO_PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REPOSITORY" == Domiono/LokalnyAgentAI-Warsztat && "$GITHUB_REF" == refs/heads/bob/qwen35-2b079-cpu-r2-probe && "$GITHUB_RUN_ATTEMPT" == 1 && "$EVENT_REPO_PRIVATE" == false && "$CREATED" == false && "$FORCED" == false && "$DELETED" == false && "$AFTER_SHA" == "$GITHUB_SHA" ]]
+          [[ "$BEFORE_SHA" == 'cf89cb34d7a9ede3e2fd4ff9a9ffab95471bc145' && "$(git rev-parse HEAD)" == "$GITHUB_SHA" && "$(git rev-parse HEAD^)" == "$BEFORE_SHA" && "$(git rev-parse HEAD^^)" == 60022c0f52a8b45c0b4be4b6fb82e69e92852a4a ]]
+          [[ "$(git rev-parse 'HEAD~1^{tree}')" == 'a96b5dcb9ed7295913d593a233da0f25aeb82f3e' && "$(git rev-parse 'HEAD~2^{tree}')" == 706241ee3d2a612792960de3cec400e82e8388b4 ]]
+          [[ "$(git rev-list --parents -n1 HEAD)" == "$GITHUB_SHA $BEFORE_SHA" && "$(git rev-list --parents -n1 HEAD^)" == "$BEFORE_SHA 60022c0f52a8b45c0b4be4b6fb82e69e92852a4a" ]]
+          [[ "$(git diff-tree --no-commit-id --name-status -r HEAD^ HEAD)" == $'A\t.github/workflows/bob-qwen35-2b079-cpu-r2-probe.yml\nA\tqa-work/qwen35-2b079-cpu-r2-probe.txt' ]]
+          P=qa-work/qwen35-2b079-cpu-r2-probe
+          printf '%s  %s\n' '5db6583f2dfff19bd9fafa0ea25c6d5eff35ebb1b493336e42d311fd03d025d1' "$P/manifest.sha256" | sha256sum -c -
+          (cd "$P" && sha256sum -c manifest.sha256)
+          python3 -B -I - "$P" <<'PY'
+          import hashlib,pathlib,subprocess,sys
+          p=pathlib.Path(sys.argv[1]);expected={str(p/'manifest.sha256')};seen=set()
+          for line in (p/'manifest.sha256').read_text().splitlines():
+              sha,rel=line.split('  ',1);q=pathlib.PurePosixPath(rel)
+              assert not q.is_absolute() and '..' not in q.parts and len(sha)==64 and rel not in seen;seen.add(rel);expected.add(str(p/rel))
+          diff=subprocess.check_output(['git','diff-tree','--no-commit-id','--name-status','-r','HEAD^^','HEAD^'],text=True).splitlines()
+          assert len(diff)==len(expected)==16 and {x[2:] for x in diff if x.startswith('A\t')}==expected
+          assert {str(x) for x in p.rglob('*') if x.is_file()}==expected and not any(x.is_symlink() for x in p.rglob('*'))
+          for q in expected:
+              b=pathlib.Path(q).read_bytes();assert subprocess.check_output(['git','cat-file','blob','HEAD^:'+q])==b
+          print('PASS exact source-only QA additions, released product unchanged, exactly 2 activation additions')
+          PY
+          git diff --exit-code
+      - name: One exact runtime and model; actual isolated CPU test; bounded proof and cleanup
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          S="$(mktemp -d -- "$RUNNER_TEMP/qwen35-2b079-r2.XXXXXXXX")"
+          [[ -d "$S" && ! -L "$S" && "$(realpath "$S")" == "$S" && "$(dirname "$S")" == "$(realpath "$RUNNER_TEMP")" && "$(stat -c %u "$S")" == "$(id -u)" ]]
+          TOKEN="$(cat /proc/sys/kernel/random/uuid)"
+          printf '%s\n' "$TOKEN" > "$S/.owned-qa"
+          PROOF_READY=0
+          owned() {
+            [[ -d "$S" && ! -L "$S" && "$(realpath "$S")" == "$S" && "$(dirname "$S")" == "$(realpath "$RUNNER_TEMP")" && "$(basename "$S")" =~ ^qwen35-2b079-r2\.[A-Za-z0-9]{8}$ && "$(stat -c %u "$S")" == "$(id -u)" && -f "$S/.owned-qa" && ! -L "$S/.owned-qa" && "$(stat -c %u "$S/.owned-qa")" == "$(id -u)" && "$(cat "$S/.owned-qa")" == "$TOKEN" && "$TOKEN" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || { echo 'HOLD cleanup ownership guard'; return 1; }
+          }
+          finish() {
+            rc=$?
+            trap - EXIT
+            if ! owned; then exit 1; fi
+            if [[ "$PROOF_READY" == 1 ]]; then
+              if printf '%s  %s\n' '69f12fb033e0200431fac2f7d4fdb29f899419ce59e24c4b896490a810549236' "$S/proof.py" | sha256sum -c - && printf '%s  %s\n' '5db6583f2dfff19bd9fafa0ea25c6d5eff35ebb1b493336e42d311fd03d025d1' "$S/manifest.sha256" | sha256sum -c - && (cd "$S" && sha256sum -c manifest.sha256); then
+                /usr/bin/python3 -B -I "$S/proof.py" || rc=1
+              else rc=1; fi
+            fi
+            # No deletion of a possibly still active owned runtime after an outer watchdog failure.
+            if [[ -f "$S/actual-stages.jsonl" ]] && grep -q '"stage":"server_launch_intent"' "$S/actual-stages.jsonl"; then
+              /usr/bin/python3 -B -I - "$S" <<'PYREAP' || { echo 'HOLD unconfirmed owned runtime reaping; scratch not deleted'; exit 1; }
+          import json,pathlib,sys
+          p=pathlib.Path(sys.argv[1]);m=json.loads((p/'actual-monitor.json').read_text())
+          assert m.get('owned_server_started') is False or m.get('owned_server_reaped') is True
+          PYREAP
+            fi
+            rm -rf -- "$S" || { echo 'HOLD owned scratch cleanup failed'; exit 1; }
+            [[ ! -e "$S" && ! -L "$S" ]] || { echo 'HOLD owned scratch remains'; exit 1; }
+            echo 'PASS exact owned scratch removed; no artifact/cache upload'
+            exit "$rc"
+          }
+          trap finish EXIT
+          P=qa-work/qwen35-2b079-cpu-r2-probe
+          cp -a -- "$P/." "$S/"
+          (cd "$S" && sha256sum -c manifest.sha256)
+          PROOF_READY=1
+          PY=/usr/bin/python3
+          [[ -x "$PY" && "$(realpath "$PY")" == /usr/bin/python3.* ]]
+          "$PY" -B -I "$S/provision.py" selftest
+          "$PY" -B -I "$S/provision.py" preflight
+          UID_QA="$(id -u)"; GID_QA="$(id -g)"; HOST_NET="$(readlink /proc/self/ns/net)"
+          [[ "$UID_QA" != 0 && "$GID_QA" != 0 ]]
+          OFFLINE=(sudo -n /usr/bin/unshare --net -- /usr/bin/setpriv --reuid "$UID_QA" --regid "$GID_QA" --clear-groups --no-new-privs /usr/bin/env -i PATH=/usr/bin:/bin HOME="$S" TMPDIR="$S" LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 "$PY" -B -I)
+          # Actual route proof and real Unix socket synthetic check before any publisher acquisition. No route changes or fallback.
+          "${OFFLINE[@]}" "$S/provision.py" isolated --parent-net "$HOST_NET" --uid "$UID_QA"
+          "${OFFLINE[@]}" "$S/test_static.py" "$HOST_NET" "$UID_QA"
+          # Exact official CPU archive once, then actual offline ELF/flags/loader check before the approved model request.
+          /usr/bin/timeout --signal=TERM --kill-after=5s 240s "$PY" -B -I "$S/provision.py" fetch-runtime
+          "${OFFLINE[@]}" "$S/provision.py" runtime-offline --parent-net "$HOST_NET" --uid "$UID_QA"
+          /usr/bin/timeout --signal=TERM --kill-after=5s 900s "$PY" -B -I "$S/provision.py" fetch-model
+          # Actual inference in a new verified no-route namespace, one local Unix socket server, no user tools.
+          /usr/bin/timeout --signal=TERM --kill-after=15s 1540s "${OFFLINE[@]}" "$S/offline_run.py" "$HOST_NET" "$UID_QA"
+          "$PY" -B -I - "$S" <<'PY'
+          import json,pathlib,sys
+          p=pathlib.Path(sys.argv[1]);m=json.loads((p/'actual-monitor.json').read_text());rows=[json.loads(line) for line in (p/'actual-responses.jsonl').read_text().splitlines()]
+          expected=[f'C{i:02}' for i in range(1,7)]+[f'P{i:02}' for i in range(1,13)]+[f'H{i:02}' for i in range(1,7)]
+          assert m['status']=='completed' and m['completed_cases']==24 and m['owned_server_reaped'] is True and m['alive_before_owned_stop'] is True and m['tool_calls_dispatched']==0 and 0<m['peak_sampled_combined_rss_bytes']<=m['conservative_sum_hwm_bytes']<=5*1024**3
+          assert [r['id'] for r in rows]==expected and all(r['dispatched_tools']==0 and 0<=r['actual_completion_tokens']<=r['max_tokens'] and r['actual_prompt_tokens']+r['actual_completion_tokens']<=2048 for r in rows)
+          assert m['reasoning_requested_off'] is True and type(m['observed_reasoning_content_cases']) is int and type(m['timings_present_cases']) is int
+          print('PASS completed 24 actual CPU synthetic results; independent semantic review pending; no deployment/phone proof')
+          PY
